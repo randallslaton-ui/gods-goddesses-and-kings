@@ -892,13 +892,22 @@ class GGKHandler(BaseHTTPRequestHandler):
             conn = db_conn()
             users = [dict(r) for r in conn.execute("SELECT id, username, email, hero_title, tier, created_at FROM users ORDER BY id DESC LIMIT 100").fetchall()]
             orders = [dict(r) for r in conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()]
-            msgs = [dict(r) for r in conn.execute("SELECT id, channel, username, text, created_at FROM chat_messages ORDER BY id DESC LIMIT 80").fetchall()]
+            msgs = [dict(r) for r in conn.execute("SELECT id, channel, username, text, created_at FROM chat_messages ORDER BY id DESC LIMIT 150").fetchall()]
+            dms = [dict(r) for r in conn.execute(
+                """SELECT d.id, d.text, d.created_at, s.username as sender_name, r.username as receiver_name
+                   FROM direct_messages d
+                   LEFT JOIN users s ON d.sender_id = s.id
+                   LEFT JOIN users r ON d.receiver_id = r.id
+                   ORDER BY d.id DESC LIMIT 120"""
+            ).fetchall()]
             heroes = [dict(r) for r in conn.execute("SELECT id, username, hero_name, power_theme, image_url, created_at FROM custom_heroes ORDER BY id DESC LIMIT 50").fetchall()]
+            recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, created_at FROM visits ORDER BY id DESC LIMIT 40").fetchall()]
+            recent_scores = [dict(r) for r in conn.execute("SELECT game_id, username, hero, score, created_at FROM scores ORDER BY id DESC LIMIT 30").fetchall()]
             u_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             v_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE tier IN ('vip_monthly','vip_lifetime','founder')").fetchone()[0]
             o_cnt = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
             o_rev = conn.execute("SELECT COALESCE(SUM(total_cents),0) FROM orders").fetchone()[0]
-            m_cnt = conn.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0]
+            m_cnt = conn.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0] + conn.execute("SELECT COUNT(*) FROM direct_messages").fetchone()[0]
             h_cnt = conn.execute("SELECT COUNT(*) FROM custom_heroes").fetchone()[0]
             conn.close()
             vstats = self.get_visit_stats()
@@ -913,7 +922,10 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "users": users,
                 "orders": orders,
                 "messages": msgs,
+                "direct_messages": dms,
                 "custom_heroes": heroes,
+                "recent_visits": recent_visits,
+                "recent_scores": recent_scores,
                 "episode_urls": EPISODE_CLOUD_URLS,
             })
 
@@ -933,7 +945,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 item["available"] = os.path.isfile(mp4) or bool(cloud_url)
                 item["unlocked"] = e["free"] or vip
                 if item["unlocked"]:
-                    item["video_url"] = cloud_url if (cloud_url and not os.path.isfile(mp4)) else f"/media/episodes/{e['ep']}.mp4"
+                    item["video_url"] = f"/media/episodes/{e['ep']}.mp4"
                 else:
                     item["video_url"] = None
                 eps.append(item)
@@ -1162,7 +1174,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             except Exception as ex:
                 return self.send_json({"error": str(ex)}, 500)
 
-        # Episode MP4 Streaming with VIP Paywall + Range 206 support
+        # Episode MP4 Streaming with VIP Paywall + Range 206 support (Local MP4 or Cloud CDN redirect!)
         m_ep = re.match(r"^/media/episodes/(\d+)\.mp4$", path)
         if m_ep:
             ep_num = int(m_ep.group(1))
@@ -1173,7 +1185,16 @@ class GGKHandler(BaseHTTPRequestHandler):
             if not ep_info["free"] and not (user and is_vip_tier(user["tier"])):
                 return self.send_json({"error": "Royal VIP Membership required to stream this episode!"}, 403)
             mp4_path = os.path.join(CARTOON_DIR, f"Gods_Goddesses_and_Kings_Episode_{ep_num}_Master.mp4")
-            return self.serve_file(mp4_path, support_range=True)
+            if os.path.isfile(mp4_path):
+                return self.serve_file(mp4_path, support_range=True)
+            cloud_url = str(EPISODE_CLOUD_URLS.get(str(ep_num), "")).strip()
+            if cloud_url:
+                self.send_response(302)
+                self.send_header("Location", cloud_url)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            return self.send_json({"error": "Episode video not uploaded yet"}, 404)
 
         # Built-in Legal Pages for Meta/Facebook & Stripe
         if path in ("/privacy", "/data-deletion"):
@@ -1266,8 +1287,12 @@ class GGKHandler(BaseHTTPRequestHandler):
             if not self.is_admin():
                 return self.send_json({"error": "Admin required"}, 401)
             mid = int(data.get("id", 0) or 0)
+            kind = str(data.get("kind", "public"))
             conn = db_conn()
-            conn.execute("DELETE FROM chat_messages WHERE id = ?", (mid,))
+            if kind == "dm":
+                conn.execute("DELETE FROM direct_messages WHERE id = ?", (mid,))
+            else:
+                conn.execute("DELETE FROM chat_messages WHERE id = ?", (mid,))
             conn.commit()
             conn.close()
             return self.send_json({"ok": True})
