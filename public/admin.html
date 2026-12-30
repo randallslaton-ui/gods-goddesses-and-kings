@@ -30,6 +30,11 @@
   .kpi .l{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
   .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
   .card{background:var(--card);border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+  .section-box{background:rgba(15,23,42,.92);border:2px solid rgba(0,240,255,.4);border-radius:16px;padding:14px;margin-bottom:14px}
+  .visit-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+  .visit-table th{text-align:left;color:var(--gold);padding:6px 8px;border-bottom:1px solid rgba(148,163,184,.3);font-size:11px;text-transform:uppercase}
+  .visit-table td{padding:7px 8px;border-bottom:1px solid rgba(148,163,184,.12);vertical-align:top;word-break:break-word}
+  .tbl-wrap{overflow-x:auto}
   .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
   .pill{font-size:10px;font-weight:900;padding:3px 8px;border-radius:99px;background:#1e293b;color:var(--cyan)}
   .pill.paid{background:#10b981;color:#052e16}
@@ -69,6 +74,7 @@
       <button class="btn sm ghost" id="btnRefreshNow">🔄 Refresh Now</button>
     </div>
     <div class="kpi-grid" id="kpiGrid"></div>
+    <div id="visitorSpotlight"></div>
 
     <div id="tabFeed"></div>
     <div id="tabTraffic" class="hidden"></div>
@@ -214,14 +220,72 @@
       ef.querySelector('#epSaveMsg').textContent = r.ok ? '✅ Saved! Your website immediately uses these episode streams!' : 'Error saving URLs';
     };
 
-    // Traffic Sources & Search Keywords Analytics Panel
-    const tb = document.getElementById('tabTraffic');
+    // ALWAYS-VISIBLE Website Visitor Count, Referring Website, Direct vs Search & Keyword Panel right on the main screen!
     const srcs = data.traffic_sources || [];
+    const refSites = data.referring_websites || [];
     const kws = data.search_keywords || [];
     const pages = data.top_pages || [];
+    const rVisits = data.recent_visits || [];
     const gscUrl = 'https://search.google.com/search-console/performance/search-results?resource_id=' + encodeURIComponent('https://gods-goddesses-and-kings.onrender.com/');
+
+    document.getElementById('visitorSpotlight').innerHTML = `
+      <div class="section-box">
+        <div class="row" style="margin-bottom:8px">
+          <h3 style="color:#ffd54f;font-size:16px">📊 Website Visitors, What Brought Them &amp; Search Keywords</h3>
+          <span class="pill paid">LIVE COUNT: ${s.visits_total || 0} VISITS • ${s.visits_unique || 0} UNIQUE</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:10px">
+          <div class="card" style="margin:0">
+            <b style="color:#00f0ff">🌐 How Visitors Found Your Site (Direct vs. Search/Social)</b>
+            ${srcs.length ? srcs.map(x => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span>${esc(x.source)}</span><span class="pill">${x.cnt} visits</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">0 visits recorded since last server start — visit your main site to see live traffic appear here!</div>'}
+          </div>
+          <div class="card" style="margin:0">
+            <b style="color:#00f0ff">🔗 Referring Websites (Exact Site or Direct)</b>
+            ${refSites.length ? refSites.slice(0, 8).map(w => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span style="font-size:11px;color:#e2e8f0;max-width:75%;overflow-wrap:anywhere">${esc(w.website)}</span><span class="pill">${w.cnt}x</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">No referring websites yet.</div>'}
+          </div>
+          <div class="card" style="margin:0">
+            <b style="color:#00f0ff">🔍 Search Keywords That Brought Visitors</b>
+            ${kws.length ? kws.slice(0, 8).map(k => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span><b>"${esc(k.keyword)}"</b> <span style="font-size:11px;color:#94a3b8">(${esc(k.source)})</span></span><span class="pill paid">${k.cnt}x</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">No unencrypted/UTM keywords captured yet. Google encrypts organic searches for privacy — tap the blue button below to see every exact Google Search keyword!</div>'}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+              <a href="${gscUrl}" target="_blank" rel="noopener" class="btn sm cyan" style="text-decoration:none">🔎 View Exact Google Keywords</a>
+              <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener" class="btn sm" style="text-decoration:none">🌐 Bing Keywords</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0">
+          <div class="row"><b style="color:#ffd54f">🧾 Latest Website Visitors Log (${rVisits.length} Recent Visits)</b><span style="font-size:11px;color:#94a3b8">Shows Source, Website/Direct, Keyword &amp; Page</span></div>
+          ${rVisits.length ? `
+            <div class="tbl-wrap">
+              <table class="visit-table">
+                <thead><tr><th>Time</th><th>Device</th><th>Source</th><th>Referring Website / Direct</th><th>Keyword</th><th>Page</th></tr></thead>
+                <tbody>
+                  ${rVisits.slice(0, 20).map(v => {
+                    const isDirect = !v.referrer || v.source === 'Direct';
+                    const siteTxt = isDirect ? 'Direct (Typed URL / Bookmark)' : v.referrer;
+                    const kwTxt = v.keyword ? '"' + esc(v.keyword) + '"' : (v.source === 'Google Search' ? '<span style="color:#94a3b8">Encrypted (see Google Console)</span>' : '<span style="color:#64748b">—</span>');
+                    return `<tr>
+                      <td style="white-space:nowrap;color:#94a3b8">${esc(fmtTime(v.created_at))}</td>
+                      <td style="white-space:nowrap">${v.device==='Phone'?'📱 Phone':'💻 PC'}</td>
+                      <td><span class="pill ${v.source==='Direct'?'':'paid'}">${esc(v.source || 'Direct')}</span></td>
+                      <td style="font-size:11px;color:#cbd5e1">${esc(siteTxt)}</td>
+                      <td style="color:#ffd54f;font-weight:700">${kwTxt}</td>
+                      <td style="color:#00f0ff">${esc(v.path)}</td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div style="font-size:12px;color:#94a3b8;padding:6px 0">Waiting for visitors! As soon as anyone opens your website, every visit will appear in this table with Source, Referring Website/Direct, Keyword, and Page.</div>'}
+        </div>
+      </div>
+    `;
+
+    // Traffic Sources & Search Keywords Analytics Panel (Full Dedicated Tab)
+    const tb = document.getElementById('tabTraffic');
     tb.innerHTML = `
-      <h3 style="color:#ffd54f;margin-bottom:8px">🔍 Visitors, Traffic Sources &amp; Search Keywords</h3>
+      <h3 style="color:#ffd54f;margin-bottom:8px">🔍 Full Traffic, Referring Websites &amp; Search Keywords</h3>
       <div class="card" style="border-color:rgba(0,240,255,.45)">
         <div class="row"><b>🔎 Exact Google &amp; Bing Search Keywords</b><span class="pill paid">VERIFIED</span></div>
         <div style="font-size:12px;color:#cbd5e1;line-height:1.5">
@@ -233,8 +297,12 @@
         </div>
       </div>
       <div class="card">
-        <b style="color:#ffd54f">🌐 Where Visitors Came From (Traffic Sources)</b>
+        <b style="color:#ffd54f">🌐 Traffic Sources (Direct vs Search Engines vs Social)</b>
         ${srcs.length ? srcs.map(x => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:5px 0"><span>${esc(x.source)}</span><span class="pill">${x.cnt} visits</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">No traffic sources recorded yet.</div>'}
+      </div>
+      <div class="card">
+        <b style="color:#ffd54f">🔗 Exact Referring Websites</b>
+        ${refSites.length ? refSites.map(w => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:5px 0"><span style="font-size:12px;color:#e2e8f0;overflow-wrap:anywhere">${esc(w.website)}</span><span class="pill">${w.cnt} visits</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">No referring websites recorded yet.</div>'}
       </div>
       <div class="card">
         <b style="color:#ffd54f">🏷️ Captured Search &amp; Campaign Keywords</b>

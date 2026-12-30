@@ -1026,7 +1026,17 @@ class GGKHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/admin":
-            return self.serve_file(os.path.join(PUBLIC_DIR, "admin.html"))
+            fpath = os.path.join(PUBLIC_DIR, "admin.html")
+            with open(fpath, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
 
         if path == "/api/admin/overview":
             if not self.is_admin():
@@ -1043,8 +1053,9 @@ class GGKHandler(BaseHTTPRequestHandler):
                    ORDER BY d.id DESC LIMIT 120"""
             ).fetchall()]
             heroes = [dict(r) for r in conn.execute("SELECT id, username, hero_name, power_theme, image_url, created_at FROM custom_heroes ORDER BY id DESC LIMIT 50").fetchall()]
-            recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, referrer, source, keyword, created_at FROM visits ORDER BY id DESC LIMIT 50").fetchall()]
+            recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, COALESCE(referrer,'') as referrer, COALESCE(NULLIF(source,''),'Direct') as source, COALESCE(keyword,'') as keyword, created_at FROM visits ORDER BY id DESC LIMIT 60").fetchall()]
             traffic_sources = [dict(r) for r in conn.execute("SELECT COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt FROM visits GROUP BY COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 20").fetchall()]
+            referring_websites = [dict(r) for r in conn.execute("SELECT CASE WHEN referrer IS NULL OR referrer = '' THEN 'Direct (Typed URL / Bookmark / App)' ELSE referrer END as website, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits GROUP BY website, source ORDER BY cnt DESC LIMIT 25").fetchall()]
             search_keywords = [dict(r) for r in conn.execute("SELECT keyword, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits WHERE keyword IS NOT NULL AND keyword != '' GROUP BY keyword, COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 30").fetchall()]
             top_pages = [dict(r) for r in conn.execute("SELECT path, COUNT(*) as cnt FROM visits GROUP BY path ORDER BY cnt DESC LIMIT 15").fetchall()]
             recent_scores = [dict(r) for r in conn.execute("SELECT game_id, username, hero, score, created_at FROM scores ORDER BY id DESC LIMIT 30").fetchall()]
@@ -1071,6 +1082,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "custom_heroes": heroes,
                 "recent_visits": recent_visits,
                 "traffic_sources": traffic_sources,
+                "referring_websites": referring_websites,
                 "search_keywords": search_keywords,
                 "top_pages": top_pages,
                 "recent_scores": recent_scores,
