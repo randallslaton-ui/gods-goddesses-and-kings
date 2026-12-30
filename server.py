@@ -1000,6 +1000,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             today = time.strftime("%Y-%m-%d", time.gmtime())
             urls = [
                 ("/", "daily", "1.0"),
+                ("/directions", "weekly", "0.9"),
                 ("/games/sky-hero-3d/", "weekly", "0.9"),
                 ("/games/lakefront-runner/", "weekly", "0.9"),
                 ("/games/kombat-arena/", "weekly", "0.9"),
@@ -1024,6 +1025,10 @@ class GGKHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(xml)
             return
+
+        if path in ("/directions", "/how-to", "/help", "/guide"):
+            self.record_visit("/directions", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "directions.html"))
 
         if path == "/admin":
             fpath = os.path.join(PUBLIC_DIR, "admin.html")
