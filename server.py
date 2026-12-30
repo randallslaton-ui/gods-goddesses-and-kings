@@ -230,9 +230,10 @@ MERCH_PRODUCTS = [
         "id": "fig-king-jr",
         "name": "The King Jr. 6\" Collectible Action Figure",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_king_jr",
         "price_cents": 2999,
-        "badge": "HERO #1 FIGURE",
+        "badge": "COMING SOON • HERO #1",
         "img": "/assets/merch/fig_solo_king.jpg",
         "sizes": ["6-Inch Collector Box", "Signed Creator Edition (+$10)"],
         "colors": ["Gold & Matte Black Armor"],
@@ -242,9 +243,10 @@ MERCH_PRODUCTS = [
         "id": "fig-rakesha",
         "name": "Rakesha 6\" Prism Wings Action Figure",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_rakesha",
         "price_cents": 2999,
-        "badge": "HERO #2 FIGURE",
+        "badge": "COMING SOON • HERO #2",
         "img": "/assets/merch/fig_solo_rakesha.jpg",
         "sizes": ["6-Inch Collector Box", "Signed Creator Edition (+$10)"],
         "colors": ["White, Cyan & Magenta Prism"],
@@ -254,9 +256,10 @@ MERCH_PRODUCTS = [
         "id": "fig-goddess-tt",
         "name": "The Goddess TT 6\" Starlight Action Figure",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_goddess_tt",
         "price_cents": 2999,
-        "badge": "HERO #3 FIGURE",
+        "badge": "COMING SOON • HERO #3",
         "img": "/assets/merch/fig_solo_goddess_tt.jpg",
         "sizes": ["6-Inch Collector Box", "Signed Creator Edition (+$10)"],
         "colors": ["Royal Purple & Silver Armor"],
@@ -266,9 +269,10 @@ MERCH_PRODUCTS = [
         "id": "fig-ice-eli",
         "name": "Kid Ice God Eli 6\" Cryo-Lightning Action Figure",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_eli_elias",
         "price_cents": 2499,
-        "badge": "HERO #4 FIGURE",
+        "badge": "COMING SOON • HERO #4",
         "img": "/assets/merch/fig_solo_ice_eli.jpg",
         "sizes": ["6-Inch Collector Box"],
         "colors": ["Royal Blue & Cryo-Ice"],
@@ -278,9 +282,10 @@ MERCH_PRODUCTS = [
         "id": "fig-super-elias",
         "name": "Super God Elias 6\" Star-Shield Action Figure",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_eli_elias",
         "price_cents": 2499,
-        "badge": "HERO #5 FIGURE",
+        "badge": "COMING SOON • HERO #5",
         "img": "/assets/merch/fig_solo_super_elias.jpg",
         "sizes": ["6-Inch Collector Box"],
         "colors": ["Cosmic Purple & Silver"],
@@ -290,9 +295,10 @@ MERCH_PRODUCTS = [
         "id": "fig-lucky-seven",
         "name": "Baby God Lucky #7 Collectible Action Figure",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_lucky7",
         "price_cents": 2499,
-        "badge": "HERO #6 FIGURE",
+        "badge": "COMING SOON • HERO #6",
         "img": "/assets/merch/fig_solo_lucky7.jpg",
         "sizes": ["Collector Box + Crown Stand"],
         "colors": ["Emerald Green & Bright Gold"],
@@ -302,9 +308,10 @@ MERCH_PRODUCTS = [
         "id": "fig-lord-umbra",
         "name": "Lord Umbra 9\" Deluxe Supervillain Boss Figure",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_sky_hero_3d",
         "price_cents": 3499,
-        "badge": "VILLAIN BOSS",
+        "badge": "COMING SOON • VILLAIN",
         "img": "/assets/merch/fig_solo_lord_umbra.jpg",
         "sizes": ["9-Inch Deluxe Boss Box"],
         "colors": ["Obsidian Black & Crimson"],
@@ -314,9 +321,10 @@ MERCH_PRODUCTS = [
         "id": "fig-ultimate-collector",
         "name": "Chicago Ultimate 6-Hero + 9\" Lord Umbra Collector Box Set",
         "category": "figures",
+        "coming_soon": True,
         "default_logo": "logo_ggk_chicago",
         "price_cents": 11999,
-        "badge": "ALL 7 FIGURES!",
+        "badge": "COMING SOON • ALL 7",
         "img": "/assets/merch/fig_ultimate_collector_set.jpg",
         "sizes": ["Deluxe 7-Figure Diorama Box", "Signed Creator Edition (+$20)"],
         "colors": ["Collector Window Box"],
@@ -613,6 +621,13 @@ def init_db():
         visitor_key TEXT NOT NULL,
         path TEXT NOT NULL,
         device TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS waitlist (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        email TEXT NOT NULL,
         created_at INTEGER NOT NULL
     );
     """)
@@ -1639,6 +1654,22 @@ class GGKHandler(BaseHTTPRequestHandler):
             except Exception as ex:
                 return self.send_json({"error": str(ex)}, 500)
 
+        if path == "/api/store/notify":
+            user = self.get_current_user()
+            pid = clean_text(data.get("product_id", ""), 60)
+            pname = clean_text(data.get("product_name", "Action Figure"), 100)
+            email = clean_text(data.get("email") or (user["email"] if user else ""), 120)
+            if "@" not in email:
+                return self.send_json({"error": "Enter a valid email to join the Action Figure Drop List!"}, 400)
+            conn = db_conn()
+            conn.execute(
+                "INSERT INTO waitlist (product_id, product_name, email, created_at) VALUES (?,?,?,?)",
+                (pid, pname, email, int(time.time())),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "message": f"You're on the VIP Drop List for {pname}! We'll email {email} the moment it launches!"})
+
         if path == "/api/store/checkout":
             user = self.get_current_user()
             vip = is_vip_tier(user["tier"]) if user else False
@@ -1655,7 +1686,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 color = clean_text(it.get("color", ""), 40)
                 logo_name = clean_text(it.get("logo", ""), 60)
                 p = prod_map.get(pid)
-                if not p:
+                if not p or p.get("coming_soon"):
                     continue
                 unit = p["price_cents"] + (300 if "15oz" in size else 0)
                 subtotal += unit * qty

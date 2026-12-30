@@ -874,10 +874,12 @@
       const vipPrice = Math.round(p.price_cents * 0.85);
       const chosenLogoId = activeLogoId || p.default_logo || (logos[0] ? logos[0].id : '');
       const chosenLogo = logos.find(l => l.id === chosenLogoId) || logos[0];
+      const isSoon = !!p.coming_soon;
       card.innerHTML = `
         <div class="merch-img">
           <img src="${p.img}" alt="${escapeHtml(p.name)}">
-          <span class="badge vip">${escapeHtml(p.badge)}</span>
+          <span class="badge ${isSoon ? 'new' : 'vip'}">${escapeHtml(p.badge)}</span>
+          ${isSoon ? '<div class="coming-ribbon">COMING SOON</div>' : ''}
           ${chosenLogo ? `<img class="merch-logo-pill" src="${chosenLogo.img}" title="Print Logo: ${escapeHtml(chosenLogo.name)}">` : ''}
         </div>
         <div class="merch-body">
@@ -886,39 +888,53 @@
           </div>
           <div class="merch-price-row">
             <span class="merch-price">${fmtUsd(p.price_cents)}</span>
-            <span style="font-size:11px;color:#86efac;font-weight:800">👑 VIP: ${fmtUsd(vipPrice)} (15% OFF)</span>
+            <span style="font-size:11px;color:${isSoon ? '#c084fc' : '#86efac'};font-weight:800">${isSoon ? '🚀 COMING SOON' : '👑 VIP: ' + fmtUsd(vipPrice) + ' (15% OFF)'}</span>
           </div>
           <p style="font-size:12px;color:#94a3b8;flex:1">${escapeHtml(p.desc)}</p>
+          ${isSoon ? '' : `
           <select class="sel-logo" title="Choose Movie / Hero Logo">
             ${logos.map(l => `<option value="${l.id}" ${l.id === chosenLogoId ? 'selected' : ''}>🎨 Logo: ${escapeHtml(l.tag)}</option>`).join('')}
           </select>
           <div class="merch-selects">
             <select class="sel-size">${p.sizes.map(s => `<option>${escapeHtml(s)}</option>`).join('')}</select>
             <select class="sel-color">${p.colors.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
-          </div>
+          </div>`}
           <div style="display:flex;gap:6px;margin-top:4px">
-            <button class="btn sm add-cart-btn" style="flex:1;justify-content:center">🛒 Add to Cart</button>
+            ${isSoon
+              ? '<button class="btn sm purple notify-btn" style="flex:1;justify-content:center">🔔 Coming Soon — Notify Me</button>'
+              : '<button class="btn sm add-cart-btn" style="flex:1;justify-content:center">🛒 Add to Cart</button>'}
             <button class="btn sm ghost share-m-btn" title="Share Merch">📣</button>
           </div>
         </div>
       `;
-      const logoSel = card.querySelector('.sel-logo');
-      logoSel.onchange = () => {
-        const lg = logos.find(l => l.id === logoSel.value);
-        const pill = card.querySelector('.merch-logo-pill');
-        if (lg && pill) { pill.src = lg.img; pill.title = 'Print Logo: ' + lg.name; }
-      };
-      card.querySelector('.add-cart-btn').onclick = () => {
-        const size = card.querySelector('.sel-size').value;
-        const color = card.querySelector('.sel-color').value;
-        const lgObj = logos.find(l => l.id === logoSel.value) || logos[0];
-        const logoLabel = lgObj ? lgObj.tag : 'Main Movie Logo';
-        const existing = cart.find(x => x.id === p.id && x.size === size && x.color === color && x.logo === logoLabel);
-        if (existing) existing.qty++;
-        else cart.push({ id: p.id, name: p.name, img: p.img, size, color, logo: logoLabel, qty: 1, unit_cents: p.price_cents + (size.includes('15oz') ? 300 : 0) });
-        saveCart();
-        openCart();
-      };
+      if (isSoon) {
+        const nb = card.querySelector('.notify-btn');
+        nb.onclick = async () => {
+          const email = (state.user && state.user.email) || prompt(`Get notified first when "${p.name}" drops! Enter your email:`);
+          if (!email) return;
+          const r = await api('/api/store/notify', { method:'POST', body:JSON.stringify({ product_id:p.id, product_name:p.name, email }) });
+          if (r.ok) { nb.textContent = '✓ On VIP Drop List!'; nb.disabled = true; alert(r.data.message); }
+          else alert(r.data.error || 'Please enter a valid email.');
+        };
+      } else {
+        const logoSel = card.querySelector('.sel-logo');
+        logoSel.onchange = () => {
+          const lg = logos.find(l => l.id === logoSel.value);
+          const pill = card.querySelector('.merch-logo-pill');
+          if (lg && pill) { pill.src = lg.img; pill.title = 'Print Logo: ' + lg.name; }
+        };
+        card.querySelector('.add-cart-btn').onclick = () => {
+          const size = card.querySelector('.sel-size').value;
+          const color = card.querySelector('.sel-color').value;
+          const lgObj = logos.find(l => l.id === logoSel.value) || logos[0];
+          const logoLabel = lgObj ? lgObj.tag : 'Main Movie Logo';
+          const existing = cart.find(x => x.id === p.id && x.size === size && x.color === color && x.logo === logoLabel);
+          if (existing) existing.qty++;
+          else cart.push({ id: p.id, name: p.name, img: p.img, size, color, logo: logoLabel, qty: 1, unit_cents: p.price_cents + (size.includes('15oz') ? 300 : 0) });
+          saveCart();
+          openCart();
+        };
+      }
       card.querySelector('.share-m-btn').onclick = () => openShareModal({
         title: `Official Merch: ${p.name}`,
         text: `🛍️ Check out the official Gods, Goddesses & Kings "${p.name}" (${fmtUsd(p.price_cents)}) — Chicago Superhero Movie Merch! 👑🏙️ #GodsGoddessesAndKings #Chicago`,
