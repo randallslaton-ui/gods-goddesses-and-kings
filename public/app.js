@@ -1,0 +1,1117 @@
+(() => {
+  let state = { user: null, is_vip: false, heroes: {}, episodes: [], games: [], logos: [], merch: [], channels: [], plans: [], vip_game_codes: [] };
+  let activeEp = 1;
+  let activeGame = null;
+  let activeMerchCat = 'all';
+  let activeLogoId = '';
+  let cart = JSON.parse(localStorage.getItem('ggk_merch_cart') || '[]');
+  let activeChannel = 'chicago-heroes';
+  let activeDmFriend = null;
+  let chatMode = 'rooms';
+  let currentShare = { title: 'Gods, Goddesses & Kings — Chicago Superhero Hub', text: '', url: '' };
+  let sse = null;
+  let dmSse = null;
+  let authMode = 'register';
+  let pickedAvatar = 'king';
+
+  async function api(url, opts = {}) {
+    const r = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      ...opts,
+    });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data: j };
+  }
+
+  function tierBadge(tier) {
+    if (tier === 'founder') return '<span class="founder-tag">👑 FOUNDING KING</span>';
+    if (tier === 'vip_lifetime' || tier === 'vip_monthly') return '<span class="vip-tag">👑 ROYAL VIP</span>';
+    return '';
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  async function bootstrap() {
+    // Check if returning from Stripe Checkout success!
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('stripe_session')) {
+      const vr = await api('/api/billing/verify-session?session_id=' + encodeURIComponent(qs.get('stripe_session')));
+      if (vr.ok && vr.data.ok) {
+        history.replaceState({}, '', '/');
+        alert('🎉 Welcome to Royal VIP! All Episodes, Gold Crown Chat & VIP Game Codes are now unlocked!');
+      }
+    }
+
+    const res = await api('/api/bootstrap');
+    if (!res.ok) return;
+    state = res.data;
+    renderNav();
+    renderEpisodes();
+    renderGames();
+    renderLogoGallery();
+    renderMerch();
+    updateCartBadge();
+    renderChannels();
+    renderPlans();
+    renderAvatarPicker();
+    selectEpisode(activeEp, false);
+    if (chatMode === 'rooms') selectChannel(activeChannel);
+    loadHeroWall();
+    if (state.user) { loadFriends(); connectDmStream(); }
+    loadLeaderboard();
+  }
+
+  function renderNav() {
+    const nav = document.getElementById('navUser');
+    const badge = document.getElementById('vipStatusBadge');
+    if (state.user) {
+      const av = state.user.custom_avatar || (state.heroes[state.user.hero_avatar] || state.heroes.king).img;
+      const heroLabel = state.user.hero_title ? ` <span style="font-size:11px;color:#00f0ff">(${escapeHtml(state.user.hero_title)})</span>` : '';
+      nav.innerHTML = `
+        <img src="${av}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid ${state.is_vip ? '#ffd54f' : '#00f0ff'}">
+        <span style="font-weight:800;font-size:13px">${escapeHtml(state.user.username)}${heroLabel}</span>
+        ${tierBadge(state.user.tier)}
+        <button class="btn sm ghost" id="btnLogout">Sign Out</button>
+      `;
+      document.getElementById('btnLogout').onclick = async () => {
+        await api('/api/auth/logout', { method: 'POST' });
+        bootstrap();
+      };
+    } else {
+      nav.innerHTML = `<button class="btn sm cyan" id="btnOpenAuth">🦸 Sign In / Join Free</button>`;
+      document.getElementById('btnOpenAuth').onclick = () => openAuth('register');
+    }
+
+    if (state.is_vip) {
+      badge.className = 'badge vip';
+      badge.textContent = state.user.tier === 'founder' ? '👑 FOUNDING KING UNLOCKED' : '👑 ROYAL VIP UNLOCKED';
+      const vb = document.getElementById('vipVaultBox');
+      vb.style.display = 'flex';
+      document.getElementById('vipCodesList').innerHTML = state.vip_game_codes
+        .map(c => `<div>• <b>${escapeHtml(c.label)}:</b> <code style="color:#00f0ff;font-weight:900">${escapeHtml(c.code)}</code></div>`)
+        .join('');
+    } else {
+      badge.className = 'badge free';
+      badge.textContent = 'FREE ACCOUNT (EP 1–2 UNLOCKED)';
+      document.getElementById('vipVaultBox').style.display = 'none';
+    }
+  }
+
+  function renderEpisodes() {
+    const grid = document.getElementById('epGrid');
+    grid.innerHTML = '';
+    state.episodes.forEach(ep => {
+      const card = document.createElement('div');
+      card.className = 'ep-card' + (ep.ep === activeEp ? ' active' : '');
+      card.innerHTML = `
+        <div class="ep-thumb">
+          <img src="${ep.thumb}" alt="Episode ${ep.ep}">
+          <span class="badge ${ep.free ? 'free' : 'vip'}">${ep.unlocked ? (ep.free ? 'FREE' : '👑 UNLOCKED') : '🔒 ' + ep.badge}</span>
+        </div>
+        <div class="ep-body">
+          <h3>Ep ${ep.ep}: ${escapeHtml(ep.title)}</h3>
+          <p>${escapeHtml(ep.synopsis)}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#00f0ff;font-weight:800">
+            <span>⏱ ${ep.duration} • HD MP4</span>
+            <span>${ep.unlocked ? '▶ WATCH NOW' : '👑 VIP ONLY'}</span>
+          </div>
+        </div>
+      `;
+      card.onclick = () => selectEpisode(ep.ep, true);
+      grid.appendChild(card);
+    });
+  }
+
+  function selectEpisode(epNum, autoplay = false) {
+    activeEp = epNum;
+    const ep = state.episodes.find(e => e.ep === epNum) || state.episodes[0];
+    if (!ep) return;
+    document.querySelectorAll('.ep-card').forEach((c, idx) => c.classList.toggle('active', state.episodes[idx].ep === epNum));
+    document.getElementById('nowPlayingTitle').textContent = `Episode ${ep.ep}: ${ep.title}`;
+    document.getElementById('nowPlayingDesc').textContent = ep.synopsis;
+
+    const vid = document.getElementById('epVideo');
+    const lock = document.getElementById('epLockOverlay');
+    if (ep.unlocked && ep.video_url) {
+      lock.classList.add('hidden');
+      if (vid.getAttribute('src') !== ep.video_url) {
+        vid.src = ep.video_url;
+        vid.poster = ep.thumb;
+      }
+      if (autoplay) vid.play().catch(() => {});
+    } else {
+      vid.pause();
+      vid.removeAttribute('src');
+      vid.load();
+      document.getElementById('lockEpTitle').textContent = `🔒 Episode ${ep.ep}: ${ep.title}`;
+      lock.classList.remove('hidden');
+    }
+  }
+
+  document.getElementById('btnNextEp').onclick = () => {
+    const next = activeEp >= state.episodes.length ? 1 : activeEp + 1;
+    selectEpisode(next, true);
+  };
+  document.getElementById('btnLockSignIn').onclick = () => openAuth('login');
+
+  function renderGames() {
+    const grid = document.getElementById('gameGrid');
+    const sw = document.getElementById('modalGameSwitch');
+    grid.innerHTML = '';
+    sw.innerHTML = '';
+    state.games.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      card.innerHTML = `
+        <div class="ep-thumb">
+          <img src="${g.thumb}" alt="${escapeHtml(g.title)}">
+          <span class="badge ${g.badge.includes('NEW') ? 'new' : 'vip'}">${escapeHtml(g.badge)}</span>
+        </div>
+        <div class="ep-body">
+          <h3>${escapeHtml(g.title)}</h3>
+          <div style="font-size:11px;color:#00f0ff;font-weight:800">${escapeHtml(g.genre)}</div>
+          <p>${escapeHtml(g.desc)}</p>
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <button class="btn sm play-btn" style="flex:1;justify-content:center">🎮 PLAY NOW</button>
+            <button class="btn sm ghost share-g-btn" title="Share Game">📣</button>
+          </div>
+        </div>
+      `;
+      card.querySelector('.play-btn').onclick = () => openGame(g);
+      card.querySelector('.share-g-btn').onclick = () => openShareModal({
+        title: `Play ${g.title}!`,
+        text: `🎮 Play "${g.title}" FREE on PC or phone — starring The King Jr., Rakesha, The Goddess TT, Eli, Elias & Baby God Lucky #7! #GodsGoddessesAndKings #Chicago`,
+        url: getShareBaseUrl() + '#arcade'
+      });
+      grid.appendChild(card);
+
+      const opt = document.createElement('option');
+      opt.value = g.id; opt.textContent = g.title;
+      sw.appendChild(opt);
+    });
+    sw.onchange = () => {
+      const found = state.games.find(x => x.id === sw.value);
+      if (found) openGame(found);
+    };
+  }
+
+  function openGame(g) {
+    activeGame = g;
+    document.getElementById('modalGameTitle').textContent = '🎮 ' + g.title;
+    document.getElementById('modalGameSwitch').value = g.id;
+    document.getElementById('gameFrame').src = g.url;
+    document.getElementById('gameModal').classList.remove('hidden');
+  }
+  document.getElementById('btnCloseGame').onclick = () => {
+    document.getElementById('gameFrame').src = 'about:blank';
+    document.getElementById('gameModal').classList.add('hidden');
+    loadLeaderboard();
+  };
+  document.getElementById('btnGameFullscreen').onclick = () => {
+    const f = document.getElementById('gameFrame');
+    if (f.requestFullscreen) f.requestFullscreen();
+  };
+
+  function renderChannels() {
+    const list = document.getElementById('channelList');
+    list.innerHTML = '';
+    state.channels.forEach(ch => {
+      const b = document.createElement('button');
+      b.className = 'ch-btn' + (ch.id === activeChannel ? ' active' : '');
+      b.innerHTML = `<span>${escapeHtml(ch.name)}</span>${ch.vip_only ? '<span>👑</span>' : ''}`;
+      b.onclick = () => selectChannel(ch.id);
+      list.appendChild(b);
+    });
+  }
+
+  function appendChatMessage(m) {
+    const feed = document.getElementById('chatFeed');
+    const av = m.custom_avatar || (state.heroes[m.hero_avatar] || state.heroes.king || { img:'/assets/heroes/king.jpg' }).img;
+    const isVip = m.tier === 'vip_monthly' || m.tier === 'vip_lifetime' || m.tier === 'founder';
+    const d = new Date((m.created_at || 0) * 1000);
+    const ts = d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    const row = document.createElement('div');
+    row.className = 'msg' + (isVip ? ' vip' : '');
+    row.innerHTML = `
+      <img src="${av}" alt="">
+      <div>
+        <div class="msg-meta">
+          <span class="msg-name">${escapeHtml(m.username)}</span>
+          ${tierBadge(m.tier)}
+          <span style="color:#64748b">${ts}</span>
+        </div>
+        <div class="msg-txt">${escapeHtml(m.text)}</div>
+      </div>
+    `;
+    feed.appendChild(row);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  async function selectChannel(chId) {
+    activeChannel = chId;
+    renderChannels();
+    const ch = state.channels.find(c => c.id === chId);
+    document.getElementById('chatChannelName').textContent = ch ? ch.name : chId;
+    document.getElementById('chatChannelDesc').textContent = ch ? ch.desc : '';
+    const feed = document.getElementById('chatFeed');
+    feed.innerHTML = '<div style="color:#94a3b8;font-size:13px">Loading live room...</div>';
+    if (sse) { sse.close(); sse = null; }
+
+    const res = await api('/api/chat/history?channel=' + encodeURIComponent(chId));
+    feed.innerHTML = '';
+    if (!res.ok) {
+      feed.innerHTML = `<div style="padding:24px;text-align:center;color:#ffd54f"><b>👑 ${escapeHtml(res.data.error || 'VIP Required')}</b><br><br><a href="#vip" class="btn sm">Upgrade to Royal VIP</a></div>`;
+      return;
+    }
+    res.data.messages.forEach(appendChatMessage);
+    sse = new EventSource('/api/chat/stream?channel=' + encodeURIComponent(chId));
+    sse.onmessage = ev => {
+      try { appendChatMessage(JSON.parse(ev.data)); } catch (e) {}
+    };
+  }
+
+  document.querySelectorAll('.em-btn').forEach(b => {
+    b.onclick = () => {
+      const inp = document.getElementById('chatInput');
+      inp.value = (inp.value + ' ' + b.dataset.em).trim();
+      inp.focus();
+    };
+  });
+
+  document.getElementById('chatForm').onsubmit = async e => {
+    e.preventDefault();
+    const inp = document.getElementById('chatInput');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    if (!state.user) { openAuth('register'); return; }
+    inp.value = '';
+    if (chatMode === 'dm' && activeDmFriend) {
+      const res = await api('/api/dm/send', {
+        method: 'POST',
+        body: JSON.stringify({ friend_id: activeDmFriend.id, text: txt }),
+      });
+      if (!res.ok) alert(res.data.error || 'Could not send private message');
+      return;
+    }
+    const res = await api('/api/chat/send', {
+      method: 'POST',
+      body: JSON.stringify({ channel: activeChannel, text: txt }),
+    });
+    if (!res.ok) alert(res.data.error || 'Could not send message');
+  };
+
+  // --- FRIENDS LIST & PRIVATE 1-ON-1 DMs ---
+  function userAvatarUrl(u) {
+    return (u && u.custom_avatar) || (state.heroes[u && u.hero_avatar] || state.heroes.king || { img:'/assets/heroes/king.jpg' }).img;
+  }
+
+  function connectDmStream() {
+    if (dmSse) { dmSse.close(); dmSse = null; }
+    if (!state.user) return;
+    dmSse = new EventSource('/api/dm/stream');
+    dmSse.onmessage = ev => {
+      try {
+        const m = JSON.parse(ev.data);
+        if (chatMode === 'dm' && activeDmFriend && (m.sender_id === activeDmFriend.id || m.receiver_id === activeDmFriend.id)) {
+          appendChatMessage(m);
+        }
+      } catch (e) {}
+    };
+  }
+
+  function setChatSidebarTab(tab) {
+    const chList = document.getElementById('channelList');
+    const frPane = document.getElementById('friendsPane');
+    const tR = document.getElementById('tabRooms');
+    const tF = document.getElementById('tabFriends');
+    if (tab === 'friends') {
+      chList.style.display = 'none';
+      frPane.style.display = 'flex';
+      tR.className = 'btn sm ghost';
+      tF.className = 'btn sm cyan';
+      loadFriends();
+    } else {
+      chatMode = 'rooms';
+      activeDmFriend = null;
+      document.getElementById('btnInviteCoopDm').style.display = 'none';
+      chList.style.display = 'flex';
+      frPane.style.display = 'none';
+      tR.className = 'btn sm cyan';
+      tF.className = 'btn sm ghost';
+      selectChannel(activeChannel);
+    }
+  }
+  document.getElementById('tabRooms').onclick = () => setChatSidebarTab('rooms');
+  document.getElementById('tabFriends').onclick = () => setChatSidebarTab('friends');
+
+  async function loadFriends() {
+    const reqBox = document.getElementById('friendRequestsBox');
+    const frBox = document.getElementById('friendsListBox');
+    const disBox = document.getElementById('discoverFriendsBox');
+    if (!state.user) {
+      reqBox.innerHTML = '';
+      frBox.innerHTML = `<div style="padding:12px;text-align:center;font-size:12px;color:#94a3b8">Sign in to add friends &amp; send private 1-on-1 messages!<br><br><button class="btn sm cyan" id="btnFrSign">🦸 Sign In / Join Free</button></div>`;
+      disBox.innerHTML = '';
+      const bs = document.getElementById('btnFrSign');
+      if (bs) bs.onclick = () => openAuth('register');
+      return;
+    }
+    const q = (document.getElementById('friendSearchInput').value || '').trim();
+    const res = await api('/api/friends' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    if (!res.ok) return;
+    const { friends, incoming, outgoing, discover } = res.data;
+    const badge = document.getElementById('reqBadge');
+    badge.textContent = incoming.length ? `(${incoming.length})` : '';
+
+    reqBox.innerHTML = incoming.length ? '<div class="fr-sec-title">🔔 Friend Requests</div>' : '';
+    incoming.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'fr-row';
+      row.innerHTML = `<img src="${userAvatarUrl(r)}"><div style="flex:1;min-width:0"><b style="font-size:12px">${escapeHtml(r.username)}</b></div><button class="btn sm cyan acc-b">✓</button><button class="btn sm ghost dec-b">✕</button>`;
+      row.querySelector('.acc-b').onclick = async () => { await api('/api/friends/respond', { method:'POST', body:JSON.stringify({ req_id:r.req_id, action:'accept' }) }); loadFriends(); };
+      row.querySelector('.dec-b').onclick = async () => { await api('/api/friends/respond', { method:'POST', body:JSON.stringify({ req_id:r.req_id, action:'decline' }) }); loadFriends(); };
+      reqBox.appendChild(row);
+    });
+
+    frBox.innerHTML = `<div class="fr-sec-title">👥 My Friends (${friends.length})</div>` + (friends.length ? '' : '<div style="font-size:11px;color:#94a3b8">No friends yet — search or add heroes below!</div>');
+    friends.forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'fr-row' + (activeDmFriend && activeDmFriend.id === f.id ? ' active' : '');
+      row.style.cursor = 'pointer';
+      row.innerHTML = `<img src="${userAvatarUrl(f)}"><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:900">${escapeHtml(f.username)}</div><div style="font-size:10px;color:#00f0ff">${escapeHtml(f.hero_title || 'Chicago Hero')}</div></div><span style="font-size:12px">💬</span>`;
+      row.onclick = () => openDmWith(f);
+      frBox.appendChild(row);
+    });
+
+    const friendIds = new Set(friends.map(f => f.id));
+    const pendingIds = new Set([...incoming.map(x => x.id), ...outgoing.map(x => x.id)]);
+    const people = discover.filter(u => !friendIds.has(u.id));
+    disBox.innerHTML = people.length ? '<div class="fr-sec-title">🌟 Find Chicago Heroes</div>' : '';
+    people.forEach(u => {
+      const isPend = pendingIds.has(u.id);
+      const row = document.createElement('div');
+      row.className = 'fr-row';
+      row.innerHTML = `<img src="${userAvatarUrl(u)}"><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800">${escapeHtml(u.username)}</div><div style="font-size:10px;color:#94a3b8">${escapeHtml(u.hero_title || 'Hero Member')}</div></div><button class="btn sm ${isPend ? 'ghost' : 'cyan'} add-b" ${isPend ? 'disabled' : ''}>${isPend ? 'Pending' : '+ Add'}</button>`;
+      if (!isPend) {
+        row.querySelector('.add-b').onclick = async () => {
+          const r = await api('/api/friends/request', { method:'POST', body:JSON.stringify({ friend_id:u.id }) });
+          if (r.ok) loadFriends();
+          else alert(r.data.error || 'Could not send request');
+        };
+      }
+      disBox.appendChild(row);
+    });
+  }
+  document.getElementById('btnFriendSearch').onclick = loadFriends;
+  document.getElementById('friendSearchInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); loadFriends(); } };
+
+  async function openDmWith(friend) {
+    chatMode = 'dm';
+    activeDmFriend = friend;
+    if (sse) { sse.close(); sse = null; }
+    document.getElementById('chatChannelName').textContent = `💬 Private DM with ${friend.username}`;
+    document.getElementById('chatChannelDesc').textContent = friend.hero_title ? `(${friend.hero_title})` : 'Private 1-on-1 Hero Chat';
+    document.getElementById('btnInviteCoopDm').style.display = 'inline-flex';
+    document.getElementById('chatInput').placeholder = `Message ${friend.username} privately...`;
+    const feed = document.getElementById('chatFeed');
+    feed.innerHTML = '<div style="color:#94a3b8;font-size:13px">Loading private chat...</div>';
+    const res = await api('/api/dm/history?friend_id=' + friend.id);
+    feed.innerHTML = '';
+    if (!res.ok) {
+      feed.innerHTML = `<div style="padding:18px;color:#fda4af">${escapeHtml(res.data.error || 'Cannot load DM')}</div>`;
+      return;
+    }
+    if (!res.data.messages.length) {
+      feed.innerHTML = `<div style="padding:18px;text-align:center;color:#94a3b8">Say hi to <b>${escapeHtml(friend.username)}</b>! Share a CHI-XXXX co-op code or talk episodes! ⚡</div>`;
+    } else {
+      res.data.messages.forEach(appendChatMessage);
+    }
+    loadFriends();
+  }
+  document.getElementById('btnInviteCoopDm').onclick = async () => {
+    if (!activeDmFriend) return;
+    const code = 'CHI-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    await api('/api/dm/send', { method:'POST', body:JSON.stringify({ friend_id:activeDmFriend.id, text:`🎮 Squad up! Join my Chicago Sky-Hero 3D Online Co-Op room: ${code} ⚡🏙️` }) });
+  };
+
+  // --- BECOME A CHICAGO SUPERHERO — CANVAS PHOTO FORGE ---
+  const POWER_THEMES = {
+    golden:   { label:'Golden Sovereign', bg1:'#1a1004', bg2:'#451a03', glow:'#ffd54f', accent:'#f59e0b', badge:'👑', bolt:'#fde047' },
+    starlight:{ label:'Cosmic Starlight', bg1:'#190630', bg2:'#4c1d95', glow:'#c084fc', accent:'#e2e8f0', badge:'⭐', bolt:'#d8b4fe' },
+    prism:    { label:'Prism Wings',      bg1:'#062030', bg2:'#500724', glow:'#00f0ff', accent:'#ec4899', badge:'🦋', bolt:'#22d3ee' },
+    cryo:     { label:'Cryo-Lightning',   bg1:'#03152e', bg2:'#0c4a6e', glow:'#38bdf8', accent:'#e0f2fe', badge:'❄️', bolt:'#7dd3fc' },
+    violet:   { label:'Violet Star-Shield',bg1:'#13072e', bg2:'#3b0764', glow:'#a855f7', accent:'#ffd54f', badge:'☄️', bolt:'#c084fc' },
+    emerald:  { label:'Lucky #7 Crown',   bg1:'#022014', bg2:'#065f46', glow:'#10b981', accent:'#ffd54f', badge:'🍀', bolt:'#34d399' },
+  };
+  let forgePower = 'golden';
+  let uploadedHeroImg = null;
+  const defaultPreviewImg = new Image();
+  defaultPreviewImg.crossOrigin = 'anonymous';
+  defaultPreviewImg.src = '/assets/heroes/king.jpg';
+  defaultPreviewImg.onload = () => drawHeroCard();
+
+  function drawHeroCard() {
+    const c = document.getElementById('heroCanvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    const th = POWER_THEMES[forgePower] || POWER_THEMES.golden;
+    const heroName = (document.getElementById('forgeHeroName').value || 'CHICAGO HERO').toUpperCase();
+    const tagline = document.getElementById('forgeTagline').value || 'Protector of Chicago';
+    const zoom = Number(document.getElementById('forgeZoom').value || 115) / 100;
+    const comicAmt = Number(document.getElementById('forgeComic').value || 72) / 100;
+
+    // 1. Cosmic Chicago Backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, th.bg1);
+    bg.addColorStop(0.55, th.bg2);
+    bg.addColorStop(1, '#050814');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Radiant superhero energy sunburst
+    ctx.save();
+    ctx.translate(W / 2, H * 0.41);
+    for (let i = 0; i < 16; i++) {
+      ctx.rotate(Math.PI / 8);
+      ctx.fillStyle = th.glow + '1c';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22, -340); ctx.lineTo(22, -340); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle Chicago Willis Tower skyline behind hero
+    ctx.fillStyle = 'rgba(5,8,20,0.68)';
+    const sb = H * 0.72;
+    [[24,48,130],[80,44,180],[135,54,115],[205,58,255],[274,46,165],[332,52,215],[396,50,150],[458,56,190]].forEach(([x,w,h]) => {
+      ctx.fillRect(x, sb - h, w, h);
+    });
+    ctx.fillStyle = th.glow;
+    ctx.fillRect(222, sb - 305, 3, 52);
+    ctx.fillRect(244, sb - 305, 3, 52);
+
+    // 2. Hero Portrait Circle / Shield with Comic Pop Filter & Energy Ring
+    const cx = W / 2, cy = H * 0.41, R = 178;
+    ctx.save();
+    ctx.shadowColor = th.glow;
+    ctx.shadowBlur = 28 + comicAmt * 26;
+    ctx.strokeStyle = th.glow;
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(cx, cy, R + 12, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = th.accent;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([16, 10]);
+    ctx.beginPath(); ctx.arc(cx, cy, R + 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    const img = uploadedHeroImg || defaultPreviewImg;
+    if (img && img.complete && img.naturalWidth) {
+      const s = Math.max((R * 2) / img.naturalWidth, (R * 2) / img.naturalHeight) * zoom;
+      const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+      ctx.filter = `contrast(${1 + comicAmt * 0.28}) saturate(${1 + comicAmt * 0.48}) brightness(${1 + comicAmt * 0.06})`;
+      ctx.drawImage(img, cx - dw / 2, cy - dh * 0.44, dw, dh);
+      ctx.filter = 'none';
+    }
+    const rim = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R);
+    rim.addColorStop(0, 'rgba(0,0,0,0)');
+    rim.addColorStop(1, th.glow + '55');
+    ctx.fillStyle = rim;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+
+    // 3. Electric Lightning Arcs around frame
+    ctx.strokeStyle = th.bolt;
+    ctx.lineWidth = 3.5;
+    [[55, 190, 95, 240, 72, 290, 118, 330], [485, 180, 445, 235, 470, 285, 422, 335]].forEach(pts => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i+1]);
+      ctx.stroke();
+    });
+
+    // 4. Official Trading Card Header & Footer Banners
+    ctx.strokeStyle = '#ffd54f';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, W - 28, H - 28);
+
+    ctx.fillStyle = 'rgba(5,8,20,0.88)';
+    ctx.fillRect(28, 28, W - 56, 48);
+    ctx.strokeStyle = th.glow;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, W - 56, 48);
+    ctx.fillStyle = '#ffd54f';
+    ctx.font = '900 18px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('👑 GODS, GODDESSES & KINGS • CHICAGO HERO', W / 2, 59);
+
+    ctx.font = '38px Segoe UI Emoji, sans-serif';
+    ctx.fillText(th.badge, W / 2, cy - R - 12);
+
+    ctx.fillStyle = 'rgba(5,8,20,0.92)';
+    ctx.fillRect(26, H - 178, W - 52, 148);
+    ctx.strokeStyle = '#ffd54f';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(26, H - 178, W - 52, 148);
+
+    ctx.fillStyle = th.glow;
+    ctx.font = '900 14px Segoe UI, sans-serif';
+    ctx.fillText(`⚡ POWER: ${th.label.toUpperCase()} ⚡`, W / 2, H - 146);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 34px Segoe UI, sans-serif';
+    ctx.fillText(heroName.slice(0, 22), W / 2, H - 100);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 16px Segoe UI, sans-serif';
+    ctx.fillText(tagline.slice(0, 42), W / 2, H - 64);
+
+    ctx.fillStyle = '#ffd54f';
+    ctx.font = '800 12px Segoe UI, sans-serif';
+    ctx.fillText('OFFICIAL COLLECTOR HERO CARD • CHICAGO, ILLINOIS', W / 2, H - 38);
+  }
+
+  document.getElementById('heroPhotoInput').onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const im = new Image();
+      im.onload = () => {
+        uploadedHeroImg = im;
+        drawHeroCard();
+        const m = document.getElementById('forgeMsg');
+        m.style.color = '#86efac';
+        m.textContent = '✨ Photo transformed! Customize your Power & Name, then click "Save as My Superhero Profile"!';
+      };
+      im.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  document.querySelectorAll('#powerGrid .pw-btn').forEach(b => {
+    b.onclick = () => {
+      forgePower = b.dataset.pw;
+      document.querySelectorAll('#powerGrid .pw-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      drawHeroCard();
+    };
+  });
+  ['forgeHeroName', 'forgeTagline', 'forgeZoom', 'forgeComic'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', drawHeroCard);
+  });
+
+  document.getElementById('btnDownloadHeroCard').onclick = () => {
+    drawHeroCard();
+    const a = document.createElement('a');
+    a.download = (document.getElementById('forgeHeroName').value || 'chicago_hero').replace(/[^a-z0-9]/gi, '_') + '_card.png';
+    a.href = document.getElementById('heroCanvas').toDataURL('image/png');
+    a.click();
+  };
+
+  document.getElementById('btnShareHeroCard').onclick = () => {
+    const hn = document.getElementById('forgeHeroName').value || 'My Chicago Superhero';
+    openShareModal({
+      title: `Meet ${hn} — Official Chicago Superhero!`,
+      text: `🦸⚡ I just turned myself into "${hn}" on the Gods, Goddesses & Kings Chicago Superhero Hub! Upload your photo & become a hero too! 👑🏙️ #GodsGoddessesAndKings #Chicago`,
+      url: getShareBaseUrl() + '#hero-studio'
+    });
+  };
+
+  document.getElementById('btnSaveHeroProfile').onclick = async () => {
+    const msg = document.getElementById('forgeMsg');
+    if (!state.user) {
+      msg.style.color = '#ffd54f';
+      msg.textContent = 'Create a free Hero Account or Sign In first to save your Superhero Avatar!';
+      openAuth('register');
+      return;
+    }
+    drawHeroCard();
+    const dataUrl = document.getElementById('heroCanvas').toDataURL('image/jpeg', 0.88);
+    const th = POWER_THEMES[forgePower] || POWER_THEMES.golden;
+    const res = await api('/api/hero-studio/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        hero_name: document.getElementById('forgeHeroName').value.trim(),
+        power_theme: th.label,
+        tagline: document.getElementById('forgeTagline').value.trim(),
+        image_data: dataUrl,
+      })
+    });
+    if (res.ok) {
+      msg.style.color = '#86efac';
+      msg.textContent = `🎉 Saved "${res.data.hero_name}"! Your custom Superhero photo is now LIVE in your profile, Live Chat, Friend DMs & the Hero Wall!`;
+      bootstrap();
+    } else {
+      msg.style.color = '#fda4af';
+      msg.textContent = res.data.error || 'Could not save Superhero Card';
+    }
+  };
+
+  async function loadHeroWall() {
+    const grid = document.getElementById('heroWallGrid');
+    if (!grid) return;
+    const res = await api('/api/hero-studio/wall');
+    if (!res.ok) return;
+    const list = res.data.heroes || [];
+    if (!list.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:18px;color:#94a3b8;background:#0b1126;border-radius:12px">Be the FIRST fan to upload your photo above and appear on the Chicago Community Hero Wall! 🦸⚡</div>';
+      return;
+    }
+    grid.innerHTML = '';
+    list.forEach(h => {
+      const card = document.createElement('div');
+      card.className = 'wall-card';
+      const isMe = state.user && state.user.id === h.user_id;
+      card.innerHTML = `
+        <img src="${h.image_url}" alt="${escapeHtml(h.hero_name)}">
+        <div class="wb">
+          <b style="color:#ffd54f;font-size:13px">${escapeHtml(h.hero_name)}</b>
+          <div style="font-size:11px;color:#00f0ff">${escapeHtml(h.username)} ${tierBadge(h.tier)}</div>
+          <div style="font-size:10px;color:#94a3b8">${escapeHtml(h.power_theme)}</div>
+          ${(!isMe && h.user_id) ? '<button class="btn sm cyan add-wall-fr" style="justify-content:center;margin-top:4px">+ Add Friend</button>' : ''}
+        </div>
+      `;
+      const btn = card.querySelector('.add-wall-fr');
+      if (btn) {
+        btn.onclick = async () => {
+          if (!state.user) { openAuth('register'); return; }
+          const r = await api('/api/friends/request', { method:'POST', body:JSON.stringify({ friend_id:h.user_id }) });
+          if (r.ok) { btn.textContent = '✓ Sent!'; btn.disabled = true; loadFriends(); }
+          else alert(r.data.error || 'Could not add friend');
+        };
+      }
+      grid.appendChild(card);
+    });
+  }
+  document.getElementById('btnRefreshWall').onclick = loadHeroWall;
+
+  function renderPlans() {
+    const grid = document.getElementById('planGrid');
+    grid.innerHTML = '';
+    state.plans.forEach(p => {
+      const isPop = p.id === 'vip_lifetime';
+      const card = document.createElement('div');
+      card.className = 'plan-card' + (isPop ? ' pop' : '');
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b style="font-size:18px;color:#fff">${escapeHtml(p.name)}</b>
+          ${isPop ? '<span class="vip-tag">MOST POPULAR</span>' : ''}
+        </div>
+        <div class="plan-price">${escapeHtml(p.price_display)}</div>
+        <ul class="plan-perks">${p.perks.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+        <button class="btn ${isPop ? '' : 'cyan'}" style="justify-content:center">👑 Choose ${escapeHtml(p.name)}</button>
+      `;
+      card.querySelector('button').onclick = () => startCheckout(p.id);
+      grid.appendChild(card);
+    });
+  }
+
+  async function startCheckout(planId) {
+    if (!state.user) { openAuth('register'); return; }
+    const msg = document.getElementById('vipMsg');
+    const res = await api('/api/billing/create-checkout', {
+      method: 'POST',
+      body: JSON.stringify({ plan_id: planId }),
+    });
+    if (res.ok && res.data.stripe_configured && res.data.checkout_url) {
+      location.href = res.data.checkout_url;
+      return;
+    }
+    if (res.ok && !res.data.stripe_configured) {
+      msg.style.color = '#ffd54f';
+      msg.innerHTML = `${escapeHtml(res.data.message)} <a href="${res.data.itch_url}" target="_blank" rel="noopener" style="text-decoration:underline;margin-left:6px">Open 50%-Off itch.io VIP Store →</a>`;
+    } else {
+      msg.style.color = '#fda4af';
+      msg.textContent = res.data.error || 'Checkout error';
+    }
+  }
+
+  document.getElementById('btnRedeemCode').onclick = async () => {
+    if (!state.user) { openAuth('register'); return; }
+    const code = document.getElementById('vipCodeInput').value.trim();
+    const msg = document.getElementById('vipMsg');
+    const res = await api('/api/membership/redeem', { method: 'POST', body: JSON.stringify({ code }) });
+    if (res.ok) {
+      msg.style.color = '#86efac';
+      msg.textContent = `🎉 Activated ${res.data.label}! All Episodes, VIP Lounge & Game Codes are now unlocked!`;
+      document.getElementById('vipCodeInput').value = '';
+      bootstrap();
+    } else {
+      msg.style.color = '#fda4af';
+      msg.textContent = res.data.error || 'Invalid code';
+    }
+  };
+
+  async function loadLeaderboard() {
+    const filter = document.getElementById('lbFilter').value;
+    const url = '/api/scores' + (filter ? '?game_id=' + encodeURIComponent(filter) : '');
+    const res = await api(url);
+    const body = document.getElementById('lbBody');
+    if (!res.ok) return;
+    const gameMap = {};
+    state.games.forEach(g => gameMap[g.id] = g.title);
+    body.innerHTML = res.data.scores.map((s, i) => `
+      <tr class="${s.tier && s.tier !== 'free' ? 'lb-vip' : ''}">
+        <td><b>${i === 0 ? '👑 #1' : '#' + (i + 1)}</b></td>
+        <td><b>${escapeHtml(s.username)}</b> ${tierBadge(s.tier)}</td>
+        <td style="color:#00f0ff">${escapeHtml(gameMap[s.game_id] || s.game_id)}</td>
+        <td>${escapeHtml(s.hero)}</td>
+        <td style="color:#ffd54f;font-weight:900">${Number(s.score).toLocaleString()}</td>
+      </tr>
+    `).join('');
+  }
+  document.getElementById('lbFilter').onchange = loadLeaderboard;
+
+  // Auth Modal
+  function renderAvatarPicker() {
+    const box = document.getElementById('avPick');
+    box.innerHTML = '';
+    Object.entries(state.heroes).forEach(([k, h]) => {
+      const img = document.createElement('img');
+      img.src = h.img; img.title = h.name;
+      if (k === pickedAvatar) img.classList.add('sel');
+      img.onclick = () => {
+        pickedAvatar = k;
+        box.querySelectorAll('img').forEach(x => x.classList.remove('sel'));
+        img.classList.add('sel');
+      };
+      box.appendChild(img);
+    });
+  }
+
+  function openAuth(mode = 'register') {
+    authMode = mode;
+    document.getElementById('authModal').classList.remove('hidden');
+    document.getElementById('regOnly').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('authTitle').textContent = mode === 'register' ? '🦸 Create Free Hero Account' : '🔑 Sign In to Chicago HQ';
+    document.getElementById('btnAuthSubmit').textContent = mode === 'register' ? '🚀 Create Free Account' : '🔑 Sign In';
+    document.getElementById('tabReg').className = 'btn sm ' + (mode === 'register' ? 'cyan' : 'ghost');
+    document.getElementById('tabLogin').className = 'btn sm ' + (mode === 'login' ? 'cyan' : 'ghost');
+    document.getElementById('authErr').textContent = '';
+  }
+  document.getElementById('tabReg').onclick = () => openAuth('register');
+  document.getElementById('tabLogin').onclick = () => openAuth('login');
+  document.getElementById('btnCloseAuth').onclick = () => document.getElementById('authModal').classList.add('hidden');
+  document.getElementById('btnAuthSubmit').onclick = async () => {
+    const err = document.getElementById('authErr');
+    const payload = {
+      username: document.getElementById('authUser').value.trim(),
+      email: document.getElementById('authEmail').value.trim(),
+      password: document.getElementById('authPass').value,
+      hero_avatar: pickedAvatar,
+    };
+    const ep = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+    const res = await api(ep, { method: 'POST', body: JSON.stringify(payload) });
+    if (!res.ok) {
+      err.textContent = res.data.error || 'Authentication failed';
+      return;
+    }
+    document.getElementById('authModal').classList.add('hidden');
+    bootstrap();
+  };
+
+  // --- OFFICIAL MERCH STORE & CART ---
+  function saveCart() {
+    localStorage.setItem('ggk_merch_cart', JSON.stringify(cart));
+    updateCartBadge();
+  }
+  function updateCartBadge() {
+    const cnt = cart.reduce((a, b) => a + (b.qty || 1), 0);
+    const el = document.getElementById('cartCount');
+    if (el) el.textContent = String(cnt);
+  }
+  function fmtUsd(cents) { return '$' + (cents / 100).toFixed(2); }
+
+  function renderLogoGallery() {
+    const strip = document.getElementById('logoStrip');
+    if (!strip) return;
+    strip.innerHTML = '';
+    (state.logos || []).forEach(lg => {
+      const tile = document.createElement('div');
+      tile.className = 'logo-tile' + (activeLogoId === lg.id ? ' sel' : '');
+      tile.innerHTML = `
+        <img src="${lg.img}" alt="${escapeHtml(lg.name)}">
+        <div class="lt-name">${escapeHtml(lg.tag)}</div>
+        <a href="${lg.png}" download="${lg.id}_transparent.png" onclick="event.stopPropagation()">⬇ Print PNG</a>
+      `;
+      tile.onclick = () => {
+        activeLogoId = (activeLogoId === lg.id) ? '' : lg.id;
+        const hint = document.getElementById('selectedLogoHint');
+        if (hint) hint.textContent = activeLogoId ? `Customizing all merch with: ${lg.name} — pick any Hoodie, Tee or Coffee Cup below!` : 'Currently previewing: All Official Logos (click any emblem below to customize store items & download Printful PNGs!)';
+        renderLogoGallery();
+        renderMerch();
+      };
+      strip.appendChild(tile);
+    });
+  }
+  const resetLogoBtn = document.getElementById('btnResetLogo');
+  if (resetLogoBtn) resetLogoBtn.onclick = () => {
+    activeLogoId = '';
+    const hint = document.getElementById('selectedLogoHint');
+    if (hint) hint.textContent = 'Currently previewing: All Official Logos (click any emblem below to customize store items & download Printful PNGs!)';
+    renderLogoGallery();
+    renderMerch();
+  };
+
+  function renderMerch() {
+    const grid = document.getElementById('merchGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const logos = state.logos || [];
+    const list = (state.merch || []).filter(p => activeMerchCat === 'all' || p.category === activeMerchCat);
+    list.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'merch-card';
+      const vipPrice = Math.round(p.price_cents * 0.85);
+      const chosenLogoId = activeLogoId || p.default_logo || (logos[0] ? logos[0].id : '');
+      const chosenLogo = logos.find(l => l.id === chosenLogoId) || logos[0];
+      card.innerHTML = `
+        <div class="merch-img">
+          <img src="${p.img}" alt="${escapeHtml(p.name)}">
+          <span class="badge vip">${escapeHtml(p.badge)}</span>
+          ${chosenLogo ? `<img class="merch-logo-pill" src="${chosenLogo.img}" title="Print Logo: ${escapeHtml(chosenLogo.name)}">` : ''}
+        </div>
+        <div class="merch-body">
+          <div class="merch-price-row">
+            <b style="font-size:15px;color:#fff">${escapeHtml(p.name)}</b>
+          </div>
+          <div class="merch-price-row">
+            <span class="merch-price">${fmtUsd(p.price_cents)}</span>
+            <span style="font-size:11px;color:#86efac;font-weight:800">👑 VIP: ${fmtUsd(vipPrice)} (15% OFF)</span>
+          </div>
+          <p style="font-size:12px;color:#94a3b8;flex:1">${escapeHtml(p.desc)}</p>
+          <select class="sel-logo" title="Choose Movie / Hero Logo">
+            ${logos.map(l => `<option value="${l.id}" ${l.id === chosenLogoId ? 'selected' : ''}>🎨 Logo: ${escapeHtml(l.tag)}</option>`).join('')}
+          </select>
+          <div class="merch-selects">
+            <select class="sel-size">${p.sizes.map(s => `<option>${escapeHtml(s)}</option>`).join('')}</select>
+            <select class="sel-color">${p.colors.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:4px">
+            <button class="btn sm add-cart-btn" style="flex:1;justify-content:center">🛒 Add to Cart</button>
+            <button class="btn sm ghost share-m-btn" title="Share Merch">📣</button>
+          </div>
+        </div>
+      `;
+      const logoSel = card.querySelector('.sel-logo');
+      logoSel.onchange = () => {
+        const lg = logos.find(l => l.id === logoSel.value);
+        const pill = card.querySelector('.merch-logo-pill');
+        if (lg && pill) { pill.src = lg.img; pill.title = 'Print Logo: ' + lg.name; }
+      };
+      card.querySelector('.add-cart-btn').onclick = () => {
+        const size = card.querySelector('.sel-size').value;
+        const color = card.querySelector('.sel-color').value;
+        const lgObj = logos.find(l => l.id === logoSel.value) || logos[0];
+        const logoLabel = lgObj ? lgObj.tag : 'Main Movie Logo';
+        const existing = cart.find(x => x.id === p.id && x.size === size && x.color === color && x.logo === logoLabel);
+        if (existing) existing.qty++;
+        else cart.push({ id: p.id, name: p.name, img: p.img, size, color, logo: logoLabel, qty: 1, unit_cents: p.price_cents + (size.includes('15oz') ? 300 : 0) });
+        saveCart();
+        openCart();
+      };
+      card.querySelector('.share-m-btn').onclick = () => openShareModal({
+        title: `Official Merch: ${p.name}`,
+        text: `🛍️ Check out the official Gods, Goddesses & Kings "${p.name}" (${fmtUsd(p.price_cents)}) — Chicago Superhero Movie Merch! 👑🏙️ #GodsGoddessesAndKings #Chicago`,
+        url: getShareBaseUrl() + '#merch'
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll('#merchTabs button').forEach(b => {
+    b.onclick = () => {
+      activeMerchCat = b.dataset.cat;
+      document.querySelectorAll('#merchTabs button').forEach(x => x.className = 'btn sm ' + (x === b ? 'cyan' : 'ghost'));
+      renderMerch();
+    };
+  });
+
+  function renderCartModal() {
+    const box = document.getElementById('cartItems');
+    const tot = document.getElementById('cartTotals');
+    if (cart.length === 0) {
+      box.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8">Your merch cart is empty — add a Hoodie, Tee, or Gold-Rim Coffee Mug!</div>';
+      tot.innerHTML = '';
+      return;
+    }
+    let subtotal = 0;
+    box.innerHTML = '';
+    cart.forEach((it, idx) => {
+      subtotal += it.unit_cents * it.qty;
+      const row = document.createElement('div');
+      row.className = 'cart-row';
+      row.innerHTML = `
+        <img src="${it.img}">
+        <div style="flex:1">
+          <b style="font-size:13px">${escapeHtml(it.name)}</b>
+          <div style="font-size:11px;color:#94a3b8">${escapeHtml(it.size)} • ${escapeHtml(it.color)}${it.logo ? ' • 🎨 ' + escapeHtml(it.logo) : ''}</div>
+          <div style="font-size:12px;color:#ffd54f;font-weight:800">${fmtUsd(it.unit_cents)} × ${it.qty}</div>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="btn sm ghost minus-b">-</button>
+          <button class="btn sm ghost plus-b">+</button>
+          <button class="btn sm ghost del-b">🗑</button>
+        </div>
+      `;
+      row.querySelector('.minus-b').onclick = () => { if (it.qty > 1) it.qty--; else cart.splice(idx, 1); saveCart(); renderCartModal(); };
+      row.querySelector('.plus-b').onclick = () => { it.qty++; saveCart(); renderCartModal(); };
+      row.querySelector('.del-b').onclick = () => { cart.splice(idx, 1); saveCart(); renderCartModal(); };
+      box.appendChild(row);
+    });
+    const discount = state.is_vip ? Math.round(subtotal * 0.15) : 0;
+    const finalTotal = subtotal - discount;
+    tot.innerHTML = `
+      <div style="display:flex;justify-content:space-between"><span>Subtotal</span><b>${fmtUsd(subtotal)}</b></div>
+      ${discount ? `<div style="display:flex;justify-content:space-between;color:#86efac"><span>👑 Royal VIP Discount (15% OFF)</span><b>-${fmtUsd(discount)}</b></div>` : `<div style="font-size:11px;color:#ffd54f;margin-top:4px">💡 Tip: Royal VIP Members save 15% automatically on all Merch!</div>`}
+      <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:6px;color:#ffd54f"><b>Total</b><b>${fmtUsd(finalTotal)}</b></div>
+    `;
+  }
+
+  function openCart() {
+    document.getElementById('cartMsg').textContent = '';
+    if (state.user) {
+      if (!document.getElementById('shipName').value) document.getElementById('shipName').value = state.user.username;
+      if (!document.getElementById('shipEmail').value) document.getElementById('shipEmail').value = state.user.email;
+    }
+    renderCartModal();
+    document.getElementById('cartModal').classList.remove('hidden');
+  }
+  document.getElementById('btnOpenCart').onclick = openCart;
+  document.getElementById('btnCloseCart').onclick = () => document.getElementById('cartModal').classList.add('hidden');
+
+  document.getElementById('btnMerchCheckout').onclick = async () => {
+    const msg = document.getElementById('cartMsg');
+    if (cart.length === 0) { msg.style.color = '#fda4af'; msg.textContent = 'Add an item to your cart first!'; return; }
+    const res = await api('/api/store/checkout', {
+      method: 'POST',
+      body: JSON.stringify({
+        items: cart,
+        name: document.getElementById('shipName').value.trim(),
+        email: document.getElementById('shipEmail').value.trim(),
+        address: document.getElementById('shipAddr').value.trim(),
+      })
+    });
+    if (res.ok && res.data.stripe_configured && res.data.checkout_url) {
+      location.href = res.data.checkout_url;
+      return;
+    }
+    if (res.ok) {
+      cart = [];
+      saveCart();
+      renderCartModal();
+      msg.style.color = '#86efac';
+      msg.textContent = `🎉 ${res.data.message}`;
+    } else {
+      msg.style.color = '#fda4af';
+      msg.textContent = res.data.error || 'Checkout error';
+    }
+  };
+
+  // --- SOCIAL MEDIA SHARING ENGINE ---
+  function getShareBaseUrl() {
+    // If running locally on localhost, default shared public link to the live itch.io hub unless deployed on a real domain!
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+      return 'https://jojoicry.itch.io/chicago-sky-hero-3d-rise-of-the-heroes';
+    }
+    return location.origin + location.pathname;
+  }
+
+  function showShareToast(msg) {
+    const t = document.getElementById('shareToast');
+    if (t) { t.textContent = msg; clearTimeout(t._tm); t._tm = setTimeout(() => t.textContent = '', 3000); }
+  }
+
+  async function copyToClipboard(txt, okMsg) {
+    try {
+      await navigator.clipboard.writeText(txt);
+      showShareToast(okMsg || '✅ Copied to clipboard!');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      showShareToast(okMsg || '✅ Copied to clipboard!');
+    }
+  }
+
+  function openShareModal(opts) {
+    const url = opts.url || getShareBaseUrl();
+    const title = opts.title || 'Gods, Goddesses & Kings — Chicago Superhero Hub';
+    const text = opts.text || '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 5 FREE Chicago superhero games (3D Flight, Racing, Fighting, Tower Defense & Match-3)! #GodsGoddessesAndKings #ChicagoSkyHero3D';
+    currentShare = { title, text, url };
+    document.getElementById('shareModalTitle').textContent = '📣 ' + title;
+    document.getElementById('sharePreviewTxt').textContent = text;
+    document.getElementById('shareUrlBox').value = url;
+    document.getElementById('shareToast').textContent = '';
+    const natBtn = document.getElementById('shNative');
+    natBtn.style.display = navigator.share ? 'inline-flex' : 'none';
+    document.getElementById('shareModal').classList.remove('hidden');
+  }
+
+  function launchSocial(net, shareObj = currentShare) {
+    const u = encodeURIComponent(shareObj.url);
+    const t = encodeURIComponent(shareObj.text);
+    const ti = encodeURIComponent(shareObj.title);
+    if (net === 'facebook') window.open(`https://www.facebook.com/sharer/sharer.php?u=${u}&quote=${t}`, '_blank', 'noopener,width=640,height=560');
+    else if (net === 'twitter') window.open(`https://twitter.com/intent/tweet?text=${t}&url=${u}`, '_blank', 'noopener,width=640,height=460');
+    else if (net === 'whatsapp') window.open(`https://api.whatsapp.com/send?text=${t}%20${u}`, '_blank', 'noopener');
+    else if (net === 'reddit') window.open(`https://www.reddit.com/submit?url=${u}&title=${ti}`, '_blank', 'noopener');
+    else if (net === 'email') location.href = `mailto:?subject=${ti}&body=${t}%0A%0A${u}`;
+    else if (net === 'tiktok') copyToClipboard(`${shareObj.text}\n👉 ${shareObj.url}\n#ChicagoSkyHero3D #GodsGoddessesAndKings #IndieGame #Chicago #Superhero`, '🎵 TikTok / Instagram caption + hashtags copied! Paste right into your Reel or post!');
+    else if (net === 'copy') copyToClipboard(shareObj.url, '🔗 Link copied! Paste it anywhere!');
+  }
+
+  document.getElementById('btnHeroShare').onclick = () => openShareModal({
+    title: 'Share Gods, Goddesses & Kings',
+    text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 5 FREE Chicago superhero games (including 3D Flight & Lake Shore Racing)! #GodsGoddessesAndKings #Chicago',
+    url: getShareBaseUrl()
+  });
+  document.getElementById('btnShareEp').onclick = () => {
+    const ep = state.episodes.find(e => e.ep === activeEp) || state.episodes[0];
+    openShareModal({
+      title: `Share Episode ${ep.ep}: ${ep.title}`,
+      text: `🎬 Watch Episode ${ep.ep}: "${ep.title}" from Gods, Goddesses & Kings (Chicago Family Superhero Series)! ⚡👑 #GodsGoddessesAndKings`,
+      url: getShareBaseUrl() + '#episodes'
+    });
+  };
+  document.getElementById('btnShareGame').onclick = () => {
+    const g = activeGame || state.games[0];
+    openShareModal({
+      title: `Challenge Friends: ${g.title}`,
+      text: `🎮 Try to beat my score in "${g.title}" on Gods, Goddesses & Kings! Free on PC & phone! 🏎️⚡ #ChicagoSkyHero3D #GodsGoddessesAndKings`,
+      url: getShareBaseUrl() + '#arcade'
+    });
+  };
+  document.getElementById('btnCloseShare').onclick = () => document.getElementById('shareModal').classList.add('hidden');
+  document.getElementById('shFb').onclick = () => launchSocial('facebook');
+  document.getElementById('shTw').onclick = () => launchSocial('twitter');
+  document.getElementById('shWa').onclick = () => launchSocial('whatsapp');
+  document.getElementById('shRd').onclick = () => launchSocial('reddit');
+  document.getElementById('shEm').onclick = () => launchSocial('email');
+  document.getElementById('shTt').onclick = () => launchSocial('tiktok');
+  document.getElementById('shCopy').onclick = () => launchSocial('copy');
+  document.getElementById('shNative').onclick = async () => {
+    try { await navigator.share(currentShare); showShareToast('✅ Shared!'); } catch (e) {}
+  };
+  document.querySelectorAll('#footerSocials .soc-btn').forEach(b => {
+    b.onclick = () => {
+      const def = {
+        title: 'Gods, Goddesses & Kings — Chicago Superhero Hub',
+        text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 5 FREE Chicago superhero games on PC or phone!',
+        url: getShareBaseUrl()
+      };
+      if (b.dataset.net === 'copy' || b.dataset.net === 'tiktok') {
+        openShareModal(def);
+        launchSocial(b.dataset.net, def);
+      } else {
+        launchSocial(b.dataset.net, def);
+      }
+    };
+  });
+
+  bootstrap();
+})();

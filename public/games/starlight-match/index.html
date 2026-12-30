@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Goddess TT's Cosmic Relic Blitz — Match-3 Boss RPG</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  html,body{width:100%;height:100%;background:radial-gradient(circle at top,#1e1046,#050814);color:#f8fafc;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
+  .shell{width:100%;max-width:560px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .head{display:flex;justify-content:space-between;align-items:center;background:rgba(15,23,42,.88);border:1px solid rgba(192,132,252,.4);border-radius:14px;padding:10px 14px}
+  .boss-card{display:flex;align-items:center;gap:12px;background:rgba(15,23,42,.9);border:2px solid rgba(244,63,94,.5);border-radius:16px;padding:10px 14px}
+  .boss-card img{width:64px;height:64px;object-fit:contain;border-radius:12px;background:#090d1f;border:1px solid #f43f5e}
+  .bar{width:100%;height:12px;background:#1e293b;border-radius:99px;overflow:hidden;margin-top:5px}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);transition:width .2s}
+  .board{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:rgba(11,17,38,.92);padding:10px;border-radius:18px;border:2px solid rgba(0,240,255,.35);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .cell{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(22px,5vw,32px);cursor:pointer;border:2px solid rgba(255,255,255,.12);transition:transform .14s,border-color .14s,box-shadow .14s;position:relative}
+  .cell.sel{transform:scale(1.09);border-color:#ffd54f;box-shadow:0 0 18px #ffd54f;z-index:2}
+  .cell.pop{transform:scale(0.1);opacity:0}
+  .heroes-row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .hpill{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:4px;text-align:center}
+  .hpill img{width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #ffd54f}
+  .hpill .e{font-size:10px;font-weight:800;color:#cbd5e1}
+  .log{text-align:center;font-size:13px;font-weight:800;color:#ffd54f;min-height:20px}
+  .btn{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;font-weight:900;border:none;border-radius:12px;padding:11px 20px;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="head">
+    <div>
+      <div style="font-weight:900;color:#c084fc;font-size:16px">✨ COSMIC RELIC BLITZ</div>
+      <div style="font-size:11px;color:#94a3b8">Tap 2 adjacent relics to match 3+ &amp; unleash Hero Combos!</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-weight:900;color:#ffd54f;font-size:16px" id="uiScore">0 PTS</div>
+      <div style="font-size:12px;color:#00f0ff;font-weight:800" id="uiMoves">MOVES: 25</div>
+    </div>
+  </div>
+
+  <div class="boss-card">
+    <img id="bossImg" src="/assets/heroes/villain_titan.png" alt="Boss">
+    <div style="flex:1">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b id="bossName" style="color:#fda4af">SHADOW TITAN (STAGE 1/5)</b>
+        <span id="bossHpTxt" style="font-size:12px;font-weight:800;color:#ffd54f">400 / 400</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="bossBar" style="width:100%"></div></div>
+    </div>
+  </div>
+
+  <div class="log" id="log">Match 3 or more family relics to blast the villain!</div>
+  <div class="board" id="board"></div>
+
+  <div class="heroes-row">
+    <div class="hpill"><img src="/assets/heroes/king.jpg"><div class="e">👑 King</div></div>
+    <div class="hpill"><img src="/assets/heroes/rakesha.jpg"><div class="e">🦋 Prism</div></div>
+    <div class="hpill"><img src="/assets/heroes/goddess_tt.jpg"><div class="e">⭐ TT</div></div>
+    <div class="hpill"><img src="/assets/heroes/ice_eli.jpg"><div class="e">⚡ Eli</div></div>
+    <div class="hpill"><img src="/assets/heroes/super_elias.jpg"><div class="e">☄️ Elias</div></div>
+    <div class="hpill"><img src="/assets/heroes/lucky7.jpg"><div class="e">🍀 #7</div></div>
+  </div>
+  <button class="btn" id="btnReset" style="display:none">🔁 PLAY AGAIN</button>
+</div>
+
+<script>
+(() => {
+  const GEMS = [
+    { id:0, icon:'👑', bg:'linear-gradient(135deg,#854d0e,#eab308)', hero:'The King Jr.' },
+    { id:1, icon:'🦋', bg:'linear-gradient(135deg,#0e7490,#ec4899)', hero:'Rakesha' },
+    { id:2, icon:'⭐', bg:'linear-gradient(135deg,#581c87,#a855f7)', hero:'The Goddess TT' },
+    { id:3, icon:'⚡', bg:'linear-gradient(135deg,#1d4ed8,#38bdf8)', hero:'Kid Ice God Eli' },
+    { id:4, icon:'☄️', bg:'linear-gradient(135deg,#4c1d95,#c084fc)', hero:'Super God Elias' },
+    { id:5, icon:'🍀', bg:'linear-gradient(135deg,#065f46,#10b981)', hero:'Baby God Lucky #7' }
+  ];
+  const BOSSES = [
+    { name:'SHADOW TITAN', hp:420, img:'/assets/heroes/villain_titan.png' },
+    { name:'SILVER EMPRESS', hp:600, img:'/assets/heroes/villain_empress.png' },
+    { name:'MAGMA DRAGON', hp:820, img:'/assets/heroes/villain_magma.png' },
+    { name:'GENERAL OBSIDIAN', hp:1050, img:'/assets/heroes/villain_obsidian.png' },
+    { name:'LORD UMBRA', hp:1450, img:'/assets/heroes/villain_umbra.png' }
+  ];
+
+  const N = 7;
+  let grid = [], sel = null, busy = false;
+  let stage = 0, bossHp = BOSSES[0].hp, moves = 25, score = 0;
+
+  let actx = null;
+  function chime(f, d=0.1) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f, actx.currentTime);
+    g.gain.setValueAtTime(0.11, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + d);
+  }
+
+  function initGrid() {
+    grid = [];
+    for (let r = 0; r < N; r++) {
+      grid[r] = [];
+      for (let c = 0; c < N; c++) {
+        let g;
+        do { g = Math.floor(Math.random() * GEMS.length); }
+        while ((c >= 2 && grid[r][c-1] === g && grid[r][c-2] === g) || (r >= 2 && grid[r-1][c] === g && grid[r-2][c] === g));
+        grid[r][c] = g;
+      }
+    }
+    render();
+  }
+
+  function findMatches() {
+    const matched = new Set();
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N - 2; c++) {
+        const v = grid[r][c];
+        if (v !== null && v === grid[r][c+1] && v === grid[r][c+2]) {
+          let k = c; while (k < N && grid[r][k] === v) { matched.add(r*N+k); k++; }
+        }
+      }
+    }
+    for (let c = 0; c < N; c++) {
+      for (let r = 0; r < N - 2; r++) {
+        const v = grid[r][c];
+        if (v !== null && v === grid[r+1][c] && v === grid[r+2][c]) {
+          let k = r; while (k < N && grid[k][c] === v) { matched.add(k*N+c); k++; }
+        }
+      }
+    }
+    return Array.from(matched);
+  }
+
+  function updateHUD() {
+    const b = BOSSES[Math.min(stage, BOSSES.length - 1)];
+    document.getElementById('bossName').textContent = `${b.name} (STAGE ${Math.min(stage+1,5)}/5)`;
+    document.getElementById('bossImg').src = b.img;
+    document.getElementById('bossHpTxt').textContent = `${Math.max(0, bossHp)} / ${b.hp}`;
+    document.getElementById('bossBar').style.width = `${Math.max(0, (bossHp / b.hp) * 100)}%`;
+    document.getElementById('uiScore').textContent = `${score.toLocaleString()} PTS`;
+    document.getElementById('uiMoves').textContent = `MOVES: ${moves}`;
+  }
+
+  async function saveScore() {
+    try {
+      await fetch('/api/scores', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_id: 'starlight-match', score: Math.floor(score), hero: 'The Goddess TT' })
+      });
+    } catch (e) {}
+  }
+
+  async function resolveMatches(combo = 1) {
+    const m = findMatches();
+    if (m.length === 0) {
+      busy = false;
+      if (moves <= 0 && bossHp > 0) {
+        document.getElementById('log').textContent = `💥 Out of moves! Final Score: ${score.toLocaleString()} PTS`;
+        document.getElementById('btnReset').style.display = 'block';
+        saveScore();
+      }
+      return;
+    }
+    const firstGem = GEMS[grid[Math.floor(m[0]/N)][m[0]%N]] || GEMS[0];
+    const dmg = m.length * 26 * combo;
+    bossHp -= dmg;
+    score += dmg * 4;
+    chime(420 + combo * 140, 0.14);
+    document.getElementById('log').textContent = `⚡ ${firstGem.hero} ${combo > 1 ? combo+'x COMBO! ' : ''}BLASTS FOR -${dmg} HP!`;
+
+    m.forEach(idx => { grid[Math.floor(idx/N)][idx%N] = null; });
+    render();
+    updateHUD();
+
+    if (bossHp <= 0) {
+      stage++;
+      if (stage >= BOSSES.length) {
+        score += moves * 400 + 5000;
+        updateHUD();
+        document.getElementById('log').textContent = `🏆 ALL 5 VILLAINS DEFEATED! GRAND CHAMPION (${score.toLocaleString()} PTS)!`;
+        document.getElementById('btnReset').style.display = 'block';
+        busy = false;
+        saveScore();
+        return;
+      } else {
+        bossHp = BOSSES[stage].hp;
+        moves += 12;
+        document.getElementById('log').textContent = `🎉 STAGE CLEARED! +12 MOVES! Next up: ${BOSSES[stage].name}!`;
+        updateHUD();
+      }
+    }
+
+    await new Promise(r => setTimeout(r, 230));
+    // Gravity drop
+    for (let c = 0; c < N; c++) {
+      let writeR = N - 1;
+      for (let r = N - 1; r >= 0; r--) {
+        if (grid[r][c] !== null) {
+          grid[writeR][c] = grid[r][c];
+          if (writeR !== r) grid[r][c] = null;
+          writeR--;
+        }
+      }
+      while (writeR >= 0) {
+        grid[writeR][c] = Math.floor(Math.random() * GEMS.length);
+        writeR--;
+      }
+    }
+    render();
+    await new Promise(r => setTimeout(r, 180));
+    resolveMatches(combo + 1);
+  }
+
+  function tapCell(r, c) {
+    if (busy || moves <= 0 || stage >= BOSSES.length) return;
+    if (!sel) {
+      sel = { r, c };
+      chime(520, 0.05);
+      render();
+      return;
+    }
+    if (sel.r === r && sel.c === c) { sel = null; render(); return; }
+    if (Math.abs(sel.r - r) + Math.abs(sel.c - c) !== 1) {
+      sel = { r, c }; chime(520, 0.05); render(); return;
+    }
+    // Swap
+    const tmp = grid[r][c];
+    grid[r][c] = grid[sel.r][sel.c];
+    grid[sel.r][sel.c] = tmp;
+    const prev = sel; sel = null;
+    if (findMatches().length === 0) {
+      // Revert invalid swap
+      grid[prev.r][prev.c] = grid[r][c];
+      grid[r][c] = tmp;
+      chime(180, 0.09);
+      render();
+      return;
+    }
+    moves--;
+    busy = true;
+    updateHUD();
+    resolveMatches(1);
+  }
+
+  function render() {
+    const b = document.getElementById('board');
+    b.innerHTML = '';
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const div = document.createElement('div');
+        const v = grid[r][c];
+        div.className = 'cell' + (sel && sel.r === r && sel.c === c ? ' sel' : '') + (v === null ? ' pop' : '');
+        if (v !== null) {
+          div.style.background = GEMS[v].bg;
+          div.textContent = GEMS[v].icon;
+        }
+        div.onclick = () => tapCell(r, c);
+        b.appendChild(div);
+      }
+    }
+  }
+
+  document.getElementById('btnReset').onclick = () => {
+    stage = 0; bossHp = BOSSES[0].hp; moves = 25; score = 0; busy = false; sel = null;
+    document.getElementById('btnReset').style.display = 'none';
+    document.getElementById('log').textContent = 'Match 3 or more family relics to blast the villain!';
+    updateHUD();
+    initGrid();
+  };
+
+  updateHUD();
+  initGrid();
+})();
+</script>
+</body>
+</html>

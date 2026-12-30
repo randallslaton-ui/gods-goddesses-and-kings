@@ -1,0 +1,1548 @@
+#!/usr/bin/env python3
+"""
+Gods, Goddesses & Kings — Official Chicago Superhero Streaming, 5-Game Arcade,
+Live Community Chat & Paid VIP Membership Portal Server.
+Zero external pip dependencies required (Python 3.10+ stdlib only).
+"""
+import base64
+import hashlib
+import http.cookies
+import json
+import mimetypes
+import os
+import queue
+import re
+import secrets
+import sqlite3
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PUBLIC_DIR = os.path.join(BASE_DIR, "public")
+DB_PATH = os.environ.get("GGK_DB_PATH", os.path.join(BASE_DIR, "ggk_portal.db"))
+
+# Existing Franchise Asset Roots (prefers bundled public/games/* when deployed to 24/7 cloud!)
+PREP_ROOT = os.environ.get("GGK_ASSET_ROOT", r"C:\Users\randa\.gemini\antigravity\scratch\superhero-comic-prep")
+CARTOON_DIR = os.path.join(BASE_DIR, "episodes") if os.path.isdir(os.path.join(BASE_DIR, "episodes")) else os.path.join(PREP_ROOT, "cartoon-studio")
+SKY_HERO_DIR = os.path.join(PUBLIC_DIR, "games", "sky-hero-3d") if os.path.isdir(os.path.join(PUBLIC_DIR, "games", "sky-hero-3d")) else os.path.join(PREP_ROOT, "chicago-sky-hero-3d")
+KOMBAT_DIR = os.path.join(PUBLIC_DIR, "games", "kombat-arena") if os.path.isdir(os.path.join(PUBLIC_DIR, "games", "kombat-arena")) else os.path.join(PREP_ROOT, "fighting-game")
+
+# Optional external cloud video URLs (e.g. Cloudflare R2 / S3 / direct MP4 URLs when deployed 24/7)
+EPISODE_CLOUD_URLS = {}
+_ep_cfg = os.path.join(BASE_DIR, "episodes_config.json")
+if os.path.isfile(_ep_cfg):
+    try:
+        with open(_ep_cfg, "r", encoding="utf-8") as _ef:
+            EPISODE_CLOUD_URLS = json.load(_ef)
+    except Exception:
+        EPISODE_CLOUD_URLS = {}
+
+# Load optional .env file
+env_path = os.path.join(BASE_DIR, ".env")
+if os.path.exists(env_path):
+    with open(env_path, "r", encoding="utf-8") as ef:
+        for line in ef:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+PORT = int(os.environ.get("PORT", "8080"))
+HOST = os.environ.get("HOST", "0.0.0.0")
+SITE_URL = os.environ.get("SITE_URL", f"http://localhost:{PORT}").rstrip("/")
+STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+
+VALID_HERO_AVATARS = {
+    "king": {"name": "The King Jr.", "img": "/assets/heroes/king.jpg", "color": "#fbbf24"},
+    "rakesha": {"name": "Rakesha", "img": "/assets/heroes/rakesha.jpg", "color": "#22d3ee"},
+    "goddess_tt": {"name": "The Goddess TT", "img": "/assets/heroes/goddess_tt.jpg", "color": "#c084fc"},
+    "ice_eli": {"name": "Kid Ice God Eli", "img": "/assets/heroes/ice_eli.jpg", "color": "#38bdf8"},
+    "super_elias": {"name": "Super God Elias", "img": "/assets/heroes/super_elias.jpg", "color": "#8b5cf6"},
+    "lucky7": {"name": "Baby God Lucky #7", "img": "/assets/heroes/lucky7.jpg", "color": "#10b981"},
+}
+
+CHAT_CHANNELS = [
+    {"id": "chicago-heroes", "name": "#chicago-heroes", "desc": "General fan chat & Chicago hero talk", "vip_only": False},
+    {"id": "co-op-squad", "name": "#co-op-squad", "desc": "Share CHI-XXXX room codes for 6-Player Co-Op!", "vip_only": False},
+    {"id": "episode-watch-party", "name": "#episode-watch-party", "desc": "React to Season 1 & upcoming 3D episodes!", "vip_only": False},
+    {"id": "royal-vip-lounge", "name": "#royal-vip-lounge", "desc": "Exclusive Royal VIP & Founding King lounge 👑", "vip_only": True},
+]
+
+# Official VIP Unlock Codes (work immediately with itch.io receipts or promo grants)
+VIP_CODES = {
+    "CHITOWN-GOLDGODS": ("founder", "Founding King Lifetime VIP"),
+    "GGK-FOUNDINGKING": ("founder", "Founding King Lifetime VIP"),
+    "CHITOWN-ALLHEROES": ("vip_lifetime", "Royal Lifetime VIP"),
+    "GGK-ROYALVIP": ("vip_monthly", "Royal VIP Member"),
+    "CHITOWN-COINS2500": ("vip_monthly", "Royal VIP Member (Starter)"),
+}
+
+MEMBERSHIP_PLANS = {
+    "vip_monthly": {
+        "id": "vip_monthly",
+        "name": "Royal VIP Monthly",
+        "price_cents": 499,
+        "price_display": "$4.99 / mo",
+        "mode": "subscription",
+        "interval": "month",
+        "perks": [
+            "Stream ALL Full Season 1 Episodes (Ep 1–6) + Early 3D Episode Drops",
+            "Exclusive Gold Crown 👑 VIP Badge & #royal-vip-lounge Chat Access",
+            "Instant In-Game VIP Codes for Chicago Sky-Hero 3D",
+            "Priority Leaderboard Gold Highlight across all 5 Games",
+        ],
+    },
+    "vip_lifetime": {
+        "id": "vip_lifetime",
+        "name": "Lifetime Hero VIP Pass",
+        "price_cents": 999,
+        "price_display": "$9.99 once",
+        "mode": "payment",
+        "interval": None,
+        "perks": [
+            "Pay ONCE — Forever VIP Access (No Monthly Bill!)",
+            "All Full Episodes + Future 3D CGI Episodes 5–50 Early Access",
+            "All 3 Chicago Sky-Hero 3D VIP Unlock Codes Included",
+            "Gold Crown 👑 Badge + #royal-vip-lounge Access",
+        ],
+    },
+    "founder": {
+        "id": "founder",
+        "name": "Founding King Pass",
+        "price_cents": 1499,
+        "price_display": "$14.99 once",
+        "mode": "payment",
+        "interval": None,
+        "perks": [
+            "Everything in Lifetime Hero VIP Pass Forever",
+            "Your Name Listed in Upcoming Episode End Credits!",
+            "Exclusive Purple-Gold FOUNDING KING Chat Crown",
+            "Direct Support for the Chicago Family Superhero Studio",
+        ],
+    },
+}
+
+EPISODES = [
+    {
+        "ep": 1, "season": 1, "title": "An Epic Turn of Events", "free": True,
+        "duration": "2:15", "accent": "#167DF0", "badge": "FREE EPISODE",
+        "synopsis": "Lord Umbra tears open a rift over downtown Chicago; the family heroes awaken their powers and unite to save the city.",
+        "thumb": "/assets/cover_hero.jpg",
+    },
+    {
+        "ep": 2, "season": 1, "title": "The Crown of Stars", "free": True,
+        "duration": "2:10", "accent": "#7A28C8", "badge": "FREE EPISODE",
+        "synopsis": "The family flies into orbit on Rakesha's prism wings to battle Lord Umbra's Shadow Titan—and the legendary Crown of Stars chooses Baby God Lucky #7!",
+        "thumb": "/assets/heroes/lucky7.jpg",
+    },
+    {
+        "ep": 3, "season": 1, "title": "The Crystal Citadel", "free": False,
+        "duration": "2:55", "accent": "#2588B8", "badge": "ROYAL VIP",
+        "synopsis": "The Silver Empress traps the heroes inside a blinding Mirror Labyrinth for Relic #2: The Gauntlet of Storms—until Lucky #7 shatters the illusion!",
+        "thumb": "/assets/heroes/rakesha.jpg",
+    },
+    {
+        "ep": 4, "season": 1, "title": "The Volcano of Thunder", "free": False,
+        "duration": "3:05", "accent": "#D44818", "badge": "ROYAL VIP",
+        "synopsis": "On Mount Pyre, Kid Ice God Eli freezes an entire lava waterfall while Super God Elias blasts the Magma Dragon to claim Relic #3: The Boots of Starlight.",
+        "thumb": "/assets/heroes/ice_eli.jpg",
+    },
+    {
+        "ep": 5, "season": 1, "title": "The Shadow Fortress (3D Edition Coming Soon!)", "free": False,
+        "duration": "3:00", "accent": "#981C38", "badge": "ROYAL VIP",
+        "synopsis": "Lord Umbra invades downtown Chicago with Relic #4 and steals the Crown—until The King Jr. unlocks his True Royal Awakening alongside The Goddess TT!",
+        "thumb": "/assets/heroes/goddess_tt.jpg",
+    },
+    {
+        "ep": 6, "season": 1, "title": "The Five Relics Unite — Season 1 Finale", "free": False,
+        "duration": "3:15", "accent": "#C88A14", "badge": "SEASON FINALE • VIP",
+        "synopsis": "All five relics unite over Chicago in an explosive finale against the Eclipse Colossus—while the Golden Dragon Sovereign awakens for Season 2!",
+        "thumb": "/assets/heroes/king.jpg",
+    },
+]
+
+GAMES = [
+    {
+        "id": "sky-hero-3d",
+        "title": "Chicago Sky-Hero 3D: Rise of the Heroes",
+        "genre": "3D WebGL Flight Shooter • 6-Player Co-Op",
+        "badge": "FLAGSHIP 3D",
+        "url": "/games/sky-hero-3d/",
+        "thumb": "/assets/cover_hero.jpg",
+        "desc": "Soar in full 3D over Chicago's Willis Tower & Lake Michigan! 6 playable heroes, 6-player online co-op, 3D Space Warship bosses & 21 embedded movie scenes.",
+    },
+    {
+        "id": "lakefront-runner",
+        "title": "Chicago Lake Shore Turbo",
+        "genre": "NEW! 3D-Perspective Superhero Racing",
+        "badge": "NEW RACING",
+        "url": "/games/lakefront-runner/",
+        "thumb": "/assets/heroes/ice_eli.jpg",
+        "desc": "Race custom family superhero hypercars 3 laps down Lake Shore Drive! Hit Nitro Boosts, collect Sky Coins, and beat Lord Umbra to the checkered flag!",
+    },
+    {
+        "id": "kombat-arena",
+        "title": "Gods, Goddesses & Kings: Kombat Arena",
+        "genre": "Tekken-Style 1v1 Superhero Fighting",
+        "badge": "FIGHTING",
+        "url": "/games/kombat-arena/",
+        "thumb": "/assets/heroes/king.jpg",
+        "desc": "Step into the arena with punches, kicks, blocks, counter-attacks, cheering crowds, referee bell, and embedded movie cutscenes on PC & phone!",
+    },
+    {
+        "id": "bean-defense",
+        "title": "Millennium Park: Cosmic Tower Defense",
+        "genre": "NEW! 6-Hero Strategy Defense",
+        "badge": "NEW STRATEGY",
+        "url": "/games/bean-defense/",
+        "thumb": "/assets/heroes/lucky7.jpg",
+        "desc": "Deploy & upgrade all 6 Chicago heroes around Millennium Park's Chrome Bean! Hold off 10 waves of drones, General Obsidian, and Lord Umbra's Dreadnought!",
+    },
+    {
+        "id": "starlight-match",
+        "title": "The Goddess TT's Cosmic Relic Blitz",
+        "genre": "NEW! Match-3 Boss Battle RPG",
+        "badge": "NEW PUZZLE RPG",
+        "url": "/games/starlight-match/",
+        "thumb": "/assets/heroes/goddess_tt.jpg",
+        "desc": "Match glowing family Relics to unleash massive hero combo strikes and defeat 5 iconic villains across 5 escalating boss stages!",
+    },
+]
+
+OFFICIAL_LOGOS = [
+    {"id": "logo_ggk_chicago", "name": "Gods, Goddesses & Kings — Official Movie Crest", "tag": "Main Movie Logo", "img": "/assets/logos/logo_ggk_chicago.jpg", "png": "/assets/logos/logo_ggk_chicago_transparent.png"},
+    {"id": "logo_king_jr", "name": "The King Jr. — Sovereign Crown Crest", "tag": "The King Jr.", "img": "/assets/logos/logo_king_jr.jpg", "png": "/assets/logos/logo_king_jr_transparent.png"},
+    {"id": "logo_rakesha", "name": "Rakesha — Goddess of Wind & Wings", "tag": "Rakesha", "img": "/assets/logos/logo_rakesha.jpg", "png": "/assets/logos/logo_rakesha_transparent.png"},
+    {"id": "logo_goddess_tt", "name": "The Goddess TT — Chicago Starlight Halo", "tag": "The Goddess TT", "img": "/assets/logos/logo_goddess_tt.jpg", "png": "/assets/logos/logo_goddess_tt_transparent.png"},
+    {"id": "logo_eli_elias", "name": "Eli & Elias — Ice God & Super God Duo", "tag": "Eli & Elias", "img": "/assets/logos/logo_eli_elias.jpg", "png": "/assets/logos/logo_eli_elias_transparent.png"},
+    {"id": "logo_lucky7", "name": "Baby God Lucky #7 — Emerald Crown of Stars", "tag": "Baby God Lucky #7", "img": "/assets/logos/logo_lucky7.jpg", "png": "/assets/logos/logo_lucky7_transparent.png"},
+    {"id": "logo_sky_hero_3d", "name": "Chicago Sky-Hero 3D — Rise of the Heroes Shield", "tag": "3D Game Crest", "img": "/assets/logos/logo_sky_hero_3d.jpg", "png": "/assets/logos/logo_sky_hero_3d_transparent.png"},
+]
+
+MERCH_PRODUCTS = [
+    {
+        "id": "fig-king-jr",
+        "name": "The King Jr. 6\" Collectible Action Figure",
+        "category": "figures",
+        "default_logo": "logo_king_jr",
+        "price_cents": 2999,
+        "badge": "HERO #1 FIGURE",
+        "img": "/assets/merch/fig_solo_king.jpg",
+        "sizes": ["6-Inch Collector Box", "Signed Creator Edition (+$10)"],
+        "colors": ["Gold & Matte Black Armor"],
+        "desc": "Articulated 6-inch figure of The King Jr. with removable cape, translucent golden Gauntlets of Storms & black-and-gold collector window display box!",
+    },
+    {
+        "id": "fig-rakesha",
+        "name": "Rakesha 6\" Prism Wings Action Figure",
+        "category": "figures",
+        "default_logo": "logo_rakesha",
+        "price_cents": 2999,
+        "badge": "HERO #2 FIGURE",
+        "img": "/assets/merch/fig_solo_rakesha.jpg",
+        "sizes": ["6-Inch Collector Box", "Signed Creator Edition (+$10)"],
+        "colors": ["White, Cyan & Magenta Prism"],
+        "desc": "Articulated 6-inch figure of Rakesha (Goddess of Wind & Wings) featuring blonde box braids top bun, dark shades & huge poseable translucent crystal wings!",
+    },
+    {
+        "id": "fig-goddess-tt",
+        "name": "The Goddess TT 6\" Starlight Action Figure",
+        "category": "figures",
+        "default_logo": "logo_goddess_tt",
+        "price_cents": 2999,
+        "badge": "HERO #3 FIGURE",
+        "img": "/assets/merch/fig_solo_goddess_tt.jpg",
+        "sizes": ["6-Inch Collector Box", "Signed Creator Edition (+$10)"],
+        "colors": ["Royal Purple & Silver Armor"],
+        "desc": "Articulated 6-inch collectible figure of The Goddess TT with stylish glasses, royal-purple star armor & snap-on translucent violet starlight energy hands!",
+    },
+    {
+        "id": "fig-ice-eli",
+        "name": "Kid Ice God Eli 6\" Cryo-Lightning Action Figure",
+        "category": "figures",
+        "default_logo": "logo_eli_elias",
+        "price_cents": 2499,
+        "badge": "HERO #4 FIGURE",
+        "img": "/assets/merch/fig_solo_ice_eli.jpg",
+        "sizes": ["6-Inch Collector Box"],
+        "colors": ["Royal Blue & Cryo-Ice"],
+        "desc": "Super-poseable figure of Kid Ice God Eli with neat locs, electric speedster suit & snap-on translucent ice-blue lightning bolt FX!",
+    },
+    {
+        "id": "fig-super-elias",
+        "name": "Super God Elias 6\" Star-Shield Action Figure",
+        "category": "figures",
+        "default_logo": "logo_eli_elias",
+        "price_cents": 2499,
+        "badge": "HERO #5 FIGURE",
+        "img": "/assets/merch/fig_solo_super_elias.jpg",
+        "sizes": ["6-Inch Collector Box"],
+        "colors": ["Cosmic Purple & Silver"],
+        "desc": "Articulated figure of Super God Elias featuring his royal-purple & silver star-shield armor + attachable glowing violet cosmic star-blast accessory!",
+    },
+    {
+        "id": "fig-lucky-seven",
+        "name": "Baby God Lucky #7 Collectible Action Figure",
+        "category": "figures",
+        "default_logo": "logo_lucky7",
+        "price_cents": 2499,
+        "badge": "HERO #6 FIGURE",
+        "img": "/assets/merch/fig_solo_lucky7.jpg",
+        "sizes": ["Collector Box + Crown Stand"],
+        "colors": ["Emerald Green & Bright Gold"],
+        "desc": "Adorable articulated figure of Baby God Lucky #7 with neat dark box braids, emerald-gold '7' suit, satin gold cape & floating Crown of Stars on clear stand!",
+    },
+    {
+        "id": "fig-lord-umbra",
+        "name": "Lord Umbra 9\" Deluxe Supervillain Boss Figure",
+        "category": "figures",
+        "default_logo": "logo_sky_hero_3d",
+        "price_cents": 3499,
+        "badge": "VILLAIN BOSS",
+        "img": "/assets/merch/fig_solo_lord_umbra.jpg",
+        "sizes": ["9-Inch Deluxe Boss Box"],
+        "colors": ["Obsidian Black & Crimson"],
+        "desc": "Towering 9-inch articulated Lord Umbra supervillain boss figure with glowing translucent crimson energy sword & Chicago battle display base!",
+    },
+    {
+        "id": "fig-ultimate-collector",
+        "name": "Chicago Ultimate 6-Hero + 9\" Lord Umbra Collector Box Set",
+        "category": "figures",
+        "default_logo": "logo_ggk_chicago",
+        "price_cents": 11999,
+        "badge": "ALL 7 FIGURES!",
+        "img": "/assets/merch/fig_ultimate_collector_set.jpg",
+        "sizes": ["Deluxe 7-Figure Diorama Box", "Signed Creator Edition (+$20)"],
+        "colors": ["Collector Window Box"],
+        "desc": "Complete 7-figure collector set: ALL 6 family heroes on a sculpted Chicago Willis Tower diorama base + towering 9\" Lord Umbra boss figure!",
+    },
+    {
+        "id": "hoodie-chicago",
+        "name": "Official Movie Logo Heavyweight Hoodie",
+        "category": "clothing",
+        "default_logo": "logo_ggk_chicago",
+        "price_cents": 4499,
+        "badge": "BESTSELLER",
+        "img": "/assets/merch/hoodie_chicago.jpg",
+        "sizes": ["Youth S", "Youth M", "Youth L", "Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL", "Adult 3XL"],
+        "colors": ["Midnight Black", "Chicago Navy", "Royal Purple"],
+        "desc": "Ultra-soft heavyweight fleece pullover featuring your choice of any of our 7 Official Movie & Hero Logos.",
+    },
+    {
+        "id": "tshirt-skyline",
+        "name": "Neon Chicago Skyline Movie Graphic Tee",
+        "category": "clothing",
+        "default_logo": "logo_ggk_chicago",
+        "price_cents": 2699,
+        "badge": "STREETWEAR",
+        "img": "/assets/merch/tshirt_skyline.jpg",
+        "sizes": ["Youth S", "Youth M", "Youth L", "Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL", "Adult 3XL"],
+        "colors": ["Midnight Black", "Royal Purple", "Charcoal"],
+        "desc": "100% ring-spun cotton streetwear t-shirt printed with the glowing Chicago skyline & your choice of movie logo.",
+    },
+    {
+        "id": "mug-gold-rim",
+        "name": "Royal Gold-Rim Ceramic Coffee Mug",
+        "category": "cups",
+        "default_logo": "logo_ggk_chicago",
+        "price_cents": 1699,
+        "badge": "FAN FAVORITE",
+        "img": "/assets/merch/coffee_mugs.jpg",
+        "sizes": ["11oz Classic", "15oz Giant (+$3)"],
+        "colors": ["Glossy Black & Gold"],
+        "desc": "Sleek glossy black ceramic coffee cup with gleaming metallic gold rim & handle, printed with any of our 7 official logos.",
+    },
+    {
+        "id": "tumbler-royal",
+        "name": "Insulated Chicago Travel Coffee Tumbler (20oz)",
+        "category": "cups",
+        "default_logo": "logo_ggk_chicago",
+        "price_cents": 2499,
+        "badge": "HOT & COLD",
+        "img": "/assets/merch/tumbler_cap.jpg",
+        "sizes": ["20oz Insulated"],
+        "colors": ["Royal Purple & Matte Black", "Midnight Black & Gold"],
+        "desc": "Double-wall vacuum insulated stainless steel travel mug with spill-proof lid & your selected superhero crest.",
+    },
+    {
+        "id": "cap-snapback",
+        "name": "Embroidered Movie Logo Snapback Cap",
+        "category": "clothing",
+        "default_logo": "logo_ggk_chicago",
+        "price_cents": 2899,
+        "badge": "LIMITED DROP",
+        "img": "/assets/merch/tumbler_cap.jpg",
+        "sizes": ["One Size (Adjustable)"],
+        "colors": ["Black & Gold Embroidery", "Royal Purple & Gold"],
+        "desc": "Structured flat-brim snapback featuring 3D raised embroidery of the Royal Crown, Chicago skyline, or your favorite hero emblem.",
+    },
+    {
+        "id": "hoodie-king-jr",
+        "name": "The King Jr. Sovereign Crown Edition Hoodie",
+        "category": "clothing",
+        "default_logo": "logo_king_jr",
+        "price_cents": 4699,
+        "badge": "KING EDITION",
+        "img": "/assets/logos/logo_king_jr.jpg",
+        "sizes": ["Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL", "Adult 3XL"],
+        "colors": ["Matte Black & Gold", "Deep Navy & Gold"],
+        "desc": "Signature heavyweight pullover featuring The King Jr. metallic gold crown, kinetic lightning bolts & Willis Tower skyline.",
+    },
+    {
+        "id": "tee-rakesha",
+        "name": "Rakesha Prism Wings Streetwear Tee",
+        "category": "clothing",
+        "default_logo": "logo_rakesha",
+        "price_cents": 2899,
+        "badge": "WIND & WINGS",
+        "img": "/assets/logos/logo_rakesha.jpg",
+        "sizes": ["Youth M", "Youth L", "Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL"],
+        "colors": ["Midnight Black", "Prism White"],
+        "desc": "Vibrant cyan & neon magenta outstretched 3D prism angel wings celebrating Rakesha — Goddess of Wind & Wings!",
+    },
+    {
+        "id": "set-goddess-tt",
+        "name": "The Goddess TT Starlight Hoodie + Coffee Mug Set",
+        "category": "bundles",
+        "default_logo": "logo_goddess_tt",
+        "price_cents": 5499,
+        "badge": "SIGNATURE SET",
+        "img": "/assets/logos/logo_goddess_tt.jpg",
+        "sizes": ["Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL"],
+        "colors": ["Royal Purple & Silver", "Midnight Black & Violet"],
+        "desc": "Matching Royal-Purple & Silver 5-Point Cosmic Star Halo Hoodie + 15oz Glossy Coffee Mug featuring The Goddess TT!",
+    },
+    {
+        "id": "tee-eli-elias",
+        "name": "Eli & Elias 'Ice God & Super God' Hero Tee",
+        "category": "clothing",
+        "default_logo": "logo_eli_elias",
+        "price_cents": 2499,
+        "badge": "KIDS & ADULT",
+        "img": "/assets/logos/logo_eli_elias.jpg",
+        "sizes": ["Youth XS", "Youth S", "Youth M", "Youth L", "Adult S", "Adult M", "Adult L", "Adult XL"],
+        "colors": ["Electric Black", "Ice Navy"],
+        "desc": "Split Cryo-Blue Lightning Bolt & Violet Star-Shield graphic tee starring Kid Ice God Eli & Super God Elias!",
+    },
+    {
+        "id": "hoodie-lucky7",
+        "name": "Baby God Lucky #7 Emerald Crown Youth Hoodie & Cup",
+        "category": "bundles",
+        "default_logo": "logo_lucky7",
+        "price_cents": 3499,
+        "badge": "FAMILY HIT",
+        "img": "/assets/logos/logo_lucky7.jpg",
+        "sizes": ["Toddler 3T", "Toddler 4T", "Youth S", "Youth M", "Youth L", "Adult S", "Adult M", "Adult L"],
+        "colors": ["Emerald Black & Gold", "Forest Green & Gold"],
+        "desc": "Gleaming emerald & gold Lucky #7 crowned with the floating Crown of Stars — cozy pullover + matching 11oz hot cocoa/coffee mug!",
+    },
+    {
+        "id": "mug-sky-hero-3d",
+        "name": "Chicago Sky-Hero 3D Shield Collector Coffee Mug",
+        "category": "cups",
+        "default_logo": "logo_sky_hero_3d",
+        "price_cents": 1799,
+        "badge": "GAMER MUG",
+        "img": "/assets/logos/logo_sky_hero_3d.jpg",
+        "sizes": ["11oz Classic", "15oz Giant (+$3)"],
+        "colors": ["Midnight Black & Gold Rim", "Cobalt Blue"],
+        "desc": "Official 3D game collector coffee mug featuring the golden Willis Tower hexagon crest & 6 radiant hero beams!",
+    },
+    {
+        "id": "bundle-collector",
+        "name": "Ultimate Chicago Collector Box (Hoodie + Mug + Cap)",
+        "category": "bundles",
+        "default_logo": "logo_ggk_chicago",
+        "price_cents": 7499,
+        "badge": "SAVE $16!",
+        "img": "/assets/merch/official_logo_black.jpg",
+        "sizes": ["Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL"],
+        "colors": ["Midnight Black & Gold"],
+        "desc": "The ultimate fan box: Heavyweight Hoodie + 15oz Gold-Rim Coffee Mug + Embroidered Snapback Cap + Bonus VIP Game Code!",
+    },
+]
+
+# SSE Real-Time Chat & Private DM Subscribers
+sse_lock = threading.Lock()
+sse_clients = []  # list of (queue.Queue, channel_id)
+dm_clients = []   # list of (queue.Queue, user_id)
+
+
+def broadcast_dm(user_id, msg_dict):
+    payload = f"data: {json.dumps(msg_dict)}\n\n".encode("utf-8")
+    with sse_lock:
+        dead = []
+        for q, uid in dm_clients:
+            if uid == user_id:
+                try:
+                    q.put_nowait(payload)
+                except queue.Full:
+                    dead.append((q, uid))
+        for item in dead:
+            if item in dm_clients:
+                dm_clients.remove(item)
+
+
+def broadcast_chat(msg_dict):
+    payload = f"data: {json.dumps(msg_dict)}\n\n".encode("utf-8")
+    with sse_lock:
+        dead = []
+        for q, ch in sse_clients:
+            if ch == msg_dict["channel"] or ch == "*":
+                try:
+                    q.put_nowait(payload)
+                except queue.Full:
+                    dead.append((q, ch))
+        for item in dead:
+            if item in sse_clients:
+                sse_clients.remove(item)
+
+
+def db_conn():
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def hash_pw(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120000)
+    return f"{salt}${dk.hex()}"
+
+
+def verify_pw(password, stored):
+    try:
+        salt, hexhash = stored.split("$", 1)
+        return secrets.compare_digest(hash_pw(password, salt), stored)
+    except Exception:
+        return False
+
+
+def init_db():
+    conn = db_conn()
+    cur = conn.cursor()
+    cur.executescript("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        hero_avatar TEXT DEFAULT 'king',
+        tier TEXT DEFAULT 'free',
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        channel TEXT NOT NULL,
+        user_id INTEGER,
+        username TEXT NOT NULL,
+        hero_avatar TEXT NOT NULL,
+        tier TEXT NOT NULL,
+        text TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS scores (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        game_id TEXT NOT NULL,
+        username TEXT NOT NULL,
+        hero TEXT NOT NULL,
+        tier TEXT DEFAULT 'free',
+        score INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS memberships (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        plan_id TEXT NOT NULL,
+        source TEXT NOT NULL,
+        ref_code TEXT,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_code TEXT UNIQUE NOT NULL,
+        user_id INTEGER,
+        customer_name TEXT NOT NULL,
+        customer_email TEXT NOT NULL,
+        shipping_address TEXT NOT NULL,
+        items_json TEXT NOT NULL,
+        subtotal_cents INTEGER NOT NULL,
+        discount_cents INTEGER NOT NULL,
+        total_cents INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS friendships (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        friend_id INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        created_at INTEGER NOT NULL,
+        UNIQUE(user_id, friend_id)
+    );
+    CREATE TABLE IF NOT EXISTS direct_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sender_id INTEGER NOT NULL,
+        receiver_id INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS custom_heroes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        username TEXT NOT NULL,
+        hero_name TEXT NOT NULL,
+        power_theme TEXT NOT NULL,
+        tagline TEXT DEFAULT '',
+        image_url TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    """)
+    # Safe column migrations for existing DBs
+    for col_sql in [
+        "ALTER TABLE users ADD COLUMN custom_avatar TEXT DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN hero_title TEXT DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN superpower TEXT DEFAULT ''",
+        "ALTER TABLE chat_messages ADD COLUMN custom_avatar TEXT DEFAULT ''",
+    ]:
+        try:
+            cur.execute(col_sql)
+        except sqlite3.OperationalError:
+            pass
+    os.makedirs(os.path.join(PUBLIC_DIR, "uploads", "heroes"), exist_ok=True)
+    # Seed welcome messages & sample leaderboard if empty
+    if cur.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0] == 0:
+        now = int(time.time())
+        seeds = [
+            ("chicago-heroes", None, "TheKingJr_CHI", "king", "founder", "Welcome to the official Gods, Goddesses & Kings Chicago HQ! Watch episodes, play all 5 games & drop your high scores! 👑🏙️", now - 300),
+            ("chicago-heroes", None, "GoddessTT_Star", "goddess_tt", "founder", "Try the brand-new Chicago Lake Shore Turbo racing game and Cosmic Relic Blitz! Who's taking #1 on the leaderboard tonight? ⭐🏎️", now - 180),
+            ("co-op-squad", None, "IceGodEli", "ice_eli", "vip_lifetime", "Drop your CHI-XXXX room codes here so up to 6 heroes can team up against Lord Umbra's Space Warship! ⚡🎮", now - 120),
+            ("episode-watch-party", None, "RakeshaPrism", "rakesha", "founder", "Episode 1 & 2 are FREE for everyone — Royal VIP unlocks all 6 Season 1 episodes + early 3D Episode drops! 🦋🎬", now - 90),
+            ("royal-vip-lounge", None, "LuckySeven7", "lucky7", "founder", "Welcome to the Royal VIP Lounge! Grab your exclusive in-game unlock codes in the VIP Dashboard! 🍀👑", now - 60),
+        ]
+        cur.executemany(
+            "INSERT INTO chat_messages (channel, user_id, username, hero_avatar, tier, text, created_at) VALUES (?,?,?,?,?,?,?)",
+            seeds,
+        )
+    if cur.execute("SELECT COUNT(*) FROM scores").fetchone()[0] == 0:
+        now = int(time.time())
+        seed_scores = [
+            ("sky-hero-3d", "KING_JR", "The King Jr.", "founder", 28500, now - 600),
+            ("lakefront-runner", "ICE_ELI", "Kid Ice God Eli", "vip_lifetime", 24200, now - 500),
+            ("kombat-arena", "RAKESHA", "Rakesha", "founder", 19800, now - 400),
+            ("bean-defense", "LUCKY_7", "Chicago Family Squad", "founder", 16400, now - 300),
+            ("starlight-match", "GODDESS_TT", "The Goddess TT", "founder", 21900, now - 200),
+        ]
+        cur.executemany(
+            "INSERT INTO scores (game_id, username, hero, tier, score, created_at) VALUES (?,?,?,?,?,?)",
+            seed_scores,
+        )
+    conn.commit()
+    conn.close()
+
+
+def is_vip_tier(tier):
+    return tier in ("vip_monthly", "vip_lifetime", "founder")
+
+
+def clean_text(s, max_len=360):
+    s = re.sub(r"\s+", " ", str(s or "")).strip()[:max_len]
+    # Light family-friendly filter
+    for bad in ("fuck", "shit", "bitch", "asshole"):
+        s = re.sub(bad, "****", s, flags=re.I)
+    return s
+
+
+def stripe_api_post(endpoint, form_fields):
+    data = urllib.parse.urlencode(form_fields).encode("utf-8")
+    req = urllib.request.Request(
+        f"https://api.stripe.com/v1/{endpoint}",
+        data=data,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {STRIPE_SECRET_KEY}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def stripe_api_get(endpoint):
+    req = urllib.request.Request(
+        f"https://api.stripe.com/v1/{endpoint}",
+        method="GET",
+        headers={"Authorization": f"Bearer {STRIPE_SECRET_KEY}"},
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+class GGKHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        pass  # Keep console clean
+
+    def send_json(self, obj, status=200, extra_headers=None):
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_html(self, html_str, status=200):
+        body = html_str.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_json(self):
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        if length <= 0 or length > 8_000_000:
+            return {}
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except Exception:
+            return {}
+
+    def get_current_user(self):
+        cookie_hdr = self.headers.get("Cookie", "")
+        if not cookie_hdr:
+            return None
+        c = http.cookies.SimpleCookie()
+        try:
+            c.load(cookie_hdr)
+        except Exception:
+            return None
+        if "ggk_session" not in c:
+            return None
+        token = c["ggk_session"].value
+        conn = db_conn()
+        row = conn.execute(
+            "SELECT u.id, u.username, u.email, u.hero_avatar, u.custom_avatar, u.hero_title, u.superpower, u.tier FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?",
+            (token,),
+        ).fetchone()
+        conn.close()
+        return dict(row) if row else None
+
+    def serve_file(self, full_path, support_range=False):
+        if not os.path.isfile(full_path):
+            self.send_json({"error": "Not found"}, 404)
+            return
+        file_size = os.path.getsize(full_path)
+        ctype, _ = mimetypes.guess_type(full_path)
+        if not ctype:
+            ctype = "application/octet-stream"
+        if full_path.endswith(".js"):
+            ctype = "application/javascript; charset=utf-8"
+        elif full_path.endswith(".css"):
+            ctype = "text/css; charset=utf-8"
+        elif full_path.endswith(".html"):
+            ctype = "text/html; charset=utf-8"
+        elif full_path.endswith(".mp4"):
+            ctype = "video/mp4"
+
+        range_hdr = self.headers.get("Range") if support_range else None
+        if range_hdr and range_hdr.startswith("bytes="):
+            m = re.match(r"bytes=(\d*)-(\d*)", range_hdr)
+            if m:
+                start = int(m.group(1)) if m.group(1) else 0
+                end = int(m.group(2)) if m.group(2) else min(start + 2_097_152 - 1, file_size - 1)
+                end = min(end, file_size - 1)
+                if start >= file_size:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{file_size}")
+                    self.end_headers()
+                    return
+                chunk_len = end - start + 1
+                self.send_response(206)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+                self.send_header("Content-Length", str(chunk_len))
+                self.end_headers()
+                with open(full_path, "rb") as f:
+                    f.seek(start)
+                    remaining = chunk_len
+                    while remaining > 0:
+                        buf = f.read(min(65536, remaining))
+                        if not buf:
+                            break
+                        try:
+                            self.wfile.write(buf)
+                        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                            break
+                        remaining -= len(buf)
+                return
+
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        if support_range:
+            self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(file_size))
+        self.end_headers()
+        with open(full_path, "rb") as f:
+            while True:
+                buf = f.read(65536)
+                if not buf:
+                    break
+                try:
+                    self.wfile.write(buf)
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                    break
+
+    def safe_join(self, root_dir, rel_path):
+        rel_path = urllib.parse.unquote(rel_path).lstrip("/")
+        if not rel_path or rel_path.endswith("/"):
+            rel_path = rel_path + "index.html"
+        target = os.path.abspath(os.path.join(root_dir, rel_path))
+        root_abs = os.path.abspath(root_dir)
+        if not target.startswith(root_abs):
+            return None
+        if os.path.isdir(target):
+            target = os.path.join(target, "index.html")
+        return target
+
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+
+        # Health & Catalog API
+        if path == "/api/health":
+            return self.send_json({"ok": True, "stripe_enabled": bool(STRIPE_SECRET_KEY)})
+
+        if path == "/api/bootstrap":
+            user = self.get_current_user()
+            vip = is_vip_tier(user["tier"]) if user else False
+            eps = []
+            for e in EPISODES:
+                mp4 = os.path.join(CARTOON_DIR, f"Gods_Goddesses_and_Kings_Episode_{e['ep']}_Master.mp4")
+                cloud_url = str(EPISODE_CLOUD_URLS.get(str(e["ep"]), "")).strip()
+                item = dict(e)
+                item["available"] = os.path.isfile(mp4) or bool(cloud_url)
+                item["unlocked"] = e["free"] or vip
+                if item["unlocked"]:
+                    item["video_url"] = cloud_url if (cloud_url and not os.path.isfile(mp4)) else f"/media/episodes/{e['ep']}.mp4"
+                else:
+                    item["video_url"] = None
+                eps.append(item)
+            vip_game_codes = (
+                [
+                    {"label": "Starter Coin Vault (+3,000 Coins)", "code": "CHITOWN-COINS2500"},
+                    {"label": "Unlock All 6 Family Heroes", "code": "CHITOWN-ALLHEROES"},
+                    {"label": "Ultimate Golden Gods + 15,000 Coins", "code": "CHITOWN-GOLDGODS"},
+                ]
+                if vip
+                else []
+            )
+            return self.send_json({
+                "user": user,
+                "is_vip": vip,
+                "stripe_enabled": bool(STRIPE_SECRET_KEY),
+                "heroes": VALID_HERO_AVATARS,
+                "episodes": eps,
+                "games": GAMES,
+                "logos": OFFICIAL_LOGOS,
+                "merch": MERCH_PRODUCTS,
+                "channels": CHAT_CHANNELS,
+                "plans": list(MEMBERSHIP_PLANS.values()),
+                "vip_game_codes": vip_game_codes,
+            })
+
+        if path == "/api/chat/history":
+            channel = qs.get("channel", ["chicago-heroes"])[0]
+            user = self.get_current_user()
+            ch_obj = next((c for c in CHAT_CHANNELS if c["id"] == channel), None)
+            if not ch_obj:
+                return self.send_json({"error": "Invalid channel"}, 400)
+            if ch_obj["vip_only"] and not (user and is_vip_tier(user["tier"])):
+                return self.send_json({"error": "Royal VIP membership required for #royal-vip-lounge", "vip_locked": True}, 403)
+            conn = db_conn()
+            rows = conn.execute(
+                "SELECT id, channel, username, hero_avatar, custom_avatar, tier, text, created_at FROM chat_messages WHERE channel = ? ORDER BY id DESC LIMIT 60",
+                (channel,),
+            ).fetchall()
+            conn.close()
+            msgs = [dict(r) for r in reversed(rows)]
+            return self.send_json({"channel": channel, "messages": msgs})
+
+        if path == "/api/hero-studio/wall":
+            conn = db_conn()
+            rows = conn.execute(
+                "SELECT ch.id, ch.user_id, ch.username, ch.hero_name, ch.power_theme, ch.tagline, ch.image_url, ch.created_at, COALESCE(u.tier, 'free') as tier FROM custom_heroes ch LEFT JOIN users u ON ch.user_id = u.id ORDER BY ch.id DESC LIMIT 18"
+            ).fetchall()
+            conn.close()
+            return self.send_json({"heroes": [dict(r) for r in rows]})
+
+        if path == "/api/friends":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in to view friends & private DMs!"}, 401)
+            uid = user["id"]
+            q_search = clean_text(qs.get("q", [""])[0], 30).lower()
+            conn = db_conn()
+            friends = conn.execute(
+                """SELECT u.id, u.username, u.hero_avatar, u.custom_avatar, u.hero_title, u.superpower, u.tier
+                   FROM friendships f
+                   JOIN users u ON u.id = CASE WHEN f.user_id = ? THEN f.friend_id ELSE f.user_id END
+                   WHERE (f.user_id = ? OR f.friend_id = ?) AND f.status = 'accepted'
+                   ORDER BY u.username ASC""",
+                (uid, uid, uid),
+            ).fetchall()
+            incoming = conn.execute(
+                """SELECT f.id as req_id, u.id, u.username, u.hero_avatar, u.custom_avatar, u.hero_title, u.tier
+                   FROM friendships f JOIN users u ON u.id = f.user_id
+                   WHERE f.friend_id = ? AND f.status = 'pending' ORDER BY f.id DESC""",
+                (uid,),
+            ).fetchall()
+            outgoing = conn.execute(
+                """SELECT f.id as req_id, u.id, u.username, u.hero_avatar, u.custom_avatar, u.hero_title, u.tier
+                   FROM friendships f JOIN users u ON u.id = f.friend_id
+                   WHERE f.user_id = ? AND f.status = 'pending' ORDER BY f.id DESC""",
+                (uid,),
+            ).fetchall()
+            if q_search:
+                discover = conn.execute(
+                    "SELECT id, username, hero_avatar, custom_avatar, hero_title, superpower, tier FROM users WHERE id != ? AND (lower(username) LIKE ? OR lower(hero_title) LIKE ?) ORDER BY id DESC LIMIT 15",
+                    (uid, f"%{q_search}%", f"%{q_search}%"),
+                ).fetchall()
+            else:
+                discover = conn.execute(
+                    "SELECT id, username, hero_avatar, custom_avatar, hero_title, superpower, tier FROM users WHERE id != ? ORDER BY id DESC LIMIT 12",
+                    (uid,),
+                ).fetchall()
+            conn.close()
+            return self.send_json({
+                "friends": [dict(r) for r in friends],
+                "incoming": [dict(r) for r in incoming],
+                "outgoing": [dict(r) for r in outgoing],
+                "discover": [dict(r) for r in discover],
+            })
+
+        if path == "/api/dm/history":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in to chat privately with friends!"}, 401)
+            try:
+                fid = int(qs.get("friend_id", ["0"])[0])
+            except ValueError:
+                fid = 0
+            uid = user["id"]
+            conn = db_conn()
+            is_fr = conn.execute(
+                "SELECT 1 FROM friendships WHERE ((user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)) AND status='accepted'",
+                (uid, fid, fid, uid),
+            ).fetchone()
+            if not is_fr:
+                conn.close()
+                return self.send_json({"error": "Add and accept each other as friends to send private DMs!"}, 403)
+            rows = conn.execute(
+                """SELECT d.id, d.sender_id, d.receiver_id, d.text, d.created_at,
+                          u.username, u.hero_avatar, u.custom_avatar, u.tier
+                   FROM direct_messages d JOIN users u ON d.sender_id = u.id
+                   WHERE (d.sender_id=? AND d.receiver_id=?) OR (d.sender_id=? AND d.receiver_id=?)
+                   ORDER BY d.id DESC LIMIT 80""",
+                (uid, fid, fid, uid),
+            ).fetchall()
+            conn.close()
+            return self.send_json({"messages": [dict(r) for r in reversed(rows)]})
+
+        if path == "/api/dm/stream":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in required"}, 401)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            q = queue.Queue(maxsize=40)
+            entry = (q, user["id"])
+            with sse_lock:
+                dm_clients.append(entry)
+            try:
+                self.wfile.write(b": dm-connected\n\n")
+                self.wfile.flush()
+                while True:
+                    try:
+                        data = q.get(timeout=20)
+                        self.wfile.write(data)
+                        self.wfile.flush()
+                    except queue.Empty:
+                        self.wfile.write(b": keepalive\n\n")
+                        self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            finally:
+                with sse_lock:
+                    if entry in dm_clients:
+                        dm_clients.remove(entry)
+            return
+
+        if path == "/api/chat/stream":
+            channel = qs.get("channel", ["chicago-heroes"])[0]
+            user = self.get_current_user()
+            ch_obj = next((c for c in CHAT_CHANNELS if c["id"] == channel), None)
+            if ch_obj and ch_obj["vip_only"] and not (user and is_vip_tier(user["tier"])):
+                return self.send_json({"error": "VIP required"}, 403)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            q = queue.Queue(maxsize=40)
+            entry = (q, channel)
+            with sse_lock:
+                sse_clients.append(entry)
+            try:
+                self.wfile.write(b": connected\n\n")
+                self.wfile.flush()
+                while True:
+                    try:
+                        data = q.get(timeout=20)
+                        self.wfile.write(data)
+                        self.wfile.flush()
+                    except queue.Empty:
+                        self.wfile.write(b": keepalive\n\n")
+                        self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            finally:
+                with sse_lock:
+                    if entry in sse_clients:
+                        sse_clients.remove(entry)
+            return
+
+        if path == "/api/scores":
+            game_id = qs.get("game_id", [None])[0]
+            conn = db_conn()
+            if game_id:
+                rows = conn.execute(
+                    "SELECT game_id, username, hero, tier, score, created_at FROM scores WHERE game_id = ? ORDER BY score DESC LIMIT 15",
+                    (game_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT game_id, username, hero, tier, score, created_at FROM scores ORDER BY score DESC LIMIT 25"
+                ).fetchall()
+            conn.close()
+            return self.send_json({"scores": [dict(r) for r in rows]})
+
+        if path == "/api/billing/verify-session":
+            sid = qs.get("session_id", [""])[0]
+            user = self.get_current_user()
+            if not user or not sid or not STRIPE_SECRET_KEY:
+                return self.send_json({"error": "Invalid verification request"}, 400)
+            try:
+                sess = stripe_api_get(f"checkout/sessions/{urllib.parse.quote(sid)}")
+                if sess.get("payment_status") == "paid" or sess.get("status") == "complete":
+                    plan_id = (sess.get("metadata") or {}).get("plan_id", "vip_monthly")
+                    conn = db_conn()
+                    conn.execute("UPDATE users SET tier = ? WHERE id = ?", (plan_id, user["id"]))
+                    conn.execute(
+                        "INSERT INTO memberships (user_id, plan_id, source, ref_code, created_at) VALUES (?,?,?,?,?)",
+                        (user["id"], plan_id, "stripe", sid, int(time.time())),
+                    )
+                    conn.commit()
+                    conn.close()
+                    return self.send_json({"ok": True, "tier": plan_id})
+                return self.send_json({"ok": False, "status": sess.get("payment_status")}, 402)
+            except Exception as ex:
+                return self.send_json({"error": str(ex)}, 500)
+
+        # Episode MP4 Streaming with VIP Paywall + Range 206 support
+        m_ep = re.match(r"^/media/episodes/(\d+)\.mp4$", path)
+        if m_ep:
+            ep_num = int(m_ep.group(1))
+            ep_info = next((e for e in EPISODES if e["ep"] == ep_num), None)
+            if not ep_info:
+                return self.send_json({"error": "Episode not found"}, 404)
+            user = self.get_current_user()
+            if not ep_info["free"] and not (user and is_vip_tier(user["tier"])):
+                return self.send_json({"error": "Royal VIP Membership required to stream this episode!"}, 403)
+            mp4_path = os.path.join(CARTOON_DIR, f"Gods_Goddesses_and_Kings_Episode_{ep_num}_Master.mp4")
+            return self.serve_file(mp4_path, support_range=True)
+
+        # Built-in Legal Pages for Meta/Facebook & Stripe
+        if path in ("/privacy", "/data-deletion"):
+            html = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Privacy Policy &amp; Data Deletion — Gods, Goddesses &amp; Kings</title>
+            <style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;background:#050814;color:#e2e8f0}h1,h2{color:#ffd54f}a{color:#00f0ff}</style>
+            </head><body><h1>Privacy Policy &amp; User Data Deletion</h1>
+            <p><strong>Gods, Goddesses &amp; Kings</strong> (Chicago, Illinois) respects your privacy across our website, streaming episodes, live community chat, and all 5 games.</p>
+            <h2>1. Data We Store</h2><p>We store only your chosen username, email, salted password hash, selected hero avatar, membership status, chat messages, and game high scores. Payment card details are processed exclusively by Stripe and never touch our servers.</p>
+            <h2>2. User Data Deletion Instructions</h2><p>You may delete your account and associated data at any time by emailing <a href="mailto:rslaton675@gmail.com">rslaton675@gmail.com</a> with the subject "Data Deletion Request" or removing the app in Facebook Settings &gt; Instant Games.</p>
+            <p><a href="/">← Back to Gods, Goddesses &amp; Kings HQ</a></p></body></html>"""
+            return self.send_html(html)
+
+        # Serve Existing Game #1 (Chicago Sky-Hero 3D)
+        if path == "/games/sky-hero-3d":
+            self.send_response(301)
+            self.send_header("Location", "/games/sky-hero-3d/")
+            self.end_headers()
+            return
+        if path.startswith("/games/sky-hero-3d/"):
+            rel = path[len("/games/sky-hero-3d/"):]
+            full = self.safe_join(SKY_HERO_DIR, rel)
+            if full:
+                return self.serve_file(full, support_range=True)
+            return self.send_json({"error": "Not found"}, 404)
+
+        # Serve Existing Game #2 (Kombat Arena)
+        if path == "/games/kombat-arena":
+            self.send_response(301)
+            self.send_header("Location", "/games/kombat-arena/")
+            self.end_headers()
+            return
+        if path.startswith("/games/kombat-arena/"):
+            rel = path[len("/games/kombat-arena/"):]
+            full = self.safe_join(KOMBAT_DIR, rel)
+            if full:
+                return self.serve_file(full, support_range=True)
+            return self.send_json({"error": "Not found"}, 404)
+
+        # Static website files (public/)
+        full = self.safe_join(PUBLIC_DIR, path)
+        if full and os.path.isfile(full):
+            return self.serve_file(full, support_range=True)
+        return self.serve_file(os.path.join(PUBLIC_DIR, "index.html"))
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        data = self.read_json()
+
+        if path == "/api/auth/register":
+            username = re.sub(r"[^A-Za-z0-9_\- ]", "", str(data.get("username", ""))).strip()[:20]
+            email = str(data.get("email", "")).strip().lower()
+            password = str(data.get("password", ""))
+            hero_avatar = str(data.get("hero_avatar", "king"))
+            if hero_avatar not in VALID_HERO_AVATARS:
+                hero_avatar = "king"
+            if len(username) < 3 or "@" not in email or len(password) < 4:
+                return self.send_json({"error": "Use a 3+ char Hero Name, valid email, and 4+ char password."}, 400)
+            conn = db_conn()
+            try:
+                cur = conn.execute(
+                    "INSERT INTO users (username, email, password_hash, hero_avatar, tier, created_at) VALUES (?,?,?,?,?,?)",
+                    (username, email, hash_pw(password), hero_avatar, "free", int(time.time())),
+                )
+                uid = cur.lastrowid
+                token = secrets.token_urlsafe(32)
+                conn.execute("INSERT INTO sessions (token, user_id, created_at) VALUES (?,?,?)", (token, uid, int(time.time())))
+                conn.commit()
+            except sqlite3.IntegrityError:
+                conn.close()
+                return self.send_json({"error": "That Hero Name or Email is already registered — try signing in!"}, 409)
+            conn.close()
+            return self.send_json(
+                {"ok": True, "user": {"id": uid, "username": username, "email": email, "hero_avatar": hero_avatar, "tier": "free"}},
+                extra_headers={"Set-Cookie": f"ggk_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000"},
+            )
+
+        if path == "/api/auth/login":
+            ident = str(data.get("email", "")).strip()
+            password = str(data.get("password", ""))
+            conn = db_conn()
+            row = conn.execute(
+                "SELECT * FROM users WHERE lower(email) = lower(?) OR lower(username) = lower(?)",
+                (ident, ident),
+            ).fetchone()
+            if not row or not verify_pw(password, row["password_hash"]):
+                conn.close()
+                return self.send_json({"error": "Invalid email/username or password."}, 401)
+            token = secrets.token_urlsafe(32)
+            conn.execute("INSERT INTO sessions (token, user_id, created_at) VALUES (?,?,?)", (token, row["id"], int(time.time())))
+            conn.commit()
+            conn.close()
+            return self.send_json(
+                {"ok": True, "user": {"id": row["id"], "username": row["username"], "email": row["email"], "hero_avatar": row["hero_avatar"], "tier": row["tier"]}},
+                extra_headers={"Set-Cookie": f"ggk_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000"},
+            )
+
+        if path == "/api/auth/logout":
+            cookie_hdr = self.headers.get("Cookie", "")
+            c = http.cookies.SimpleCookie()
+            try:
+                c.load(cookie_hdr)
+                if "ggk_session" in c:
+                    conn = db_conn()
+                    conn.execute("DELETE FROM sessions WHERE token = ?", (c["ggk_session"].value,))
+                    conn.commit()
+                    conn.close()
+            except Exception:
+                pass
+            return self.send_json(
+                {"ok": True},
+                extra_headers={"Set-Cookie": "ggk_session=; Path=/; HttpOnly; Max-Age=0"},
+            )
+
+        if path == "/api/auth/avatar":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in first"}, 401)
+            av = str(data.get("hero_avatar", "king"))
+            if av not in VALID_HERO_AVATARS:
+                return self.send_json({"error": "Invalid hero"}, 400)
+            conn = db_conn()
+            conn.execute("UPDATE users SET hero_avatar = ? WHERE id = ?", (av, user["id"]))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "hero_avatar": av})
+
+        if path == "/api/chat/send":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Please sign in or create a free Hero Account to chat!"}, 401)
+            channel = str(data.get("channel", "chicago-heroes"))
+            ch_obj = next((c for c in CHAT_CHANNELS if c["id"] == channel), None)
+            if not ch_obj:
+                return self.send_json({"error": "Invalid channel"}, 400)
+            if ch_obj["vip_only"] and not is_vip_tier(user["tier"]):
+                return self.send_json({"error": "Upgrade to Royal VIP to chat in #royal-vip-lounge!"}, 403)
+            text = clean_text(data.get("text", ""), 320)
+            if not text:
+                return self.send_json({"error": "Empty message"}, 400)
+            now = int(time.time())
+            conn = db_conn()
+            cur = conn.execute(
+                "INSERT INTO chat_messages (channel, user_id, username, hero_avatar, custom_avatar, tier, text, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                (channel, user["id"], user["username"], user["hero_avatar"], user.get("custom_avatar") or "", user["tier"], text, now),
+            )
+            mid = cur.lastrowid
+            conn.commit()
+            conn.close()
+            msg = {
+                "id": mid,
+                "channel": channel,
+                "username": user["username"],
+                "hero_avatar": user["hero_avatar"],
+                "custom_avatar": user.get("custom_avatar") or "",
+                "tier": user["tier"],
+                "text": text,
+                "created_at": now,
+            }
+            broadcast_chat(msg)
+            return self.send_json({"ok": True, "message": msg})
+
+        if path == "/api/hero-studio/save":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in or create a free account first to save your custom Superhero!"}, 401)
+            hero_name = clean_text(data.get("hero_name", ""), 32)
+            power_theme = clean_text(data.get("power_theme", "Golden Sovereign"), 32)
+            tagline = clean_text(data.get("tagline", "Protector of Chicago"), 60)
+            img_b64 = str(data.get("image_data", ""))
+            if len(hero_name) < 2:
+                return self.send_json({"error": "Enter your custom Superhero Name (2+ characters)!"}, 400)
+            m = re.match(r"^data:image/(png|jpeg|jpg|webp);base64,(.+)$", img_b64, flags=re.S)
+            if not m:
+                return self.send_json({"error": "Please upload a photo first to forge your Superhero Card!"}, 400)
+            ext = "jpg" if m.group(1) in ("jpeg", "jpg") else m.group(1)
+            try:
+                raw_bytes = base64.b64decode(m.group(2))
+            except Exception:
+                return self.send_json({"error": "Invalid image upload"}, 400)
+            if len(raw_bytes) > 5_000_000:
+                return self.send_json({"error": "Image too large (max 5 MB)."}, 400)
+            out_dir = os.path.join(PUBLIC_DIR, "uploads", "heroes")
+            os.makedirs(out_dir, exist_ok=True)
+            fname = f"hero_{user['id']}_{int(time.time())}_{secrets.token_hex(3)}.{ext}"
+            with open(os.path.join(out_dir, fname), "wb") as f:
+                f.write(raw_bytes)
+            img_url = f"/uploads/heroes/{fname}"
+            now = int(time.time())
+            conn = db_conn()
+            conn.execute(
+                "UPDATE users SET custom_avatar = ?, hero_title = ?, superpower = ? WHERE id = ?",
+                (img_url, hero_name, power_theme, user["id"]),
+            )
+            conn.execute(
+                "INSERT INTO custom_heroes (user_id, username, hero_name, power_theme, tagline, image_url, created_at) VALUES (?,?,?,?,?,?,?)",
+                (user["id"], user["username"], hero_name, power_theme, tagline, img_url, now),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "image_url": img_url, "hero_name": hero_name, "power_theme": power_theme})
+
+        if path == "/api/friends/request":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in first to add friends!"}, 401)
+            target_id = int(data.get("friend_id", 0) or 0)
+            target_name = clean_text(data.get("username", ""), 30)
+            conn = db_conn()
+            if not target_id and target_name:
+                row = conn.execute("SELECT id FROM users WHERE lower(username) = lower(?)", (target_name,)).fetchone()
+                if row:
+                    target_id = row["id"]
+            if not target_id or target_id == user["id"]:
+                conn.close()
+                return self.send_json({"error": "Hero not found (or you tried adding yourself!)."}, 400)
+            existing = conn.execute(
+                "SELECT id, user_id, friend_id, status FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)",
+                (user["id"], target_id, target_id, user["id"]),
+            ).fetchone()
+            if existing:
+                if existing["status"] == "accepted":
+                    conn.close()
+                    return self.send_json({"ok": True, "status": "accepted", "message": "You are already friends!"})
+                if existing["friend_id"] == user["id"]:
+                    conn.execute("UPDATE friendships SET status='accepted' WHERE id=?", (existing["id"],))
+                    conn.commit()
+                    conn.close()
+                    return self.send_json({"ok": True, "status": "accepted", "message": "Friend request accepted! You can DM now!"})
+                conn.close()
+                return self.send_json({"ok": True, "status": "pending", "message": "Friend request already sent!"})
+            conn.execute(
+                "INSERT INTO friendships (user_id, friend_id, status, created_at) VALUES (?,?,?,?)",
+                (user["id"], target_id, "pending", int(time.time())),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "status": "pending", "message": "Friend request sent!"})
+
+        if path == "/api/friends/respond":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in first"}, 401)
+            req_id = int(data.get("req_id", 0) or 0)
+            action = str(data.get("action", "accept"))
+            conn = db_conn()
+            if action == "accept":
+                conn.execute("UPDATE friendships SET status='accepted' WHERE id=? AND friend_id=?", (req_id, user["id"]))
+            else:
+                conn.execute("DELETE FROM friendships WHERE id=? AND (friend_id=? OR user_id=?)", (req_id, user["id"], user["id"]))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/dm/send":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in first to message friends!"}, 401)
+            fid = int(data.get("friend_id", 0) or 0)
+            text = clean_text(data.get("text", ""), 320)
+            if not fid or not text:
+                return self.send_json({"error": "Invalid message"}, 400)
+            conn = db_conn()
+            is_fr = conn.execute(
+                "SELECT 1 FROM friendships WHERE ((user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)) AND status='accepted'",
+                (user["id"], fid, fid, user["id"]),
+            ).fetchone()
+            if not is_fr:
+                conn.close()
+                return self.send_json({"error": "You must be friends first to send private messages!"}, 403)
+            now = int(time.time())
+            cur = conn.execute(
+                "INSERT INTO direct_messages (sender_id, receiver_id, text, created_at) VALUES (?,?,?,?)",
+                (user["id"], fid, text, now),
+            )
+            mid = cur.lastrowid
+            conn.commit()
+            conn.close()
+            msg = {
+                "id": mid,
+                "sender_id": user["id"],
+                "receiver_id": fid,
+                "username": user["username"],
+                "hero_avatar": user["hero_avatar"],
+                "custom_avatar": user.get("custom_avatar") or "",
+                "tier": user["tier"],
+                "text": text,
+                "created_at": now,
+            }
+            broadcast_dm(user["id"], msg)
+            broadcast_dm(fid, msg)
+            return self.send_json({"ok": True, "message": msg})
+
+        if path == "/api/scores":
+            user = self.get_current_user()
+            game_id = str(data.get("game_id", "")).strip()
+            score = int(data.get("score", 0) or 0)
+            hero = clean_text(data.get("hero", "The King Jr."), 40)
+            if game_id not in [g["id"] for g in GAMES] or score <= 0:
+                return self.send_json({"error": "Invalid score"}, 400)
+            uname = user["username"] if user else clean_text(data.get("username", "GUEST_CHI"), 20)
+            tier = user["tier"] if user else "free"
+            conn = db_conn()
+            conn.execute(
+                "INSERT INTO scores (game_id, username, hero, tier, score, created_at) VALUES (?,?,?,?,?,?)",
+                (game_id, uname, hero, tier, score, int(time.time())),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/membership/redeem":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Create a free account or sign in first to attach your VIP Membership!"}, 401)
+            code = str(data.get("code", "")).strip().upper()
+            if code not in VIP_CODES:
+                return self.send_json({"error": "Code not recognized. Try your itch.io VIP code (e.g. CHITOWN-GOLDGODS) or upgrade with Stripe!"}, 400)
+            tier, label = VIP_CODES[code]
+            conn = db_conn()
+            conn.execute("UPDATE users SET tier = ? WHERE id = ?", (tier, user["id"]))
+            conn.execute(
+                "INSERT INTO memberships (user_id, plan_id, source, ref_code, created_at) VALUES (?,?,?,?,?)",
+                (user["id"], tier, "vip_code", code, int(time.time())),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "tier": tier, "label": label})
+
+        if path == "/api/billing/create-checkout":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Please sign in or create a free Hero account first!"}, 401)
+            plan_id = str(data.get("plan_id", "vip_monthly"))
+            plan = MEMBERSHIP_PLANS.get(plan_id)
+            if not plan:
+                return self.send_json({"error": "Invalid plan"}, 400)
+
+            if not STRIPE_SECRET_KEY:
+                return self.send_json({
+                    "stripe_configured": False,
+                    "itch_url": "https://itch.io/s/251986/winter-sale-2026",
+                    "message": "Stripe Checkout is ready! Add your STRIPE_SECRET_KEY in .env to take live card payments here, OR grab an instant VIP Pack on itch.io and redeem your code right below!",
+                })
+
+            origin = self.headers.get("Origin") or SITE_URL
+            fields = {
+                "mode": plan["mode"],
+                "success_url": f"{origin}/?stripe_session={{CHECKOUT_SESSION_ID}}",
+                "cancel_url": f"{origin}/?checkout=cancelled",
+                "customer_email": user["email"],
+                "metadata[user_id]": str(user["id"]),
+                "metadata[plan_id]": plan_id,
+                "line_items[0][quantity]": "1",
+                "line_items[0][price_data][currency]": "usd",
+                "line_items[0][price_data][unit_amount]": str(plan["price_cents"]),
+                "line_items[0][price_data][product_data][name]": f"Gods, Goddesses & Kings — {plan['name']}",
+            }
+            if plan["mode"] == "subscription":
+                fields["line_items[0][price_data][recurring][interval]"] = plan["interval"]
+            try:
+                sess = stripe_api_post("checkout/sessions", fields)
+                return self.send_json({"stripe_configured": True, "checkout_url": sess["url"]})
+            except urllib.error.HTTPError as he:
+                err_txt = he.read().decode("utf-8", errors="ignore")
+                return self.send_json({"error": f"Stripe error: {err_txt}"}, 502)
+            except Exception as ex:
+                return self.send_json({"error": str(ex)}, 500)
+
+        if path == "/api/store/checkout":
+            user = self.get_current_user()
+            vip = is_vip_tier(user["tier"]) if user else False
+            items = data.get("items") or []
+            if not isinstance(items, list) or len(items) == 0:
+                return self.send_json({"error": "Your merch cart is empty!"}, 400)
+            prod_map = {p["id"]: p for p in MERCH_PRODUCTS}
+            validated = []
+            subtotal = 0
+            for it in items[:20]:
+                pid = str(it.get("id", ""))
+                qty = max(1, min(20, int(it.get("qty", 1) or 1)))
+                size = clean_text(it.get("size", ""), 40)
+                color = clean_text(it.get("color", ""), 40)
+                logo_name = clean_text(it.get("logo", ""), 60)
+                p = prod_map.get(pid)
+                if not p:
+                    continue
+                unit = p["price_cents"] + (300 if "15oz" in size else 0)
+                subtotal += unit * qty
+                validated.append({"id": pid, "name": p["name"], "size": size, "color": color, "logo": logo_name, "qty": qty, "unit_cents": unit})
+            if not validated:
+                return self.send_json({"error": "No valid merch items in cart."}, 400)
+
+            discount = int(round(subtotal * 0.15)) if vip else 0
+            total = max(100, subtotal - discount)
+            cust_name = clean_text(data.get("name") or (user["username"] if user else ""), 80)
+            cust_email = clean_text(data.get("email") or (user["email"] if user else ""), 120)
+            ship_addr = clean_text(data.get("address", ""), 260)
+
+            if STRIPE_SECRET_KEY:
+                origin = self.headers.get("Origin") or SITE_URL
+                fields = {
+                    "mode": "payment",
+                    "success_url": f"{origin}/?merch_paid=1",
+                    "cancel_url": f"{origin}/#merch",
+                    "shipping_address_collection[allowed_countries][0]": "US",
+                    "shipping_address_collection[allowed_countries][1]": "CA",
+                    "shipping_address_collection[allowed_countries][2]": "GB",
+                }
+                if cust_email and "@" in cust_email:
+                    fields["customer_email"] = cust_email
+                for idx, it in enumerate(validated):
+                    unit_after = int(round(it["unit_cents"] * (0.85 if vip else 1.0)))
+                    fields[f"line_items[{idx}][quantity]"] = str(it["qty"])
+                    fields[f"line_items[{idx}][price_data][currency]"] = "usd"
+                    fields[f"line_items[{idx}][price_data][unit_amount]"] = str(unit_after)
+                    logo_suffix = f" | Logo: {it['logo']}" if it.get("logo") else ""
+                    fields[f"line_items[{idx}][price_data][product_data][name]"] = f"{it['name']} ({it['size']} / {it['color']}{logo_suffix})"
+                try:
+                    sess = stripe_api_post("checkout/sessions", fields)
+                    return self.send_json({"ok": True, "stripe_configured": True, "checkout_url": sess["url"]})
+                except Exception as ex:
+                    return self.send_json({"error": f"Stripe merch checkout error: {ex}"}, 502)
+
+            if len(cust_name) < 2 or "@" not in cust_email or len(ship_addr) < 6:
+                return self.send_json({"error": "Enter your Name, Email, and Shipping Address to place your merch order!"}, 400)
+
+            order_code = "GGK-ORD-" + secrets.token_hex(3).upper()
+            conn = db_conn()
+            conn.execute(
+                "INSERT INTO orders (order_code, user_id, customer_name, customer_email, shipping_address, items_json, subtotal_cents, discount_cents, total_cents, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (order_code, user["id"] if user else None, cust_name, cust_email, ship_addr, json.dumps(validated), subtotal, discount, total, "pending_payment", int(time.time())),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({
+                "ok": True,
+                "stripe_configured": False,
+                "order_code": order_code,
+                "subtotal_cents": subtotal,
+                "discount_cents": discount,
+                "total_cents": total,
+                "message": f"Order {order_code} saved! Connect Stripe in .env for instant card checkout & Printful/Printify auto-shipping.",
+            })
+
+        return self.send_json({"error": "Endpoint not found"}, 404)
+
+
+if __name__ == "__main__":
+    init_db()
+    server = ThreadingHTTPServer((HOST, PORT), GGKHandler)
+    print(f"============================================================")
+    print(f"  GODS, GODDESSES & KINGS — OFFICIAL CHICAGO SUPERHERO HUB")
+    print(f"  Running live at: http://localhost:{PORT}")
+    print(f"  Episodes dir:    {CARTOON_DIR}")
+    print(f"  5-Game Arcade:   Sky-Hero 3D, Lake Shore Turbo, Kombat Arena,")
+    print(f"                   Millennium Park TD & Cosmic Relic Blitz")
+    print(f"  Stripe Mode:     {'LIVE / ENABLED' if STRIPE_SECRET_KEY else 'Code + itch.io Mode (add STRIPE_SECRET_KEY in .env)'}")
+    print(f"============================================================")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down gracefully...")
+        server.server_close()

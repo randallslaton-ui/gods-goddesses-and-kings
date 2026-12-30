@@ -1,0 +1,32 @@
+=======================================================================
+  GODS, GODDESSES & KINGS — OFFICIAL WEBSITE DEPLOYMENT & STRIPE GUIDE
+=======================================================================
+
+1. RUN ON YOUR COMPUTER RIGHT NOW (1 CLICK):
+   Double-click START_WEBSITE.bat
+   -> Opens http://localhost:8080 with ALL 6 Episodes, ALL 5 Games,
+      Live Community Chat, User Accounts, and VIP Membership!
+
+2. ENABLE REAL CREDIT/DEBIT CARD MEMBERSHIPS (STRIPE):
+   a) Create a free Stripe account at https://stripe.com
+   b) Copy your Secret Key (sk_live_...) from https://dashboard.stripe.com/apikeys
+   c) Rename ".env.example" to ".env" and paste:
+        STRIPE_SECRET_KEY=sk_live_your_key_here
+   d) Restart the server -> Royal VIP ($4.99/mo), Lifetime VIP ($9.99),
+      and Founding King ($14.99) buttons open real Stripe Checkout!
+
+3. PUT YOUR WEBSITE ONLINE FOR THE WHOLE WORLD (FREE/LOW-COST):
+   - Push this folder to GitHub, then connect to Render.com or Railway.app:
+     * Build Command: (leave blank — zero pip dependencies!)
+     * Start Command: python server.py
+     * Add Environment Variables: STRIPE_SECRET_KEY and SITE_URL=https://yourdomain.com
+   - Your Privacy Policy & Data Deletion URLs are automatically live at:
+     https://yourdomain.com/privacy
+     https://yourdomain.com/data-deletion
+
+4. BUILT-IN INSTANT VIP UNLOCK CODES (Work on Day 1 without Stripe!):
+   - CHITOWN-GOLDGODS  -> Founding King Lifetime VIP
+   - CHITOWN-ALLHEROES -> Lifetime Hero VIP
+   - CHITOWN-COINS2500 -> Royal VIP Member
+   - GGK-ROYALVIP      -> Royal VIP Member
+   - GGK-FOUNDINGKING  -> Founding King Lifetime VIP

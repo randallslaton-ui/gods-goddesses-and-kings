@@ -1,0 +1,33 @@
+========================================================================
+  GODS, GODDESSES & KINGS — 24/7 PERMANENT CLOUD DEPLOYMENT GUIDE
+========================================================================
+
+Everything in this folder is 100% SELF-CONTAINED (zero pip dependencies!):
+  - Python 3.12 Full-Stack Server (server.py) + SQLite Database
+  - ALL 5 Playable Browser Games bundled inside public/games/:
+      1. Chicago Sky-Hero 3D (3D WebGL + 6-Player Co-Op)
+      2. Chicago Lake Shore Turbo (3D-Perspective Superhero Racing)
+      3. Kombat Arena (Tekken-Style Fighting)
+      4. Millennium Park: Cosmic Tower Defense
+      5. The Goddess TT's Cosmic Relic Blitz (Match-3 Boss RPG)
+  - 7 Official Print-Ready Transparent PNG Logos (public/assets/logos/)
+  - 20 Official Merch Products (8 Action Figures + Hoodies + Tees + Coffee Cups)
+  - Real-Time Live Chat (4 Channels) + Paid VIP Club + Stripe Checkout
+  - Built-in /privacy and /data-deletion HTTPS pages for Facebook & Stripe!
+
+HOW TO DEPLOY 24/7 IN 3 MINUTES (FREE ON RENDER.COM OR RAILWAY.APP):
+1. Create a free GitHub repo and upload the contents of this cloud-deploy folder.
+2. Go to https://render.com (free) or https://railway.app ($5/mo always-on):
+   - Connect your GitHub repository.
+   - Render auto-detects render.yaml (or set Start Command: python server.py).
+   - Add Environment Variables:
+       STRIPE_SECRET_KEY = sk_live_... (from https://dashboard.stripe.com/apikeys)
+       SITE_URL = https://your-live-domain.com
+3. HOSTING YOUR 6 LARGE HD EPISODE MP4s IN THE CLOUD:
+   - Upload your 6 Master MP4 files (from cartoon-studio/) to free Cloudflare R2
+     (10 GB free storage & ZERO egress fees at https://dash.cloudflare.com).
+   - Paste each episode's public R2 MP4 URL into episodes_config.json ("1".."6").
+   - Redeploy -> Episodes 1-2 stream free 24/7 & Episodes 3-6 stay VIP-locked!
+4. CONNECT YOUR OWN DOMAIN (e.g. godsgoddessesandkings.com):
+   - Add your custom domain in Render/Railway -> Free automatic SSL HTTPS!
+   - You can then also use https://yourdomain.com/privacy for Meta/Stripe!

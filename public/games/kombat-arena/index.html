@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Gods, Goddesses & Kings — Tekken-Style Kombat Arena</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100dvh;
+      background: radial-gradient(circle at top, #2e1065 0%, #050712 75%);
+      color: #fff; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none; touch-action: manipulation;
+    }
+    body {
+      padding: 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .cabinet {
+      width: 98vw; max-width: 1880px;
+      background: #090d1e;
+      border: 4px solid #facc15;
+      border-radius: 16px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.9), 0 0 42px rgba(239,68,68,0.35);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+
+    /* Platform Status Pill */
+    .plat-pill {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 900; letter-spacing: 0.6px; margin-bottom: 8px;
+      background: rgba(56,189,248,0.18); border: 1.5px solid #38bdf8; color: #7dd3fc;
+    }
+    body.is-mobile .plat-pill { background: rgba(16,185,129,0.2); border-color: #34d399; color: #6ee7b7; }
+
+    /* TOP BATTLE HUD */
+    .fight-hud {
+      display: grid; grid-template-columns: 1fr 136px 1fr; align-items: center; gap: 14px;
+      padding: 10px 18px;
+      background: linear-gradient(180deg, #111827, #090d1e);
+      border-bottom: 3px solid #facc15;
+    }
+    .fighter-hud { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .fighter-hud.right { flex-direction: row-reverse; text-align: right; }
+    .hud-port {
+      width: 72px; height: 72px; border-radius: 12px; object-fit: cover; object-position: top;
+      border: 3px solid #facc15; flex-shrink: 0;
+    }
+    .bars-wrap { flex: 1; min-width: 0; }
+    .name-row { display: flex; justify-content: space-between; align-items: center; font-size: 21px; font-weight: 900; margin-bottom: 4px; gap: 6px; }
+    .name-row span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fighter-hud.right .name-row { flex-direction: row-reverse; }
+    .wins-stars { color: #facc15; letter-spacing: 3px; font-size: 22px; flex-shrink: 0; }
+    .hp-track {
+      height: 26px; background: #1f2937; border: 3px solid #e2e8f0; border-radius: 7px;
+      overflow: hidden; position: relative;
+    }
+    .hp-fill {
+      height: 100%; width: 100%;
+      background: linear-gradient(90deg, #ef4444, #facc15, #22c55e);
+      transition: width 0.1s;
+    }
+    .fighter-hud.right .hp-fill {
+      margin-left: auto;
+      background: linear-gradient(270deg, #ef4444, #facc15, #22c55e);
+    }
+    .meter-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+    .fighter-hud.right .meter-row { flex-direction: row-reverse; }
+    .meter-track {
+      flex: 1; height: 13px; background: #0f172a; border: 2px solid #38bdf8; border-radius: 6px; overflow: hidden;
+    }
+    .meter-fill { height: 100%; width: 35%; background: linear-gradient(90deg, #2563eb, #38bdf8, #facc15); transition: width 0.1s; }
+    .fighter-hud.right .meter-fill { margin-left: auto; }
+    .rage-tag {
+      background: linear-gradient(90deg, #dc2626, #f59e0b); color: #fff;
+      font-size: 13px; font-weight: 900; padding: 2px 8px; border-radius: 5px;
+      animation: pulse 0.55s infinite alternate; white-space: nowrap;
+    }
+    @keyframes pulse { from { opacity: 0.7; transform: scale(0.96); } to { opacity: 1; transform: scale(1.08); } }
+
+    .timer-box {
+      text-align: center;
+      background: linear-gradient(180deg, #1e1b4b, #0f172a);
+      border: 3px solid #facc15; border-radius: 12px; padding: 5px 4px;
+    }
+    .timer-num { font-family: Impact, sans-serif; font-size: 44px; color: #fde047; line-height: 1; }
+    .timer-btns { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+    .timer-btns button {
+      background: #1e293b; color: #fff; border: 1.5px solid #94a3b8; border-radius: 6px;
+      font-size: 14px; padding: 2px 7px; cursor: pointer;
+    }
+
+    /* STAGE */
+    .stage-wrap {
+      position: relative; width: 100%; height: min(74vh, 56vw); min-height: 440px; background: #020617;
+    }
+    canvas { width: 100%; height: 100%; display: block; object-fit: fill; }
+
+    /* DESKTOP MOVE LIST BAR */
+    .move-bar {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+      padding: 10px 14px; background: #070b18; border-top: 2px solid #334155;
+      font-size: 17px; font-weight: 700; color: #f1f5f9;
+    }
+    .move-bar kbd {
+      background: #1e293b; border: 2px solid #facc15; color: #fde047;
+      padding: 2px 8px; border-radius: 6px; font-weight: 900; font-size: 16px;
+    }
+
+    /* OVERLAYS */
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(5, 8, 22, 0.93);
+      backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      text-align: center; padding: 16px; z-index: 20; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .overlay.center-v { justify-content: center; }
+    .hero-title {
+      font-family: Impact, sans-serif; font-size: clamp(32px, 5.2vw, 68px); margin: 0;
+      background: linear-gradient(180deg, #fef08a, #f97316, #ef4444);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      letter-spacing: 1.8px; line-height: 1.05;
+    }
+    .sub-title { color: #38bdf8; font-weight: 900; font-size: clamp(13px, 1.8vw, 22px); letter-spacing: 1.5px; margin: 4px 0 12px; }
+    .menu-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px; margin-bottom: 14px; width: 100%; }
+    .menu-cover { width: 195px; border-radius: 14px; border: 4px solid #facc15; box-shadow: 0 14px 36px rgba(0,0,0,0.75); }
+    .mode-btns { display: flex; flex-direction: column; gap: 11px; width: min(490px, 92vw); }
+    .btn-tekken {
+      background: linear-gradient(90deg, #b91c1c, #ea580c, #facc15);
+      color: #090d1e; font-family: Impact, sans-serif; font-size: clamp(18px, 2.5vw, 27px); letter-spacing: 1px;
+      border: 3px solid #fff; border-radius: 12px; padding: 12px 22px; cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .btn-tekken:hover { transform: scale(1.03); }
+    .btn-tekken.alt { background: linear-gradient(90deg, #1d4ed8, #06b6d4); color: #fff; }
+    .btn-tekken.purple { background: linear-gradient(90deg, #6d28d9, #ec4899); color: #fff; }
+    .btn-tekken.dark { background: #1e293b; color: #fff; border-color: #64748b; }
+
+    .controls-big {
+      font-size: 17px; font-weight: 600; color: #e2e8f0; max-width: 1080px; line-height: 1.7;
+      background: rgba(15,23,42,0.88); border: 2px solid #475569; border-radius: 12px; padding: 10px 18px;
+    }
+    .controls-big kbd {
+      background: #090d1e; border: 2px solid #facc15; color: #fde047;
+      padding: 2px 7px; border-radius: 6px; font-weight: 900; font-size: 16px;
+    }
+
+    /* CHARACTER SELECT */
+    .select-header { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 1380px; margin-bottom: 8px; gap: 10px; flex-wrap: wrap; }
+    .sel-preview {
+      display: grid; grid-template-columns: 1fr 70px 1fr; gap: 10px; align-items: center;
+      width: 100%; max-width: 1380px; margin-bottom: 10px;
+    }
+    .sel-card {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      background: rgba(15,23,42,0.95); border: 3px solid #38bdf8; border-radius: 12px; text-align: left; min-width: 0;
+    }
+    .sel-card.p2 { flex-direction: row-reverse; text-align: right; border-color: #ef4444; }
+    .sel-card img { width: 82px; height: 82px; border-radius: 10px; object-fit: cover; object-position: top; border: 3px solid #facc15; flex-shrink: 0; }
+    .sel-card h3 { margin: 0; font-size: clamp(16px, 2vw, 24px); color: #fde047; }
+    .sel-card .spec { font-size: clamp(12px, 1.3vw, 15px); color: #bae6fd; margin-top: 3px; font-weight: 600; }
+    .sel-card .rage { font-size: clamp(12px, 1.3vw, 15px); color: #fca5a5; font-weight: 800; margin-top: 2px; }
+
+    .roster-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+      width: 100%; max-width: 1380px; margin-bottom: 10px;
+    }
+    .r-tile {
+      position: relative; background: #1e293b; border: 3px solid #334155; border-radius: 10px;
+      padding: 5px; cursor: pointer; transition: transform 0.1s, border-color 0.1s;
+    }
+    .r-tile:hover { transform: translateY(-2px); border-color: #facc15; }
+    .r-tile.villain { border-color: #991b1b; background: #211019; }
+    .r-tile.sel-p1 { border-color: #38bdf8; box-shadow: 0 0 16px rgba(56,189,248,0.85); }
+    .r-tile.sel-p2 { border-color: #ef4444; box-shadow: 0 0 16px rgba(239,68,68,0.85); }
+    .r-tile img { width: 100%; height: 78px; object-fit: cover; object-position: top; border-radius: 6px; display: block; }
+    .r-tile .r-name { font-size: 14px; font-weight: 900; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r-badge {
+      position: absolute; top: 5px; left: 5px; font-size: 11px; font-weight: 900;
+      padding: 1px 6px; border-radius: 4px; color: #fff;
+    }
+    .r-badge.hero { background: #0284c7; }
+    .r-badge.bad { background: #dc2626; }
+
+    .arena-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+    .arena-btn {
+      background: #1e293b; color: #f8fafc; border: 2px solid #64748b; border-radius: 9px;
+      padding: 7px 14px; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .arena-btn.active { border-color: #facc15; color: #fde047; background: #312e81; }
+
+    /* MULTI-TOUCH ARCADE FIGHT-STICK PAD (Auto-adapts for Phones, Tablets & Desktop!) */
+    .arcade-pad {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 18px; background: #0c1224; border-top: 2px solid #334155;
+      touch-action: none;
+    }
+    .dpad-grid {
+      display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(2, 54px); gap: 6px;
+      align-items: center; justify-items: center;
+    }
+    .dpad-up    { grid-column: 2; grid-row: 1; }
+    .dpad-left  { grid-column: 1; grid-row: 2; }
+    .dpad-down  { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    .action-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(68px, 1fr)); grid-template-rows: repeat(2, 50px); gap: 6px;
+    }
+    .f-btn {
+      width: 100%; height: 50px; border-radius: 10px; font-weight: 900; font-size: 14px;
+      border: 2px solid #cbd5e1; background: #1e293b; color: #fff; cursor: pointer; padding: 0 6px;
+      touch-action: none; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.06s, filter 0.06s; white-space: nowrap;
+    }
+    .f-btn.pressed, .f-btn:active { transform: scale(0.93); filter: brightness(1.3); }
+    .f-btn.punch   { background: #2563eb; border-color: #93c5fd; }
+    .f-btn.kick    { background: #059669; border-color: #6ee7b7; }
+    .f-btn.launch  { background: #0891b2; border-color: #67e8f9; }
+    .f-btn.block   { background: #0284c7; border-color: #7dd3fc; }
+    .f-btn.counter { background: #ca8a04; border-color: #fde047; }
+    .f-btn.spec    { background: #7c3aed; border-color: #d8b4fe; }
+    .f-btn.rage    { background: linear-gradient(90deg, #dc2626, #f59e0b); border-color: #fde047; grid-column: span 2; }
+
+    .rotate-tip { display: none; }
+
+    /* ================= SMART PLATFORM ADAPTATION ================= */
+    /* Desktop mode: hide touch pad unless user toggles it on, show full keyboard bar */
+    body.is-desktop .arcade-pad.auto-hide { display: none; }
+    body.is-desktop .stage-wrap { height: min(77vh, 56vw); }
+
+    /* Mobile Phone / Tablet Touch Mode: FULL-SCREEN HEIGHT STAGE + COMPACT 2-ROW CONTROLS! */
+    body.is-mobile .move-bar,
+    body.is-mobile .controls-big,
+    body.is-mobile .desktop-only,
+    body.is-mobile #btnTogglePad { display: none !important; }
+    @media (hover: none) and (pointer: coarse) {
+      .move-bar, .controls-big, .desktop-only, #btnTogglePad { display: none !important; }
+      .arcade-pad.auto-hide { display: flex !important; }
+    }
+    body.is-mobile { padding: 0; margin: 0; height: 100dvh; overflow: hidden; justify-content: stretch; }
+    body.is-mobile .cabinet {
+      width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
+      border-width: 0; border-radius: 0;
+    }
+    body.is-mobile .fight-hud { grid-template-columns: 1fr 90px 1fr; gap: 6px; padding: 5px 8px; flex-shrink: 0; }
+    body.is-mobile .hud-port { width: 40px; height: 40px; border-width: 2px; border-radius: 8px; }
+    body.is-mobile .name-row { font-size: 12px; }
+    body.is-mobile .wins-stars { font-size: 13px; letter-spacing: 1px; }
+    body.is-mobile .hp-track { height: 14px; border-width: 2px; }
+    body.is-mobile .meter-track { height: 7px; }
+    body.is-mobile .rage-tag { font-size: 9px; padding: 1px 4px; }
+    body.is-mobile .timer-num { font-size: 26px; }
+    body.is-mobile .timer-btns button { font-size: 12px; padding: 1px 5px; }
+
+    /* Fill 100% of remaining vertical height with the game & movie area! */
+    body.is-mobile .stage-wrap {
+      flex: 1 1 auto; height: 100%; min-height: 0; max-height: none; width: 100%;
+    }
+    body.is-mobile canvas { width: 100%; height: 100%; object-fit: fill; }
+
+    body.is-mobile .menu-cover { width: 100px; }
+    body.is-mobile .roster-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    body.is-mobile .r-tile img { height: 54px; }
+    body.is-mobile .r-tile .r-name { font-size: 11px; }
+    body.is-mobile .sel-preview { grid-template-columns: 1fr 30px 1fr; gap: 5px; }
+    body.is-mobile .sel-card { padding: 5px; gap: 6px; }
+    body.is-mobile .sel-card img { width: 44px; height: 44px; }
+
+    /* Clean 2-Row Touch Pad anchored to bottom! */
+    body.is-mobile .arcade-pad {
+      flex-shrink: 0;
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+      gap: 8px; align-items: center;
+    }
+    body.is-mobile .dpad-grid {
+      grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 4px;
+    }
+    body.is-mobile .action-grid {
+      grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 46px); gap: 5px; flex: 1;
+    }
+    body.is-mobile .f-btn { height: 46px; font-size: 11.5px; padding: 0 3px; border-radius: 9px; }
+    body.is-mobile .f-btn.rage { grid-column: span 2; height: 46px; font-size: 12.5px; }
+
+    /* Compact landscape phones */
+    @media (orientation: landscape) and (max-height: 520px) {
+      body.is-mobile .fight-hud { padding: 3px 8px; }
+      body.is-mobile .hud-port { width: 32px; height: 32px; }
+      body.is-mobile .timer-num { font-size: 20px; }
+      body.is-mobile .arcade-pad { padding: 4px 10px; }
+      body.is-mobile .dpad-grid { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 38px); gap: 4px; }
+      body.is-mobile .action-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 38px); gap: 4px; }
+      body.is-mobile .f-btn, body.is-mobile .f-btn.rage { height: 38px; font-size: 11px; }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="cabinet" id="cabinetRoot">
+    <div class="rotate-tip" id="rotateTip">📱 Tip: Rotate your phone sideways for full-screen arcade view! (Works upright too!)</div>
+
+    <!-- TOP TEKKEN HUD -->
+    <div class="fight-hud">
+      <div class="fighter-hud">
+        <img id="p1Port" class="hud-port" src="assets/f_king.jpg" alt="P1" />
+        <div class="bars-wrap">
+          <div class="name-row"><span id="p1Name">THE KING JR.</span><span id="p1Wins" class="wins-stars">☆☆</span></div>
+          <div class="hp-track"><div id="p1HpFill" class="hp-fill"></div></div>
+          <div class="meter-row">
+            <div class="meter-track"><div id="p1MeterFill" class="meter-fill"></div></div>
+            <span id="p1RageTag" class="rage-tag hidden">RAGE READY!</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-box">
+        <div id="hudTimer" class="timer-num">99</div>
+        <div class="timer-btns">
+          <button id="btnMute" title="Sound (N)" onclick="this.textContent = window.fightAudio.toggleMute() ? '🔇' : '🔊'">🔊</button>
+          <button id="btnTogglePad" title="Switch Phone Touch / PC Mode" onclick="togglePlatformMode()">📱</button>
+          <button id="btnFull" title="Fullscreen" onclick="toggleFullscreen()">⛶</button>
+          <button title="Menu" onclick="openMenu()">🏠</button>
+        </div>
+      </div>
+
+      <div class="fighter-hud right">
+        <img id="p2Port" class="hud-port" src="assets/f_umbra.jpg" alt="P2" />
+        <div class="bars-wrap">
+          <div class="name-row"><span id="p2Name">LORD UMBRA</span><span id="p2Wins" class="wins-stars">☆☆</span></div>
+          <div class="hp-track"><div id="p2HpFill" class="hp-fill"></div></div>
+          <div class="meter-row">
+            <div class="meter-track"><div id="p2MeterFill" class="meter-fill"></div></div>
+            <span id="p2RageTag" class="rage-tag hidden">RAGE READY!</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN 2.5D ARENA STAGE -->
+    <div class="stage-wrap">
+      <canvas id="fightCanvas"></canvas>
+
+      <!-- MAIN MENU -->
+      <div class="overlay center-v" id="menuOverlay">
+        <div class="plat-pill" id="platBadge">DETECTING DEVICE...</div>
+        <h1 class="hero-title">GODS, GODDESSES &amp; KINGS</h1>
+        <div class="sub-title">TEKKEN-STYLE KOMBAT ARENA • 5 HEROES + 7 BAD GUYS</div>
+        <div class="menu-row">
+          <img class="menu-cover" src="assets/cover.jpg" alt="Cover" />
+          <div class="mode-btns">
+            <button class="btn-tekken" onclick="openSelect('arcade')">🏆 ARCADE STORY MODE (MOVIE SCENES!)</button>
+            <button class="btn-tekken alt" onclick="openSelect('vs_cpu')">⚔️ VERSUS CPU (PICK ANY FIGHTER)</button>
+            <button class="btn-tekken purple desktop-only" onclick="openSelect('vs_2p')">👥 2-PLAYER LOCAL VERSUS (PC)</button>
+            <button class="btn-tekken dark" onclick="openTheater()">🎬 WATCH MOVIE SCENES THEATER</button>
+          </div>
+        </div>
+        <div class="controls-big desktop-only">
+          <strong>PUNCHES:</strong> <kbd>A</kbd> Fast &nbsp;<kbd>S</kbd> Heavy &nbsp;|&nbsp; <strong>KICKS:</strong> <kbd>K</kbd> Fast &nbsp;<kbd>L</kbd> Heavy &nbsp;|&nbsp; <strong>DEFENSE:</strong> <kbd>SPACE</kbd> <strong>BLOCK</strong> &nbsp;•&nbsp; <kbd>M</kbd> <strong>COUNTER ATTACK!</strong><br/>
+          <strong>SPECIALS:</strong> <kbd>Q</kbd>/<kbd>I</kbd> <strong>SUPERPOWER</strong> &nbsp;•&nbsp; <kbd>W</kbd>/<kbd>O</kbd> <strong>RAGE ART</strong> &nbsp;•&nbsp; <kbd>D</kbd>/<kbd>J</kbd> <strong>LAUNCHER</strong> &nbsp;•&nbsp; <kbd>←→↑↓</kbd> Move/Jump/Crouch
+        </div>
+        <div id="mobileHint" class="hidden" style="font-size:14px;font-weight:700;color:#6ee7b7;background:rgba(6,78,59,0.45);border:1.5px solid #34d399;border-radius:10px;padding:8px 14px;max-width:460px;">
+          📱 <strong>Phone Touch Mode Active!</strong> Use your Left Thumb D-Pad to move/jump &amp; Right Thumb for Punch, Kick, Block, Counter &amp; Rage Art!
+        </div>
+      </div>
+
+      <!-- CHARACTER & STAGE SELECT -->
+      <div class="overlay hidden" id="selectOverlay">
+        <div class="select-header">
+          <div style="font-family:Impact;font-size:clamp(20px,3vw,32px);color:#fde047;letter-spacing:1px;" id="selectTitle">CHOOSE YOUR FIGHTER</div>
+          <div>
+            <button class="arena-btn" id="btnPickingSlot" onclick="togglePickSlot()">Picking: PLAYER 1</button>
+            <button class="arena-btn" onclick="openMenu()">⬅ BACK</button>
+          </div>
+        </div>
+
+        <div class="sel-preview">
+          <div class="sel-card">
+            <img id="selP1Img" src="assets/f_king.jpg" alt="P1" />
+            <div>
+              <h3 id="selP1Name">THE KING JR.</h3>
+              <div id="selP1Spec" class="spec">⚡ GAUNTLET OF STORMS</div>
+              <div id="selP1Rage" class="rage">🔥 RAGE ART: TRUE ROYAL AWAKENING</div>
+            </div>
+          </div>
+          <div style="font-family:Impact;font-size:clamp(24px,3.5vw,44px);color:#f43f5e;">VS</div>
+          <div class="sel-card p2">
+            <img id="selP2Img" src="assets/f_umbra.jpg" alt="P2" />
+            <div>
+              <h3 id="selP2Name">LORD UMBRA</h3>
+              <div id="selP2Spec" class="spec">⚡ SHADOW RIFT SLASH</div>
+              <div id="selP2Rage" class="rage">🔥 RAGE ART: ECLIPSE COLOSSUS CANNON</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="roster-grid" id="rosterGrid"></div>
+        <div class="arena-bar" id="arenaBar"></div>
+        <button class="btn-tekken" onclick="window.launchFight()">🔥 FIGHT NOW!! 🔥</button>
+      </div>
+
+      <!-- MOVIE CUTSCENE OVERLAY (Fills full video area height!) -->
+      <div class="overlay center-v hidden" id="movieOverlay" style="background:#000;z-index:35;padding:0;overflow:hidden;">
+        <video id="moviePlayer" playsinline webkit-playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;"></video>
+        <div id="movieTitle" style="position:absolute;top:10px;left:12px;right:12px;font-family:Impact;font-size:clamp(18px,2.8vw,30px);color:#fde047;letter-spacing:1px;text-shadow:0 3px 8px #000, 0 0 10px #000;pointer-events:none;">🎬 MOVIE SCENE</div>
+        <div style="position:absolute;bottom:10px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(4,7,18,0.72);padding:6px 12px;border-radius:10px;border:1.5px solid #facc15;">
+          <div id="movieSub" style="font-size:clamp(12px,1.6vw,17px);font-weight:700;color:#bae6fd;text-align:left;"></div>
+          <button class="btn-tekken" style="font-size:15px;padding:6px 16px;flex-shrink:0;" onclick="window.skipMovieScene()">⏭ SKIP</button>
+        </div>
+      </div>
+
+      <!-- MOVIE THEATER SELECTOR -->
+      <div class="overlay hidden" id="theaterOverlay">
+        <h2 style="font-family:Impact;font-size:clamp(26px,3.5vw,40px);color:#fde047;margin:0 0 6px;">🎬 MOVIE SCENES THEATER</h2>
+        <p style="font-size:15px;color:#cbd5e1;margin:0 0 12px;">Tap any animated scene from Episodes 1–6 to watch!</p>
+        <div id="theaterGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;width:100%;max-width:1120px;margin-bottom:14px;"></div>
+        <button class="btn-tekken dark" onclick="openMenu()">⬅ BACK TO MAIN MENU</button>
+      </div>
+
+      <!-- MATCH OVER / NEXT RIVAL -->
+      <div class="overlay center-v hidden" id="matchOverOverlay">
+        <img id="moPortrait" src="assets/f_king.jpg" style="width:120px;height:120px;border-radius:14px;object-fit:cover;object-position:top;border:4px solid #facc15;margin-bottom:10px;" />
+        <h2 id="moTitle" style="font-family:Impact;font-size:clamp(30px,4.5vw,56px);color:#fde047;margin:0 0 6px;">THE KING JR. WINS!!</h2>
+        <p id="moSub" style="font-size:clamp(15px,2vw,22px);font-weight:700;color:#e2e8f0;margin:0 0 14px;"></p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+          <button id="btnNextArcade" class="btn-tekken" onclick="window.nextArcadeMatch()">NEXT BAD GUY ➡</button>
+          <button class="btn-tekken alt" onclick="window.rematch()">🔄 REMATCH</button>
+          <button class="btn-tekken dark" onclick="openSelect(window.fightState.mode)">👥 FIGHTER SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DESKTOP KEYBOARD LEGEND -->
+    <div class="move-bar" id="moveBar">
+      <span><kbd>A</kbd><kbd>S</kbd> Punches</span>
+      <span><kbd>K</kbd><kbd>L</kbd> Kicks</span>
+      <span><kbd>SPACE</kbd> Block</span>
+      <span><kbd>M</kbd> Counter Attack!</span>
+      <span><kbd>D</kbd>/<kbd>J</kbd> Launcher</span>
+      <span><kbd>Q</kbd>/<kbd>I</kbd> Superpower</span>
+      <span><kbd>W</kbd>/<kbd>O</kbd> RAGE ART!</span>
+      <span><kbd>←→↑↓</kbd> Move</span>
+    </div>
+
+    <!-- TRUE MULTI-TOUCH 2-THUMB PHONE / TABLET / MOUSE ARCADE PAD -->
+    <div class="arcade-pad auto-hide" id="arcadePad">
+      <div class="dpad-grid">
+        <button class="f-btn dpad-up"    id="bUp">▲</button>
+        <button class="f-btn dpad-left"  id="bLeft">◀</button>
+        <button class="f-btn dpad-down"  id="bDown">▼</button>
+        <button class="f-btn dpad-right" id="bRight">▶</button>
+      </div>
+      <div class="action-grid">
+        <button class="f-btn punch"   id="bPunch">👊 PUNCH</button>
+        <button class="f-btn kick"    id="bKick">🦵 KICK</button>
+        <button class="f-btn launch"  id="bLaunch">⬆️ LAUNCH</button>
+        <button class="f-btn block"   id="bBlock">🛡️ BLOCK</button>
+        <button class="f-btn counter" id="bCounter">⚡ COUNTER</button>
+        <button class="f-btn spec"    id="bSpec">🌟 SUPER</button>
+        <button class="f-btn rage"    id="bRage">🔥 RAGE ART</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="roster.js"></script>
+  <script src="game.js"></script>
+  <script>
+    // === AUTOMATIC PLATFORM DETECTION (Works even inside wide itch.io iframes & Android Desktop Site!) ===
+    function detectPlatform() {
+      const ua = navigator.userAgent || '';
+      const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const isIPhone = /iPhone|iPod/i.test(ua);
+      const isIPad   = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+
+      let type = 'desktop';
+      let label = '🖥️ PC KEYBOARD MODE (Windows / Mac)';
+      if (isIPhone || isAndroid || isMobileUA || coarsePointer) {
+        type = isIPad ? 'tablet' : 'phone';
+        label = isIPhone ? '📱 iPHONE TOUCH MODE' : (isAndroid ? '📱 ANDROID PHONE MODE' : (isIPad ? '📱 iPAD TOUCH MODE' : '📱 PHONE TOUCH MODE'));
+      } else if (/Mac/i.test(ua)) {
+        label = '🖥️ MAC KEYBOARD MODE';
+      } else if (/CrOS/i.test(ua)) {
+        label = '💻 CHROMEBOOK MODE';
+      }
+      return { type, isTouchLayout: (type === 'phone' || type === 'tablet' || coarsePointer), label };
+    }
+
+    window.GAME_PLATFORM = detectPlatform();
+    let touchModeOn = window.GAME_PLATFORM.isTouchLayout;
+
+    // Even if an Android browser has "Desktop Site" turned on, first finger tap switches straight to clean Phone Mode!
+    window.addEventListener('touchstart', () => {
+      if (!touchModeOn) {
+        touchModeOn = true;
+        window.GAME_PLATFORM.label = '📱 PHONE TOUCH MODE';
+        applyPlatformMode();
+      }
+    }, { passive: true, once: true });
+
+    function applyPlatformMode() {
+      document.body.classList.toggle('is-mobile', touchModeOn);
+      document.body.classList.toggle('is-desktop', !touchModeOn);
+      document.getElementById('arcadePad').classList.toggle('auto-hide', !touchModeOn);
+      document.getElementById('mobileHint').classList.toggle('hidden', !touchModeOn);
+      document.getElementById('btnTogglePad').textContent = touchModeOn ? '🖥️' : '📱';
+      document.getElementById('btnTogglePad').title = touchModeOn ? 'Switch to PC Keyboard Layout' : 'Show Phone/Touch Controls';
+      document.getElementById('platBadge').textContent = touchModeOn
+        ? (window.GAME_PLATFORM.isTouchLayout ? window.GAME_PLATFORM.label : '📱 TOUCH CONTROLS ENABLED')
+        : window.GAME_PLATFORM.label;
+    }
+
+    function togglePlatformMode() {
+      touchModeOn = !touchModeOn;
+      applyPlatformMode();
+    }
+
+    function toggleFullscreen() {
+      const el = document.getElementById('cabinetRoot') || document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    // Unlock Web Audio on first tap (required for iPhone Safari & Android Chrome!)
+    function unlockMobileAudio() {
+      if (window.fightAudio) window.fightAudio.init();
+      window.removeEventListener('pointerdown', unlockMobileAudio);
+      window.removeEventListener('touchstart', unlockMobileAudio);
+    }
+    window.addEventListener('pointerdown', unlockMobileAudio, { passive: true });
+    window.addEventListener('touchstart', unlockMobileAudio, { passive: true });
+
+    applyPlatformMode();
+
+    let pickingSlot = 1;
+
+    function openMenu() {
+      window.fightAudio.stopMusic();
+      window.fightState.screen = 'menu';
+      document.getElementById('menuOverlay').classList.remove('hidden');
+      document.getElementById('selectOverlay').classList.add('hidden');
+      document.getElementById('matchOverOverlay').classList.add('hidden');
+      document.getElementById('theaterOverlay').classList.add('hidden');
+    }
+
+    function openTheater() {
+      window.fightAudio.selectBlip();
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('theaterOverlay').classList.remove('hidden');
+      const grid = document.getElementById('theaterGrid');
+      grid.innerHTML = '';
+      (window.MOVIE_SCENES_LIST || []).forEach(sc => {
+        const b = document.createElement('button');
+        b.className = 'arena-btn';
+        b.style.padding = '12px 14px';
+        b.style.fontSize = '15px';
+        b.textContent = '🎬 ' + sc.label;
+        b.onclick = () => window.playMovieScene(sc.file, sc.title, sc.sub, () => {
+          document.getElementById('theaterOverlay').classList.remove('hidden');
+        });
+        grid.appendChild(b);
+      });
+    }
+
+    function openSelect(mode) {
+      window.fightAudio.selectBlip();
+      window.fightState.mode = mode;
+      window.fightState.screen = 'select';
+      pickingSlot = 1;
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('matchOverOverlay').classList.add('hidden');
+      document.getElementById('selectOverlay').classList.remove('hidden');
+
+      const titles = {
+        arcade: 'ARCADE STORY — PICK YOUR HERO!',
+        vs_cpu: 'VERSUS CPU — PICK P1 & OPPONENT',
+        vs_2p:  '2-PLAYER LOCAL VERSUS — PICK P1 & P2'
+      };
+      document.getElementById('selectTitle').textContent = titles[mode] || 'CHARACTER SELECT';
+      document.getElementById('btnPickingSlot').classList.toggle('hidden', mode === 'arcade');
+      document.getElementById('moveBar').innerHTML = mode === 'vs_2p'
+        ? '<span><strong>P1:</strong> <kbd>Z/X/C/V</kbd> Move • <kbd>A/S</kbd> Punch • <kbd>SPACE</kbd> Block • <kbd>E</kbd> Counter • <kbd>D</kbd> Launch • <kbd>Q</kbd> Super • <kbd>W</kbd> Rage</span><span><strong>P2:</strong> <kbd>Arrows</kbd> Move • <kbd>K/L</kbd> Kick • <kbd>P</kbd> Block • <kbd>M</kbd> Counter • <kbd>J</kbd> Launch • <kbd>I</kbd> Super • <kbd>O</kbd> Rage</span>'
+        : '<span><kbd>A</kbd><kbd>S</kbd> Punches</span><span><kbd>K</kbd><kbd>L</kbd> Kicks</span><span><kbd>SPACE</kbd> Block</span><span><kbd>M</kbd> Counter Attack!</span><span><kbd>D</kbd>/<kbd>J</kbd> Launcher</span><span><kbd>Q</kbd>/<kbd>I</kbd> Superpower</span><span><kbd>W</kbd>/<kbd>O</kbd> RAGE ART!</span><span><kbd>←→↑↓</kbd> Move</span>';
+
+      renderSelectUI();
+    }
+
+    function togglePickSlot() {
+      pickingSlot = pickingSlot === 1 ? 2 : 1;
+      window.fightAudio.selectBlip();
+      renderSelectUI();
+    }
+
+    function renderSelectUI() {
+      const s = window.fightState;
+      const f1 = window.FIGHTERS[s.p1Idx];
+      const f2 = window.FIGHTERS[s.p2Idx];
+      document.getElementById('btnPickingSlot').textContent = pickingSlot === 1 ? 'Picking: P1 (Tap for P2)' : 'Picking: P2/CPU (Tap for P1)';
+
+      document.getElementById('selP1Img').src = f1.img;
+      document.getElementById('selP1Name').textContent = f1.name;
+      document.getElementById('selP1Spec').textContent = '⚡ ' + f1.specialName;
+      document.getElementById('selP1Rage').textContent = '🔥 ' + f1.rageName;
+
+      document.getElementById('selP2Img').src = f2.img;
+      document.getElementById('selP2Name').textContent = s.mode === 'arcade' ? '7-BAD-GUY STORY' : f2.name;
+      document.getElementById('selP2Spec').textContent = s.mode === 'arcade' ? 'All 7 Villains + Movie Cutscenes!' : ('⚡ ' + f2.specialName);
+      document.getElementById('selP2Rage').textContent = s.mode === 'arcade' ? '🔥 BOSS: LORD UMBRA' : ('🔥 ' + f2.rageName);
+
+      const grid = document.getElementById('rosterGrid');
+      grid.innerHTML = '';
+      window.FIGHTERS.forEach((f, idx) => {
+        const div = document.createElement('div');
+        div.className = 'r-tile' + (f.team === 'VILLAIN' ? ' villain' : '') + (idx === s.p1Idx ? ' sel-p1' : '') + (s.mode !== 'arcade' && idx === s.p2Idx ? ' sel-p2' : '');
+        div.innerHTML = `<span class="r-badge ${f.team === 'HERO' ? 'hero' : 'bad'}">${f.team === 'HERO' ? 'HERO' : 'BAD'}</span><img src="${f.img}" alt="${f.name}" /><div class="r-name">${f.name}</div>`;
+        div.onclick = () => {
+          window.fightAudio.selectBlip();
+          if (pickingSlot === 1 || s.mode === 'arcade') s.p1Idx = idx;
+          else s.p2Idx = idx;
+          renderSelectUI();
+        };
+        grid.appendChild(div);
+      });
+
+      const ab = document.getElementById('arenaBar');
+      ab.innerHTML = '';
+      window.ARENAS.forEach((ar, idx) => {
+        const b = document.createElement('button');
+        b.className = 'arena-btn' + (idx === s.arenaIdx ? ' active' : '');
+        b.textContent = `🏟️ ${ar.name}`;
+        b.onclick = () => { window.fightAudio.selectBlip(); s.arenaIdx = idx; renderSelectUI(); };
+        ab.appendChild(b);
+      });
+    }
+
+    // True Simultaneous 2-Thumb Multi-Touch Pointer Controls (iPhone, Android, iPad, Mouse!)
+    function bindMultiTouch(id, fnDown, fnUp) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        el.classList.add('pressed');
+        fnDown();
+      });
+      const release = e => {
+        e.preventDefault();
+        el.classList.remove('pressed');
+        if (fnUp) fnUp();
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+    }
+
+    bindMultiTouch('bLeft',    () => window.fightInput.p1.left = true,  () => window.fightInput.p1.left = false);
+    bindMultiTouch('bRight',   () => window.fightInput.p1.right = true, () => window.fightInput.p1.right = false);
+    bindMultiTouch('bUp',      () => window.fightInput.p1.up = true,    () => window.fightInput.p1.up = false);
+    bindMultiTouch('bDown',    () => window.fightInput.p1.down = true,  () => window.fightInput.p1.down = false);
+    bindMultiTouch('bBlock',   () => window.fightInput.p1.block = true, () => window.fightInput.p1.block = false);
+    bindMultiTouch('bCounter', () => window.fightInput.p1.counter = true);
+    bindMultiTouch('bPunch',   () => window.fightInput.p1.punch = true);
+    bindMultiTouch('bKick',    () => window.fightInput.p1.kick = true);
+    bindMultiTouch('bLaunch',  () => window.fightInput.p1.launcher = true);
+    bindMultiTouch('bSpec',    () => window.fightInput.p1.special = true);
+    bindMultiTouch('bRage',    () => window.fightInput.p1.rage = true);
+  </script>
+</body>
+</html>

@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chicago Lake Shore Turbo — Gods, Goddesses &amp; Kings Racing</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:#050814;color:#f8fafc;font-family:'Segoe UI',system-ui,sans-serif}
+  #wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#050814}
+  canvas{width:100%;height:100%;display:block}
+  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px;z-index:5}
+  .pill{background:rgba(7,12,28,.82);border:1px solid rgba(0,240,255,.35);border-radius:12px;padding:7px 12px;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+  .pos-num{font-size:28px;font-weight:900;color:#ffd54f;line-height:1}
+  .sub{font-size:11px;letter-spacing:1px;color:#94a3b8;font-weight:700;text-transform:uppercase}
+  .speed{font-size:24px;font-weight:900;color:#00f0ff;line-height:1}
+  .nitro-bar{width:120px;height:10px;background:#1e293b;border-radius:99px;overflow:hidden;margin-top:4px;border:1px solid rgba(255,213,79,.4)}
+  .nitro-fill{height:100%;width:100%;background:linear-gradient(90deg,#f59e0b,#00f0ff);transition:width .08s}
+  .overlay{position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(28,16,66,.92),rgba(5,8,20,.96));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;z-index:10;overflow-y:auto}
+  .overlay.hidden{display:none}
+  .title{font-size:clamp(24px,4.5vw,44px);font-weight:900;text-align:center;background:linear-gradient(90deg,#ffd54f,#00f0ff,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:1px;margin-bottom:4px}
+  .tag{font-size:13px;color:#cbd5e1;margin-bottom:14px;text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;width:100%;max-width:860px;margin-bottom:16px}
+  .card{background:rgba(15,23,42,.9);border:2px solid rgba(148,163,184,.25);border-radius:14px;padding:10px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s,box-shadow .15s}
+  .card:hover{transform:translateY(-2px);border-color:#00f0ff}
+  .card.selected{border-color:#ffd54f;box-shadow:0 0 22px rgba(255,213,79,.45);background:rgba(30,27,75,.95)}
+  .card img{width:64px;height:64px;object-fit:cover;object-position:top;border-radius:50%;border:2px solid #ffd54f;margin-bottom:6px}
+  .card .hn{font-weight:800;font-size:13px;color:#fff}
+  .card .cn{font-size:11px;color:#38bdf8;margin:2px 0 4px;font-weight:700}
+  .card .st{font-size:10px;color:#cbd5e1}
+  .btn{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#0b1120;font-weight:900;border:none;border-radius:12px;padding:12px 28px;font-size:16px;cursor:pointer;letter-spacing:.5px;box-shadow:0 6px 24px rgba(245,158,11,.45);transition:transform .12s}
+  .btn:hover{transform:scale(1.03)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#050814;box-shadow:0 6px 24px rgba(0,240,255,.35)}
+  .touch{position:absolute;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:6}
+  .tgroup{display:flex;gap:10px;pointer-events:auto}
+  .tbtn{width:64px;height:64px;border-radius:50%;background:rgba(15,23,42,.78);border:2px solid rgba(0,240,255,.6);color:#fff;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;touch-action:none}
+  .tbtn.nitro{width:76px;height:76px;border-color:#ffd54f;background:linear-gradient(135deg,rgba(245,158,11,.85),rgba(239,68,68,.85));font-size:13px;flex-direction:column}
+  .tbtn:active{transform:scale(.92);background:rgba(0,240,255,.35)}
+  .banner{position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);font-size:clamp(26px,5vw,56px);font-weight:900;color:#ffd54f;text-shadow:0 4px 24px rgba(0,0,0,.9),0 0 24px rgba(0,240,255,.8);pointer-events:none;opacity:0;transition:opacity .25s;z-index:7;text-align:center}
+  .banner.show{opacity:1}
+  .result-box{background:rgba(15,23,42,.95);border:2px solid #ffd54f;border-radius:18px;padding:22px;max-width:460px;width:100%;text-align:center}
+  .res-big{font-size:44px;font-weight:900;color:#ffd54f;margin:6px 0}
+  .res-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(148,163,184,.2);font-size:14px}
+  .controls-hint{font-size:12px;color:#94a3b8;margin-top:10px;text-align:center}
+  @media (min-width:900px){ .touch{opacity:.72} }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="pill">
+      <div class="sub">Position</div>
+      <div class="pos-num" id="hudPos">1st / 6</div>
+      <div class="sub" id="hudLap">LAP 1 / 3</div>
+    </div>
+    <div class="pill" style="text-align:center">
+      <div class="sub">Chicago Lake Shore Turbo</div>
+      <div style="font-weight:900;color:#ffd54f;font-size:18px" id="hudCoins">🪙 0 &nbsp;|&nbsp; PTS 0</div>
+      <div class="sub" id="hudTime">00:00.0</div>
+    </div>
+    <div class="pill" style="text-align:right">
+      <div class="sub">Speed</div>
+      <div class="speed" id="hudSpeed">0 MPH</div>
+      <div class="nitro-bar"><div class="nitro-fill" id="hudNitro"></div></div>
+    </div>
+  </div>
+
+  <div class="banner" id="banner">3</div>
+
+  <div class="touch" id="touchControls">
+    <div class="tgroup">
+      <button class="tbtn" id="btnLeft">◀</button>
+      <button class="tbtn" id="btnRight">▶</button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn" id="btnBrake" style="font-size:13px;border-color:#f43f5e">BRAKE</button>
+      <button class="tbtn nitro" id="btnNitro">🔥<span>NITRO</span></button>
+    </div>
+  </div>
+
+  <div class="overlay" id="startScreen">
+    <div class="title">🏎️ CHICAGO LAKE SHORE TURBO</div>
+    <div class="tag">3-Lap Superhero Grand Prix along Lake Michigan &amp; Willis Tower — Pick Your Family Driver!</div>
+    <div class="grid" id="heroGrid"></div>
+    <button class="btn" id="btnStart">🏁 START 3-LAP RACE</button>
+    <div class="controls-hint">PC: A/D or ◀/▶ Steer • W/▲ Gas (Auto-Drive ON) • S/▼ Brake • SPACE/SHIFT Nitro Boost &nbsp;|&nbsp; Phone: Tap ◀ ▶ &amp; 🔥 NITRO</div>
+  </div>
+
+  <div class="overlay hidden" id="endScreen">
+    <div class="result-box">
+      <div class="sub">CHICAGO GRAND PRIX FINISH</div>
+      <div class="res-big" id="endPlace">🏆 1ST PLACE!</div>
+      <div class="res-row"><span>Driver</span><b id="endDriver">-</b></div>
+      <div class="res-row"><span>Finish Time</span><b id="endTime">-</b></div>
+      <div class="res-row"><span>Sky Coins Collected</span><b id="endCoins" style="color:#ffd54f">0</b></div>
+      <div class="res-row"><span>Final Arcade Score</span><b id="endScore" style="color:#00f0ff">0</b></div>
+      <div id="scoreSaveMsg" style="font-size:12px;color:#86efac;margin:10px 0"></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" id="btnAgain">🔁 RACE AGAIN</button>
+        <button class="btn cyan" id="btnChange">🦸 CHANGE DRIVER</button>
+        <button class="btn" id="btnShareRace" style="background:linear-gradient(135deg,#1877f2,#7c3aed);color:#fff">📣 SHARE SCORE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const HEROES = [
+    { id:'king', name:'The King Jr.', car:'Golden Sovereign GT', color:'#fbbf24', trim:'#111827', img:'/assets/heroes/king.jpg', topSpeed:236, accel:1.06, handling:1.04 },
+    { id:'rakesha', name:'Rakesha', car:'Prism Wing Aero-X', color:'#22d3ee', trim:'#ec4899', img:'/assets/heroes/rakesha.jpg', topSpeed:242, accel:1.04, handling:1.10 },
+    { id:'goddess_tt', name:'The Goddess TT', car:'Starlight Violet Hypercar', color:'#a855f7', trim:'#e2e8f0', img:'/assets/heroes/goddess_tt.jpg', topSpeed:244, accel:1.08, handling:1.06 },
+    { id:'ice_eli', name:'Kid Ice God Eli', car:'Cryo-Bolt Interceptor', color:'#3b82f6', trim:'#e0f2fe', img:'/assets/heroes/ice_eli.jpg', topSpeed:248, accel:1.10, handling:1.00 },
+    { id:'super_elias', name:'Super God Elias', car:'Cosmic Nova Racer', color:'#8b5cf6', trim:'#fbbf24', img:'/assets/heroes/super_elias.jpg', topSpeed:240, accel:1.09, handling:1.06 },
+    { id:'lucky7', name:'Baby God Lucky #7', car:'Lucky 7 Emerald Kart', color:'#10b981', trim:'#ffd54f', img:'/assets/heroes/lucky7.jpg', topSpeed:246, accel:1.12, handling:1.12 }
+  ];
+
+  const RIVALS_BASE = [
+    { name:'Lord Umbra', color:'#ef4444', trim:'#111', speedFactor:0.96 },
+    { name:'General Obsidian', color:'#64748b', trim:'#f43f5e', speedFactor:0.93 },
+    { name:'Silver Empress', color:'#e2e8f0', trim:'#06b6d4', speedFactor:0.91 },
+    { name:'Magma Dragon', color:'#f97316', trim:'#fef08a', speedFactor:0.89 },
+    { name:'Shadow Titan', color:'#7c3aed', trim:'#0f172a', speedFactor:0.86 }
+  ];
+
+  let selectedHero = HEROES[0];
+  const heroGrid = document.getElementById('heroGrid');
+  HEROES.forEach((h, idx) => {
+    const el = document.createElement('div');
+    el.className = 'card' + (idx === 0 ? ' selected' : '');
+    el.innerHTML = `<img src="${h.img}" alt="${h.name}"><div class="hn">${h.name}</div><div class="cn">${h.car}</div><div class="st">SPD ${h.topSpeed} • NITRO ★★★</div>`;
+    el.onclick = () => {
+      selectedHero = h;
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      playTone(540, 0.08, 'triangle');
+    };
+    heroGrid.appendChild(el);
+  });
+
+  // Web Audio Synth
+  let actx = null;
+  function getAudio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function playTone(freq, dur=0.1, type='sine', vol=0.14) {
+    const ctx = getAudio(); if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  }
+  function playCoin() { playTone(880, 0.07, 'sine', 0.14); setTimeout(() => playTone(1320, 0.09, 'sine', 0.12), 55); }
+  function playBoost() { playTone(260, 0.22, 'sawtooth', 0.11); setTimeout(() => playTone(520, 0.25, 'triangle', 0.11), 80); }
+  function playCrash() { playTone(95, 0.25, 'sawtooth', 0.18); }
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 1280, H = 720;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.width = Math.floor(window.innerWidth * dpr);
+    H = canvas.height = Math.floor(window.innerHeight * dpr);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Track definition (procedural Chicago Lake Shore Drive loop)
+  const SEG_LEN = 200;
+  const TOTAL_SEGS = 420; // ~84,000 units per lap
+  const TRACK_LEN = TOTAL_SEGS * SEG_LEN;
+  const TOTAL_LAPS = 3;
+  const segments = [];
+  for (let i = 0; i < TOTAL_SEGS; i++) {
+    let curve = 0;
+    if (i > 35 && i < 95) curve = 2.6;
+    else if (i > 120 && i < 175) curve = -3.1;
+    else if (i > 205 && i < 260) curve = 3.4;
+    else if (i > 290 && i < 345) curve = -2.4;
+    else if (i > 365 && i < 400) curve = 1.9;
+    const hill = Math.sin(i * 0.05) * 18;
+    const hasBoost = (i % 48 === 20);
+    const boostLane = ((i / 48) % 3) - 1; // -1, 0, 1 -> -0.55, 0, 0.55
+    const hasCoin = (i % 9 === 0 && !hasBoost);
+    const coinLane = Math.sin(i * 0.37) * 0.65;
+    const hasHazard = (i % 37 === 14 && i > 20);
+    const hazardLane = Math.cos(i * 0.5) * 0.62;
+    segments.push({ curve, hill, hasBoost, boostLane: boostLane * 0.55, hasCoin, coinLane, coinTaken: false, hasHazard, hazardLane });
+  }
+
+  let running = false, finished = false, countdown = 0;
+  let player = { z: 0, x: 0, speed: 0, nitro: 100, lap: 1, coins: 0, score: 0, boostTimer: 0, shake: 0 };
+  let rivals = [];
+  let raceTime = 0;
+  let lastT = 0;
+
+  const keys = { left:false, right:false, brake:false, nitro:false };
+  window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.brake = true;
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.nitro = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.brake = false;
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.nitro = false;
+  });
+
+  function bindTouch(id, prop) {
+    const el = document.getElementById(id);
+    const on = (e) => { e.preventDefault(); keys[prop] = true; };
+    const off = (e) => { e.preventDefault(); keys[prop] = false; };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointerleave', off);
+    el.addEventListener('pointercancel', off);
+  }
+  bindTouch('btnLeft', 'left');
+  bindTouch('btnRight', 'right');
+  bindTouch('btnBrake', 'brake');
+  bindTouch('btnNitro', 'nitro');
+
+  function showBanner(txt, ms=900) {
+    const b = document.getElementById('banner');
+    b.textContent = txt;
+    b.classList.add('show');
+    clearTimeout(b._t);
+    b._t = setTimeout(() => b.classList.remove('show'), ms);
+  }
+
+  function startRace() {
+    getAudio();
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('endScreen').classList.add('hidden');
+    segments.forEach(s => s.coinTaken = false);
+    player = { z: 0, x: 0, speed: 0, nitro: 100, lap: 1, coins: 0, score: 0, boostTimer: 0, shake: 0 };
+    rivals = RIVALS_BASE.map((r, i) => ({
+      ...r,
+      z: (i + 1) * 520,
+      x: ((i % 3) - 1) * 0.52,
+      targetX: ((i % 3) - 1) * 0.52,
+      speed: 140
+    }));
+    raceTime = 0;
+    running = true;
+    finished = false;
+    countdown = 3.2;
+    let lastShown = 4;
+    const tickCount = setInterval(() => {
+      if (!running) { clearInterval(tickCount); return; }
+      const c = Math.ceil(countdown);
+      if (c !== lastShown && c > 0) {
+        lastShown = c;
+        showBanner(String(c), 700);
+        playTone(440, 0.12, 'square', 0.12);
+      } else if (c <= 0) {
+        showBanner('GO! DEFEND CHICAGO! 🏁', 1100);
+        playTone(880, 0.25, 'triangle', 0.16);
+        clearInterval(tickCount);
+      }
+    }, 100);
+  }
+
+  document.getElementById('btnStart').onclick = startRace;
+  document.getElementById('btnAgain').onclick = startRace;
+  document.getElementById('btnChange').onclick = () => {
+    running = false;
+    document.getElementById('endScreen').classList.add('hidden');
+    document.getElementById('startScreen').classList.remove('hidden');
+  };
+
+  function ordinal(n) { return n===1?'1st':n===2?'2nd':n===3?'3rd':n+'th'; }
+
+  async function submitScore(finalScore) {
+    const el = document.getElementById('scoreSaveMsg');
+    try {
+      const r = await fetch('/api/scores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_id: 'lakefront-runner', score: Math.floor(finalScore), hero: selectedHero.name })
+      });
+      if (r.ok) {
+        el.textContent = '★ Score saved to the Gods, Goddesses & Kings Website Leaderboard!';
+      } else {
+        el.textContent = 'Sign in on the main site to save scores under your Hero username!';
+      }
+    } catch (e) {
+      el.textContent = '';
+    }
+  }
+
+  function finishRace() {
+    finished = true;
+    running = false;
+    const place = getPosition();
+    const placeBonus = (7 - place) * 2500;
+    const speedBonus = Math.max(0, Math.floor((140 - raceTime) * 45));
+    const finalScore = player.score + player.coins * 150 + placeBonus + speedBonus;
+    document.getElementById('endPlace').textContent = (place === 1 ? '🏆 1ST PLACE WINNER!' : `🏁 ${ordinal(place).toUpperCase()} PLACE!`);
+    document.getElementById('endDriver').textContent = `${selectedHero.name} (${selectedHero.car})`;
+    document.getElementById('endTime').textContent = formatTime(raceTime);
+    document.getElementById('endCoins').textContent = `🪙 ${player.coins}`;
+    document.getElementById('endScore').textContent = finalScore.toLocaleString();
+    document.getElementById('btnShareRace').onclick = async () => {
+      const txt = `🏎️🔥 I finished ${ordinal(place).toUpperCase()} PLACE with ${finalScore.toLocaleString()} PTS driving ${selectedHero.name}'s ${selectedHero.car} in Chicago Lake Shore Turbo! #GodsGoddessesAndKings #Chicago`;
+      const shareUrl = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'https://jojoicry.itch.io/chicago-sky-hero-3d-rise-of-the-heroes' : location.origin;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Chicago Lake Shore Turbo Score!', text: txt, url: shareUrl }); return; } catch (e) {}
+      }
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(txt)}`, '_blank', 'noopener,width=640,height=560');
+    };
+    document.getElementById('endScreen').classList.remove('hidden');
+    playTone(523, 0.14, 'triangle', 0.16);
+    setTimeout(() => playTone(659, 0.14, 'triangle', 0.16), 140);
+    setTimeout(() => playTone(784, 0.3, 'triangle', 0.18), 280);
+    submitScore(finalScore);
+  }
+
+  function getPosition() {
+    let pos = 1;
+    rivals.forEach(r => { if (r.z > player.z) pos++; });
+    return pos;
+  }
+
+  function formatTime(t) {
+    const m = Math.floor(t / 60);
+    const s = Math.floor(t % 60);
+    const d = Math.floor((t * 10) % 10);
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${d}`;
+  }
+
+  function drawSkyline(curveOffset) {
+    const horizon = H * 0.44;
+    const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, '#070b24');
+    sky.addColorStop(0.55, '#1e1b4b');
+    sky.addColorStop(1, '#f97316');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizon + 4);
+
+    // Moon / Sunset glow over Lake Michigan
+    ctx.fillStyle = 'rgba(255,213,79,0.22)';
+    ctx.beginPath();
+    ctx.arc(W * 0.52 - curveOffset * 18, horizon * 0.72, H * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iconic Chicago skyline silhouettes (Willis Tower twin antennas + John Hancock X-tower + towers)
+    ctx.fillStyle = '#090d1f';
+    const base = horizon + 2;
+    const shift = (-curveOffset * 40) % W;
+    const bldgs = [
+      {x:0.06,w:0.05,h:0.16},{x:0.12,w:0.04,h:0.22},{x:0.17,w:0.06,h:0.13},
+      {x:0.25,w:0.055,h:0.29,willis:true},{x:0.32,w:0.05,h:0.19},{x:0.39,w:0.045,h:0.23},
+      {x:0.46,w:0.06,h:0.15},{x:0.55,w:0.048,h:0.26,hancock:true},{x:0.62,w:0.05,h:0.18},
+      {x:0.70,w:0.06,h:0.21},{x:0.79,w:0.045,h:0.14},{x:0.86,w:0.06,h:0.24},{x:0.93,w:0.05,h:0.15}
+    ];
+    bldgs.forEach(b => {
+      const bx = ((b.x * W + shift + W * 2) % (W * 1.15)) - W * 0.07;
+      const bw = b.w * W, bh = b.h * H;
+      ctx.fillStyle = '#0b1028';
+      ctx.fillRect(bx, base - bh, bw, bh);
+      // Glowing windows
+      ctx.fillStyle = 'rgba(255,213,79,0.55)';
+      for (let wy = base - bh + 10; wy < base - 10; wy += 14) {
+        for (let wx = bx + 6; wx < bx + bw - 8; wx += 11) {
+          if (((wx + wy) % 3) !== 0) ctx.fillRect(wx, wy, 4, 6);
+        }
+      }
+      if (b.willis) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(bx + bw * 0.3, base - bh - H * 0.08, 3, H * 0.08);
+        ctx.fillRect(bx + bw * 0.68, base - bh - H * 0.08, 3, H * 0.08);
+      }
+      if (b.hancock) {
+        ctx.strokeStyle = 'rgba(0,240,255,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bx, base - bh); ctx.lineTo(bx + bw, base);
+        ctx.moveTo(bx + bw, base - bh); ctx.lineTo(bx, base);
+        ctx.stroke();
+      }
+    });
+
+    // Lake Michigan water shimmer on right + park on left
+    const ground = ctx.createLinearGradient(0, horizon, 0, H);
+    ground.addColorStop(0, '#0f172a');
+    ground.addColorStop(1, '#020617');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, horizon, W, H - horizon);
+  }
+
+  function drawCar(cx, cy, scale, bodyColor, trimColor, label, isPlayer, boosting) {
+    const w = 135 * scale, h = 68 * scale;
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, h * 0.14, w * 0.56, h * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Tires
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-w * 0.52, -h * 0.22, w * 0.16, h * 0.36);
+    ctx.fillRect(w * 0.36, -h * 0.22, w * 0.16, h * 0.36);
+    // Body chassis
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.46, -h * 0.45, w * 0.92, h * 0.52, 10 * scale);
+    ctx.fill();
+    // Trim stripe & rear spoiler
+    ctx.fillStyle = trimColor;
+    ctx.fillRect(-w * 0.14, -h * 0.46, w * 0.28, h * 0.52);
+    ctx.fillRect(-w * 0.48, -h * 0.62, w * 0.96, h * 0.12);
+    // Cabin glass
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.28, -h * 0.72, w * 0.56, h * 0.30, 8 * scale);
+    ctx.fill();
+    // Glowing tail lights
+    ctx.fillStyle = boosting ? '#00f0ff' : '#ef4444';
+    ctx.fillRect(-w * 0.40, -h * 0.28, w * 0.18, h * 0.12);
+    ctx.fillRect(w * 0.22, -h * 0.28, w * 0.18, h * 0.12);
+    // Nitro flames!
+    if (boosting) {
+      ctx.fillStyle = '#00f0ff';
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.18, 0); ctx.lineTo(-w * 0.08, h * (0.45 + Math.random()*0.25)); ctx.lineTo(0, 0);
+      ctx.moveTo(0, 0); ctx.lineTo(w * 0.10, h * (0.45 + Math.random()*0.25)); ctx.lineTo(w * 0.20, 0);
+      ctx.fill();
+    }
+    if (label && scale > 0.25) {
+      ctx.fillStyle = isPlayer ? '#ffd54f' : '#e2e8f0';
+      ctx.font = `900 ${Math.max(10, Math.floor(14 * scale))}px Segoe UI, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 0, -h * 0.85);
+    }
+    ctx.restore();
+  }
+
+  function update(dt) {
+    if (!running) return;
+    if (countdown > 0) {
+      countdown -= dt;
+      return;
+    }
+    raceTime += dt;
+    const baseSeg = Math.floor(player.z / SEG_LEN) % TOTAL_SEGS;
+    const curSeg = segments[baseSeg];
+
+    // Nitro boost logic
+    const usingNitro = (keys.nitro && player.nitro > 4) || player.boostTimer > 0;
+    if (keys.nitro && player.nitro > 0) {
+      player.nitro = Math.max(0, player.nitro - dt * 36);
+    } else {
+      player.nitro = Math.min(100, player.nitro + dt * 9);
+    }
+    if (player.boostTimer > 0) player.boostTimer -= dt;
+
+    const maxSpd = selectedHero.topSpeed * (usingNitro ? 1.32 : 1.0) * (Math.abs(player.x) > 1.05 ? 0.65 : 1.0);
+    if (keys.brake) {
+      player.speed = Math.max(40, player.speed - dt * 220);
+    } else {
+      player.speed += (maxSpd - player.speed) * dt * (1.8 * selectedHero.accel);
+    }
+
+    // Steering + centrifugal force on curves
+    const steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const speedRatio = player.speed / 240;
+    player.x += steer * dt * 1.85 * selectedHero.handling * Math.max(0.45, speedRatio);
+    player.x -= curSeg.curve * 0.095 * speedRatio * dt;
+    player.x = Math.max(-1.45, Math.min(1.45, player.x));
+
+    // Advance forward
+    const prevLap = Math.floor(player.z / TRACK_LEN) + 1;
+    player.z += player.speed * dt * 17.5;
+    player.score += player.speed * dt * 0.8;
+    const newLap = Math.floor(player.z / TRACK_LEN) + 1;
+    if (newLap > prevLap) {
+      if (newLap > TOTAL_LAPS) {
+        finishRace();
+        return;
+      }
+      player.lap = newLap;
+      segments.forEach(s => s.coinTaken = false);
+      showBanner(newLap === TOTAL_LAPS ? '🔥 FINAL LAP!! 🔥' : `LAP ${newLap} / ${TOTAL_LAPS}`, 1300);
+      playBoost();
+    }
+
+    // Check pickups & hazards on current segment
+    const segNow = segments[Math.floor(player.z / SEG_LEN) % TOTAL_SEGS];
+    if (segNow.hasCoin && !segNow.coinTaken && Math.abs(player.x - segNow.coinLane) < 0.28) {
+      segNow.coinTaken = true;
+      player.coins++;
+      player.nitro = Math.min(100, player.nitro + 12);
+      playCoin();
+    }
+    if (segNow.hasBoost && Math.abs(player.x - segNow.boostLane) < 0.30 && player.boostTimer <= 0.1) {
+      player.boostTimer = 1.4;
+      player.nitro = Math.min(100, player.nitro + 25);
+      showBanner('⚡ TURBO BOOST!', 650);
+      playBoost();
+    }
+    if (segNow.hasHazard && Math.abs(player.x - segNow.hazardLane) < 0.24 && player.shake <= 0) {
+      player.speed *= 0.55;
+      player.shake = 0.35;
+      playCrash();
+    }
+    if (player.shake > 0) player.shake -= dt;
+
+    // Update Rivals with gentle rubber-banding for exciting races
+    rivals.forEach((r, idx) => {
+      const gap = player.z - r.z;
+      let rubber = 1.0;
+      if (gap > 6000) rubber = 1.15;
+      else if (gap < -7000) rubber = 0.88;
+      const targetSpd = 216 * r.speedFactor * rubber;
+      r.speed += (targetSpd - r.speed) * dt * 2.0;
+      r.z += r.speed * dt * 17.5;
+      if (Math.random() < dt * 0.6) r.targetX = (Math.random() * 1.3 - 0.65);
+      r.x += (r.targetX - r.x) * dt * 1.6;
+      // Bump collision with rival
+      if (Math.abs(r.z - player.z) < 260 && Math.abs(r.x - player.x) < 0.28 && player.shake <= 0) {
+        player.speed *= 0.78;
+        player.x += (player.x >= r.x ? 0.22 : -0.22);
+        player.shake = 0.25;
+        playCrash();
+      }
+    });
+
+    // Update HUD
+    document.getElementById('hudPos').textContent = `${ordinal(getPosition())} / 6`;
+    document.getElementById('hudLap').textContent = `LAP ${player.lap} / ${TOTAL_LAPS}`;
+    document.getElementById('hudCoins').innerHTML = `🪙 ${player.coins} &nbsp;|&nbsp; PTS ${Math.floor(player.score)}`;
+    document.getElementById('hudTime').textContent = formatTime(raceTime);
+    document.getElementById('hudSpeed').textContent = `${Math.floor(player.speed)} MPH`;
+    document.getElementById('hudNitro').style.width = `${Math.floor(player.nitro)}%`;
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    const baseSegIdx = Math.floor(player.z / SEG_LEN) % TOTAL_SEGS;
+    const curSeg = segments[baseSegIdx];
+    drawSkyline(curSeg.curve * 0.4 + player.x * 0.5);
+
+    const horizon = H * 0.44;
+    const roadH = H - horizon;
+    const drawDist = 75;
+    let dx = 0, xOff = 0;
+
+    // Precompute projected slices from near to far, then draw far to near
+    const slices = [];
+    const subZ = (player.z % SEG_LEN) / SEG_LEN;
+    for (let n = 1; n <= drawDist; n++) {
+      const idx = (baseSegIdx + n) % TOTAL_SEGS;
+      const seg = segments[idx];
+      const depth = (n - subZ) / drawDist;
+      const p = Math.pow(depth, 1.85);
+      const y = horizon + roadH * (1 - p); // wait: n=1 is near (bottom), n=drawDist is horizon!
+      // Proper perspective: zDist = n - subZ
+      const zDist = Math.max(0.4, n - subZ);
+      const scale = 1 / (zDist * 0.14);
+      const screenY = horizon + (roadH * 0.96) * Math.min(1.05, 1.45 / (zDist * 0.18 + 1.1));
+      dx += seg.curve * 0.16;
+      xOff += dx;
+      const roadW = W * 0.44 * Math.min(1.4, 2.2 / (zDist * 0.19 + 0.95));
+      const centerX = W * 0.5 - player.x * roadW * 0.82 + xOff * (zDist * 0.04) * (W / 1280);
+      slices.push({ idx, seg, n, zDist, screenY, roadW, centerX });
+    }
+
+    // Draw road strips far -> near
+    for (let i = slices.length - 1; i > 0; i--) {
+      const far = slices[i], near = slices[i - 1];
+      const alt = Math.floor(far.idx / 2) % 2 === 0;
+
+      // Lake Michigan blue right side & Grant Park green left side
+      ctx.fillStyle = alt ? '#064e3b' : '#065f46';
+      ctx.fillRect(0, far.screenY, W * 0.55, Math.max(2, near.screenY - far.screenY + 1));
+      ctx.fillStyle = alt ? '#0c4a6e' : '#075985';
+      ctx.fillRect(W * 0.55, far.screenY, W * 0.45, Math.max(2, near.screenY - far.screenY + 1));
+
+      // Rumble strips
+      const rwF = far.roadW * 1.14, rwN = near.roadW * 1.14;
+      ctx.fillStyle = alt ? '#ef4444' : '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(far.centerX - rwF, far.screenY);
+      ctx.lineTo(far.centerX + rwF, far.screenY);
+      ctx.lineTo(near.centerX + rwN, near.screenY);
+      ctx.lineTo(near.centerX - rwN, near.screenY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Asphalt
+      ctx.fillStyle = alt ? '#1e293b' : '#334155';
+      ctx.beginPath();
+      ctx.moveTo(far.centerX - far.roadW, far.screenY);
+      ctx.lineTo(far.centerX + far.roadW, far.screenY);
+      ctx.lineTo(near.centerX + near.roadW, near.screenY);
+      ctx.lineTo(near.centerX - near.roadW, near.screenY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Finish line checkerboard
+      if (far.idx < 3) {
+        ctx.fillStyle = (far.idx % 2 === 0) ? '#ffd54f' : '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(far.centerX - far.roadW, far.screenY);
+        ctx.lineTo(far.centerX + far.roadW, far.screenY);
+        ctx.lineTo(near.centerX + near.roadW, near.screenY);
+        ctx.lineTo(near.centerX - near.roadW, near.screenY);
+        ctx.closePath();
+        ctx.fill();
+      } else if (alt) {
+        // Dashed neon lane lines
+        ctx.fillStyle = 'rgba(255,213,79,0.7)';
+        [-0.33, 0.33].forEach(lane => {
+          ctx.beginPath();
+          const lwF = far.roadW * 0.025, lwN = near.roadW * 0.025;
+          ctx.moveTo(far.centerX + far.roadW * lane - lwF, far.screenY);
+          ctx.lineTo(far.centerX + far.roadW * lane + lwF, far.screenY);
+          ctx.lineTo(near.centerX + near.roadW * lane + lwN, near.screenY);
+          ctx.lineTo(near.centerX + near.roadW * lane - lwN, near.screenY);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      // Draw objects on this slice (Boost pads, Sky Coins, Hazards, Chicago Light Poles)
+      const objScale = Math.min(1.3, far.roadW / (W * 0.36));
+      if (far.seg.hasBoost) {
+        const bx = far.centerX + far.seg.boostLane * far.roadW;
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillRect(bx - 28 * objScale, far.screenY - 6 * objScale, 56 * objScale, 12 * objScale);
+      }
+      if (far.seg.hasCoin && !far.seg.coinTaken) {
+        const cx = far.centerX + far.seg.coinLane * far.roadW;
+        ctx.fillStyle = '#ffd54f';
+        ctx.beginPath();
+        ctx.arc(cx, far.screenY - 22 * objScale, Math.max(3, 16 * objScale), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = Math.max(1, 2 * objScale);
+        ctx.stroke();
+      }
+      if (far.seg.hasHazard) {
+        const hx = far.centerX + far.seg.hazardLane * far.roadW;
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(hx, far.screenY - 34 * objScale);
+        ctx.lineTo(hx - 20 * objScale, far.screenY);
+        ctx.lineTo(hx + 20 * objScale, far.screenY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (far.idx % 8 === 0) {
+        // Chicago street lamp posts along Lake Shore Drive
+        const lx = far.centerX - far.roadW * 1.25;
+        const rx = far.centerX + far.roadW * 1.25;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(lx, far.screenY - 95 * objScale, Math.max(2, 6 * objScale), 95 * objScale);
+        ctx.fillRect(rx, far.screenY - 95 * objScale, Math.max(2, 6 * objScale), 95 * objScale);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(lx + 4 * objScale, far.screenY - 95 * objScale, Math.max(2, 7 * objScale), 0, Math.PI * 2);
+        ctx.arc(rx - 4 * objScale, far.screenY - 95 * objScale, Math.max(2, 7 * objScale), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw rivals in this slice range
+      rivals.forEach(r => {
+        let relZ = r.z - player.z;
+        if (relZ > SEG_LEN * (far.n - 0.6) && relZ <= SEG_LEN * (far.n + 0.6)) {
+          const rx = far.centerX + r.x * far.roadW * 0.88;
+          drawCar(rx, far.screenY, objScale * 1.15, r.color, r.trim, r.name, false, false);
+        }
+      });
+    }
+
+    // Draw player superhero car at bottom center
+    const shakeX = player.shake > 0 ? (Math.random() - 0.5) * 18 : 0;
+    const isBoosting = (keys.nitro && player.nitro > 4) || player.boostTimer > 0;
+    drawCar(W * 0.5 + shakeX, H * 0.86, Math.min(1.45, W / 920), selectedHero.color, selectedHero.trim, selectedHero.name, true, isBoosting);
+  }
+
+  function loop(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

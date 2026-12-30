@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: gods-goddesses-and-kings
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python server.py
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: SITE_URL
+        sync: false

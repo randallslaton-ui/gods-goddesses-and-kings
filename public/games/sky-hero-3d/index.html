@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>3D Chicago Sky-Hero: Rise of the Heroes — Gods, Goddesses &amp; Kings</title>
+<style>
+  :root {
+    --gold: #ffd54f;
+    --cyan: #00f0ff;
+    --magenta: #ff3bd4;
+    --crimson: #ff2255;
+    --bg: #050814;
+    --glass: rgba(9, 14, 34, 0.78);
+    --border: rgba(255, 213, 79, 0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: #fff;
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    touch-action: none;
+  }
+  #gameCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1;
+  }
+  .hidden { display: none !important; }
+
+  /* Reusable AAA Buttons & Glass Panels */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 24px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.22);
+    background: linear-gradient(135deg, #1d2b57, #0e1633); color: #fff;
+    font-weight: 800; font-size: 15px; letter-spacing: 0.6px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45); transition: transform .12s, box-shadow .12s, filter .12s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.12); }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.gold {
+    background: linear-gradient(135deg, #ffd54f, #f59e0b); color: #090d1f;
+    border-color: #fff3b0; box-shadow: 0 6px 24px rgba(255, 193, 7, 0.45);
+  }
+  .btn.cyan {
+    background: linear-gradient(135deg, #00f0ff, #0284c7); color: #051024;
+    border-color: #bae6fd; box-shadow: 0 6px 22px rgba(0, 240, 255, 0.35);
+  }
+  .btn.ghost {
+    background: rgba(15, 23, 42, 0.72); border-color: rgba(255,255,255,0.28);
+  }
+  .btn.sm { padding: 8px 14px; font-size: 13px; border-radius: 9px; }
+
+  /* Fullscreen Overlay Screens */
+  .screen {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 18px; background: radial-gradient(circle at 50% 35%, rgba(8,12,32,0.42), rgba(4,6,18,0.88));
+    overflow-y: auto;
+  }
+  .panel {
+    width: 100%; max-width: 1120px; max-height: 92vh; overflow-y: auto;
+    background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid var(--border); border-radius: 20px; padding: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+  }
+  .panel-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 12px;
+  }
+  .panel-head h2 {
+    font-size: clamp(20px, 3vw, 28px); letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffd54f, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .coin-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+    background: rgba(255, 213, 79, 0.16); border: 1.5px solid var(--gold);
+    border-radius: 999px; font-weight: 800; color: var(--gold); font-size: 15px;
+  }
+
+  /* Title Screen */
+  #titleScreen { justify-content: space-between; padding: 24px 18px 22px; background: linear-gradient(180deg, rgba(5,8,20,0.68) 0%, rgba(5,8,20,0.12) 50%, rgba(5,8,20,0.84) 100%); }
+  .title-coin-corner { position: absolute; top: 14px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .champ-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+    background: rgba(0, 240, 255, 0.14); border: 1.5px solid var(--cyan);
+    border-radius: 999px; font-weight: 800; color: #e0f2fe; font-size: 12px;
+  }
+  .champ-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px; margin-bottom: 12px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255, 213, 79, 0.24), rgba(245, 158, 11, 0.10));
+    border: 2px solid var(--gold); box-shadow: 0 0 26px rgba(255, 213, 79, 0.28);
+  }
+  .champ-banner-left { display: flex; align-items: center; gap: 12px; }
+  .champ-banner img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; object-position: top; border: 2.5px solid #ffd700; }
+  .champ-banner-tag { font-size: 11px; font-weight: 900; letter-spacing: 1.5px; color: var(--gold); }
+  .champ-banner-name { font-family: 'Consolas', 'Courier New', monospace; font-size: 24px; font-weight: 900; letter-spacing: 4px; color: #fff; }
+  .champ-banner-score { font-size: 24px; font-weight: 900; color: #ffd700; text-shadow: 0 0 14px rgba(255, 215, 0, 0.6); }
+  .hs-table tr.winner-row { background: rgba(255, 215, 0, 0.14); }
+  .title-top { text-align: center; margin-top: 6px; }
+  .eyebrow {
+    display: inline-block; padding: 5px 14px; border-radius: 999px;
+    background: rgba(0, 240, 255, 0.16); border: 1px solid rgba(0, 240, 255, 0.55);
+    color: var(--cyan); font-weight: 800; font-size: 12px; letter-spacing: 2px; margin-bottom: 10px;
+  }
+  .main-logo {
+    font-size: clamp(32px, 6.2vw, 66px); font-weight: 900; line-height: 1.02; letter-spacing: 2px;
+    background: linear-gradient(180deg, #fff9c4 0%, #ffd54f 48%, #f59e0b 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(255, 180, 0, 0.5));
+  }
+  .sub-logo {
+    margin-top: 6px; font-size: clamp(14px, 2.2vw, 20px); font-weight: 800; letter-spacing: 3px;
+    color: #e0f2fe; text-shadow: 0 2px 12px rgba(0, 240, 255, 0.7);
+  }
+  .title-bottom { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 720px; }
+  .hero-strip {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+    padding: 8px 12px; border-radius: 16px; background: rgba(7, 11, 28, 0.78);
+    border: 1.5px solid rgba(255, 213, 79, 0.35);
+  }
+  .hero-strip-label { font-size: 11px; font-weight: 900; letter-spacing: 1.2px; color: var(--gold); margin-right: 4px; }
+  .hs-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: rgba(15, 23, 48, 0.8); border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 12px; padding: 4px 6px; cursor: pointer; color: #cbd5e1;
+    font-size: 10px; font-weight: 800; transition: transform .12s, border-color .12s, box-shadow .12s;
+  }
+  .hs-btn img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; object-position: top; }
+  .hs-btn:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .hs-btn.active { border-color: var(--cyan); color: #fff; box-shadow: 0 0 16px rgba(0, 240, 255, 0.65); background: rgba(0, 240, 255, 0.16); }
+  .hs-btn.locked { opacity: 0.62; border-style: dashed; border-color: rgba(255, 213, 79, 0.45); }
+  .hs-btn.locked img { filter: grayscale(0.75) brightness(0.75); }
+  .hs-lock { font-size: 9px; color: var(--gold); font-weight: 900; }
+
+  /* In-Game Quick Character Switcher Bar (Click any hero or press 1-6!) */
+  #hudSwitcher {
+    position: absolute; bottom: 44px; left: 12px;
+    display: flex; align-items: center; gap: 5px; pointer-events: auto;
+    padding: 5px 7px; border-radius: 13px; background: rgba(7, 11, 28, 0.72);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .hud-sw-btn {
+    position: relative; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.28); background: #0f172a; cursor: pointer;
+    overflow: hidden; transition: transform .12s, border-color .12s;
+  }
+  .hud-sw-btn img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .hud-sw-btn .sw-num {
+    position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.82); color: var(--gold);
+    font-size: 9px; font-weight: 900; padding: 0 4px; border-top-left-radius: 5px;
+  }
+  .hud-sw-btn.active { border-color: var(--cyan); transform: scale(1.12); box-shadow: 0 0 14px rgba(0,240,255,0.75); }
+  .hud-sw-btn.locked { opacity: 0.48; filter: grayscale(0.85); }
+
+  /* Dramatic Boss Meltdown / Defeat Speech Bubble Overlay */
+  #bossDefeatComms {
+    position: absolute; bottom: 105px; left: 50%; transform: translateX(-50%);
+    width: min(640px, 92vw); display: flex; align-items: center; gap: 14px;
+    padding: 13px 18px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(65, 8, 22, 0.94), rgba(18, 6, 28, 0.94));
+    border: 2.5px solid #ff2a55; box-shadow: 0 0 42px rgba(255, 34, 85, 0.78);
+    animation: shakeComms 0.16s infinite;
+  }
+  @keyframes shakeComms {
+    0% { transform: translateX(-50%) translate(0px, 0px); }
+    25% { transform: translateX(-50%) translate(-3px, 2px); }
+    50% { transform: translateX(-50%) translate(3px, -2px); }
+    75% { transform: translateX(-50%) translate(-2px, -1px); }
+    100% { transform: translateX(-50%) translate(2px, 1px); }
+  }
+  #bossDefeatPortrait {
+    width: 68px; height: 68px; border-radius: 50%; object-fit: cover; object-position: top;
+    border: 3px solid #ff5500; box-shadow: 0 0 18px #ff2255; flex-shrink: 0;
+  }
+  #bossDefeatName { font-size: 12px; font-weight: 900; letter-spacing: 1.6px; color: #ff8080; margin-bottom: 4px; }
+  #bossDefeatQuote { font-size: clamp(15px, 2.5vw, 22px); font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(255, 42, 85, 0.9); line-height: 1.2; }
+  #whiteFlash {
+    position: fixed; inset: 0; z-index: 35; background: #fff; opacity: 0; pointer-events: none;
+    transition: opacity 0.14s ease-out;
+  }
+  .title-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+  .title-btns .btn { flex: 1 1 165px; }
+  .controls-strip {
+    padding: 8px 16px; border-radius: 12px; background: rgba(7, 11, 26, 0.76);
+    border: 1px solid rgba(255,255,255,0.14); font-size: 12.5px; color: #cbd5e1; text-align: center;
+  }
+  body.is-touch .desktop-only { display: none !important; }
+  body.is-desktop .touch-only { display: none !important; }
+
+  /* Cards Grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .grid.heroes { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 960px) { .grid.heroes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .grid.heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .card {
+    background: rgba(15, 23, 48, 0.85); border: 1.5px solid rgba(255,255,255,0.14);
+    border-radius: 14px; padding: 13px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .card.active { border-color: var(--cyan); box-shadow: 0 0 20px rgba(0,240,255,0.28); }
+  .card.locked { opacity: 0.55; }
+  .m-top { display: flex; justify-content: space-between; align-items: center; }
+  .m-code { padding: 3px 9px; border-radius: 7px; font-weight: 900; font-size: 12px; }
+  .m-stars { color: var(--gold); font-size: 16px; letter-spacing: 2px; }
+  .mission-card h3 { font-size: 16px; color: #fff; }
+  .m-sub { font-size: 12.5px; color: #94a3b8; }
+  .m-loc { font-size: 12px; color: var(--cyan); font-weight: 700; }
+  .m-boss { font-size: 12px; color: #fda4af; }
+  .m-foot { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #cbd5e1; }
+
+  .hero-card { align-items: center; text-align: center; }
+  .h-img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; object-position: top; border: 2.5px solid var(--gold); }
+  .h-name { font-weight: 900; font-size: 14px; }
+  .h-tag { font-size: 11.5px; color: #cbd5e1; min-height: 30px; }
+  .h-actions { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: auto; }
+  .gold-badge { font-size: 11px; font-weight: 900; color: #ffd700; padding: 4px; background: rgba(255,215,0,0.14); border-radius: 7px; }
+
+  .sec-label { font-size: 13px; font-weight: 900; letter-spacing: 1.5px; color: var(--gold); margin: 12px 0 8px; text-transform: uppercase; }
+  .u-head { display: flex; justify-content: space-between; font-size: 13.5px; }
+  .u-lv { color: var(--cyan); font-weight: 800; }
+  .u-desc { font-size: 12px; color: #94a3b8; }
+  .u-pips { color: var(--gold); letter-spacing: 4px; font-size: 15px; margin: 2px 0 4px; }
+
+  /* VIP Real-Money Upgrade Store Section */
+  .vip-card {
+    background: linear-gradient(145deg, rgba(45, 22, 72, 0.9), rgba(15, 23, 48, 0.92));
+    border: 1.5px solid rgba(255, 213, 79, 0.55);
+  }
+  .vip-price {
+    background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;
+    padding: 2px 9px; border-radius: 99px; font-weight: 900; font-size: 13px;
+  }
+  .vip-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; }
+  .vip-badge { font-size: 10px; font-weight: 900; letter-spacing: 1px; color: var(--cyan); }
+  .vip-redeem-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;
+    padding: 10px 12px; border-radius: 12px; background: rgba(7, 11, 28, 0.78);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+  }
+  .vip-input {
+    flex: 1 1 200px; padding: 9px 12px; border-radius: 9px;
+    border: 1.5px solid rgba(255,255,255,0.25); background: rgba(15, 23, 48, 0.95);
+    color: #fff; font-weight: 800; font-size: 13px; letter-spacing: 1px;
+    user-select: text; -webkit-user-select: text;
+  }
+  #vipRedeemMsg { width: 100%; font-size: 12px; font-weight: 700; color: #94a3b8; }
+
+  .theater-card { cursor: pointer; align-items: center; text-align: center; padding: 18px 12px; transition: transform .12s, border-color .12s; color: #fff; }
+  .theater-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .th-icon { font-size: 32px; }
+  .th-title { font-weight: 800; font-size: 13.5px; }
+
+  /* In-Game 3D HUD */
+  #hud { position: fixed; inset: 0; width: 100vw; max-width: 100%; height: 100%; overflow: hidden; z-index: 10; pointer-events: none; }
+  .hud-top {
+    position: absolute; top: 10px; left: 10px; right: 10px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  }
+  .hud-hero {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: var(--glass); border: 1.5px solid rgba(255,255,255,0.2); border-radius: 14px;
+    min-width: 215px; pointer-events: auto; cursor: pointer;
+  }
+  #hudPortrait { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--gold); }
+  .hud-bars { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  #hudHeroName { font-weight: 900; font-size: 12.5px; letter-spacing: 0.6px; }
+  .bar { height: 8px; background: rgba(255,255,255,0.14); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 100%; transition: width .12s; }
+  #hpFill { background: linear-gradient(90deg, #22c55e, #86efac); }
+  #secFill { background: linear-gradient(90deg, #ff5500, #ffd54f); }
+  #novaFill { background: linear-gradient(90deg, #00f0ff, #ff3bd4); }
+  #boostFill { background: linear-gradient(90deg, #38bdf8, #818cf8); }
+  .bar-row { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; color: #cbd5e1; }
+  .bar-row .bar { flex: 1; }
+
+  .hud-center {
+    flex: 0 1 260px; text-align: center; padding: 7px 12px;
+    background: var(--glass); border: 1px solid rgba(255,255,255,0.18); border-radius: 12px;
+  }
+  #missionProgLabel { font-size: 11px; font-weight: 900; color: var(--gold); letter-spacing: 1px; margin-bottom: 4px; }
+  #missionProgFill { background: linear-gradient(90deg, var(--cyan), var(--gold)); }
+
+  .hud-right {
+    display: flex; align-items: center; gap: 8px; pointer-events: auto;
+  }
+  .score-box {
+    padding: 7px 12px; background: var(--glass); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px; text-align: right;
+  }
+  #hudScore { font-weight: 900; font-size: 18px; color: #fff; line-height: 1.05; }
+  .score-sub { display: flex; gap: 8px; justify-content: flex-end; font-size: 12px; font-weight: 800; margin-top: 2px; }
+  #hudCoins { color: var(--gold); }
+  #hudCombo { color: var(--cyan); }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 11px; border: 1.5px solid rgba(255,255,255,0.24);
+    background: var(--glass); color: #fff; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Boss Bar */
+  #bossBarWrap {
+    position: absolute; top: 78px; left: 50%; transform: translateX(-50%);
+    width: min(500px, 92vw); display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; background: rgba(35, 6, 20, 0.85);
+    border: 2px solid var(--crimson); border-radius: 14px;
+    box-shadow: 0 0 28px rgba(255, 34, 85, 0.45);
+  }
+  #bossPortrait { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--crimson); }
+  #bossName { font-size: 12px; font-weight: 900; color: #fda4af; letter-spacing: 1px; margin-bottom: 4px; }
+  #bossBarFill { background: linear-gradient(90deg, #ff1e56, #ff9900); }
+
+  /* Center Pop Banner */
+  #hudBanner {
+    position: absolute; top: 24%; left: 50%; transform: translateX(-50%);
+    padding: 9px 22px; border-radius: 14px; background: rgba(7, 11, 28, 0.86);
+    border: 2px solid currentColor; font-weight: 900; font-size: clamp(16px, 3vw, 26px);
+    letter-spacing: 1.2px; text-align: center; white-space: nowrap;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  }
+  #hudBanner.pop { animation: popIn .25s ease-out; }
+  @keyframes popIn { from { transform: translateX(-50%) scale(0.75); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+  /* Desktop Bottom Quick Strip (hidden on phones!) */
+  .desktop-hud-hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    padding: 6px 14px; border-radius: 10px; background: rgba(7, 11, 26, 0.65);
+    border: 1px solid rgba(255,255,255,0.14); font-size: 12px; color: #cbd5e1; white-space: nowrap;
+  }
+  #novaReadyPill, #secReadyPill {
+    position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%);
+    padding: 7px 18px; border-radius: 999px; background: linear-gradient(90deg, #00f0ff, #ff3bd4);
+    color: #050814; font-weight: 900; font-size: 13px; letter-spacing: 1px;
+    animation: pulseGlow 1s infinite;
+  }
+  #secReadyPill { background: linear-gradient(90deg, #ff6a00, #ffd54f); }
+  @keyframes pulseGlow { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.07); } }
+
+  /* Phone 2-Row Compact Multi-Touch Action Pad (Bottom-Right, leaving full screen for thumb flight!) */
+  #touchPad {
+    position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); right: 10px;
+    display: grid; grid-template-columns: repeat(3, 66px); gap: 6px;
+    pointer-events: auto;
+  }
+  .t-btn {
+    height: 46px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.35);
+    background: rgba(11, 18, 42, 0.84); color: #fff; font-weight: 900; font-size: 10.5px;
+    letter-spacing: 0.3px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+  }
+  .t-btn:active { transform: scale(0.93); background: rgba(0, 240, 255, 0.35); }
+  .t-btn.sec { border-color: #ff6a00; color: #ffd54f; }
+  .t-btn.sec.ready { background: linear-gradient(135deg, #ff6a00, #ffd54f); color: #050814; box-shadow: 0 0 18px rgba(255, 136, 0, 0.75); }
+  .t-btn.boost { border-color: var(--gold); color: var(--gold); }
+  .t-btn.dodge { border-color: var(--cyan); color: var(--cyan); }
+  .t-btn.nova { border-color: var(--magenta); color: #f5d0fe; }
+  .t-btn.nova.ready { background: linear-gradient(135deg, #00f0ff, #ff3bd4); color: #050814; box-shadow: 0 0 22px rgba(255,59,212,0.8); }
+  .t-btn.swap { border-color: #86efac; color: #86efac; }
+  .touch-steer-tip {
+    position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 14px;
+    padding: 6px 11px; border-radius: 10px; background: rgba(7,11,26,0.58);
+    font-size: 11px; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.16);
+  }
+
+  /* Embedded Real Movie Cutscene Overlay */
+  #movieOverlay {
+    position: fixed; inset: 0; z-index: 40; background: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #moviePlayer { width: 100%; height: 100%; object-fit: contain; }
+  .movie-bar {
+    position: absolute; top: 14px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 10px 16px; background: rgba(5, 8, 20, 0.78); border-radius: 14px;
+    border: 1px solid rgba(255, 213, 79, 0.4);
+  }
+  #movieTitle { font-weight: 900; font-size: clamp(14px, 2.5vw, 20px); color: var(--gold); }
+  #movieSub { font-size: 12px; color: #cbd5e1; }
+
+  /* Summary Modals, Revive Prompt & High Scores Table */
+  .modal-box { max-width: 470px; text-align: center; }
+  .big-stars { font-size: 46px; color: var(--gold); letter-spacing: 8px; margin: 10px 0; text-shadow: 0 0 20px rgba(255,213,79,0.6); }
+  .stat-line { display: flex; justify-content: space-between; padding: 9px 14px; background: rgba(255,255,255,0.06); border-radius: 10px; margin: 8px 0; font-weight: 800; }
+  .modal-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+  .lives-row { font-size: 13px; letter-spacing: 2px; color: #ff3b5c; margin-top: 1px; text-shadow: 0 0 8px rgba(255, 59, 92, 0.7); }
+
+  .initials-box {
+    margin: 12px 0 6px; padding: 11px 12px; border-radius: 12px;
+    background: rgba(0, 240, 255, 0.08); border: 1.5px solid rgba(0, 240, 255, 0.4);
+  }
+  .initials-label { font-size: 11.5px; font-weight: 900; letter-spacing: 1.2px; color: var(--cyan); margin-bottom: 8px; }
+  .initials-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .initials-input {
+    width: 118px; padding: 8px 10px; border-radius: 10px; text-align: center;
+    border: 2px solid var(--gold); background: rgba(5, 8, 22, 0.95);
+    color: var(--gold); font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 26px; font-weight: 900; letter-spacing: 8px; text-transform: uppercase;
+    user-select: text; -webkit-user-select: text;
+  }
+  .initials-saved { font-size: 12px; font-weight: 800; color: #86efac; margin-top: 6px; }
+
+  .hs-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .hs-table th {
+    text-align: left; font-size: 11px; letter-spacing: 1.2px; color: var(--gold);
+    padding: 8px 10px; border-bottom: 1.5px solid rgba(255, 213, 79, 0.35);
+  }
+  .hs-table td {
+    padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-weight: 800; font-size: 14px; vertical-align: middle;
+  }
+  .hs-rank { width: 48px; color: var(--cyan); font-size: 15px; }
+  .hs-rank.top1 { color: #ffd700; font-size: 17px; }
+  .hs-rank.top2 { color: #e2e8f0; }
+  .hs-rank.top3 { color: #f59e0b; }
+  .hs-name {
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 20px;
+    letter-spacing: 4px; color: #fff;
+  }
+  .hs-hero-cell { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #cbd5e1; }
+  .hs-hero-cell img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; border: 1.5px solid var(--gold); }
+  .hs-score { text-align: right; color: var(--gold); font-size: 16px; }
+
+  /* Online 2-Player Co-Op Lobby & Live Wingman HUD */
+  .coop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 8px; }
+  .coop-box {
+    background: rgba(15, 23, 48, 0.88); border: 1.5px solid rgba(0, 240, 255, 0.35);
+    border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .room-code-big {
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 32px; font-weight: 900;
+    letter-spacing: 5px; color: var(--gold); text-align: center; padding: 10px;
+    background: rgba(5, 8, 22, 0.92); border: 2px dashed var(--gold); border-radius: 12px;
+  }
+  .coop-status {
+    padding: 9px 12px; border-radius: 10px; background: rgba(0, 240, 255, 0.12);
+    border: 1px solid rgba(0, 240, 255, 0.4); font-size: 13px; font-weight: 800; color: #e0f2fe; text-align: center;
+  }
+  .coop-roster { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .coop-slot {
+    flex: 1 1 130px; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-radius: 12px; background: rgba(5, 8, 22, 0.8); border: 1.5px solid rgba(255,255,255,0.2);
+  }
+  .coop-slot img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--cyan); }
+  #coopHudBadge {
+    position: absolute; top: 82px; left: 10px; padding: 6px 12px; border-radius: 12px;
+    background: rgba(5, 24, 46, 0.86); border: 1.5px solid var(--cyan);
+    display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; color: #e0f2fe;
+  }
+  #coopHudBadge img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; object-position: top; border: 1.5px solid var(--gold); }
+  #coopEmoteBar {
+    position: absolute; bottom: 92px; left: 12px; display: flex; gap: 5px; pointer-events: auto;
+  }
+  .emote-btn {
+    padding: 5px 9px; border-radius: 9px; border: 1px solid rgba(0,240,255,0.45);
+    background: rgba(7, 15, 36, 0.8); color: #e0f2fe; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .emote-btn:hover { background: rgba(0, 240, 255, 0.25); }
+
+  @media (max-width: 720px) {
+    .hud-center { display: none; }
+    .hud-hero { min-width: 0; width: 48%; max-width: 185px; padding: 5px 8px; gap: 6px; }
+    #hudPortrait { width: 34px; height: 34px; }
+    #hudHeroName { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .score-box { padding: 4px 8px; }
+    #hudScore { font-size: 14px; }
+    .icon-btn { width: 34px; height: 34px; font-size: 15px; }
+    .hud-right { gap: 5px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- TITLE SCREEN (Live 3D Chicago Flyover Behind!) -->
+<div id="titleScreen" class="screen">
+  <div class="title-coin-corner">
+    <div class="coin-pill">🪙 <span id="titleCoins">2,000</span> SKY COINS</div>
+    <div class="champ-pill">👑 #1 WINNER: <span id="titleChamp">KNG — 28,500</span></div>
+  </div>
+  <div class="title-top">
+    <div class="eyebrow">CHICAGO, ILLINOIS • REAL-TIME 3D FLIGHT ACTION</div>
+    <h1 class="main-logo">CHICAGO SKY-HERO 3D</h1>
+    <div class="sub-logo">GODS, GODDESSES &amp; KINGS: RISE OF THE HEROES</div>
+  </div>
+  <div class="title-bottom">
+    <div id="titleHeroStrip" class="hero-strip"></div>
+    <div class="title-btns">
+      <button id="btnPlayNow" class="btn gold">🚀 FLY MISSION</button>
+      <button id="btnCoop" class="btn cyan">🌐 ONLINE CO-OP (6P)</button>
+      <button id="btnMissions" class="btn">🌆 MISSIONS</button>
+      <button id="btnShop" class="btn">⚡ HEROES &amp; SHOP</button>
+      <button id="btnHighScores" class="btn">🏆 HIGH SCORES</button>
+      <button id="btnTheater" class="btn ghost">🎬 MOVIES</button>
+    </div>
+    <div class="controls-strip desktop-only">
+      <b>Mouse / WASD</b> Fly • <b>R / Right-Click</b> Heavy Secondary Weapon • <b>SPACE</b> Barrel-Roll Reflect • <b>SHIFT</b> Turbo • <b>Q / E</b> Movie Nova • <b>1–6</b> Swap Hero
+    </div>
+    <div class="controls-strip touch-only">
+      <b>Drag Left Side</b> to Fly 3D • <b>Auto-Fire ON</b> • Tap <b>💥 BLAST</b> for Heavy Weapon • <b>DODGE</b> to Reflect • <b>NOVA</b> for Movie Blast!
+    </div>
+  </div>
+</div>
+
+<!-- MISSIONS SCREEN -->
+<div id="missionScreen" class="screen hidden">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>🌆 CHICAGO SKYLINE MISSIONS</h2>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="coin-pill">🪙 <span id="missionCoins">0</span></div>
+        <button id="btnBackFromMissions" class="btn sm ghost">← BACK</button>
+      </div>
+    </div>
+    <div id="missionGrid" class="grid"></div>
+  </div>
+</div>
+
+<!-- HERO HANGAR & UPGRADE SHOP -->
+<div id="shopScreen" class="screen hidden">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>⚡ HERO HANGAR &amp; UPGRADE SHOP</h2>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="coin-pill">🪙 <span id="shopCoins">0</span></div>
+        <button id="btnBackFromShop" class="btn sm ghost">← BACK</button>
+      </div>
+    </div>
+    <div class="sec-label">FAMILY HEROES &amp; ULTIMATE GOLDEN FORMS</div>
+    <div id="shopHeroGrid" class="grid heroes"></div>
+    <div class="sec-label">PERMANENT FLIGHT UPGRADES</div>
+    <div id="shopUpgradeGrid" class="grid"></div>
+    <div class="sec-label">💎 VIP REAL-MONEY UPGRADE PACKS (VIA ITCH.IO)</div>
+    <div id="shopVipGrid" class="grid"></div>
+    <div class="vip-redeem-bar">
+      <input id="vipCodeInput" class="vip-input" type="text" placeholder="Enter itch.io VIP Unlock Code (e.g. CHITOWN-GOLDGODS)">
+      <button id="btnRedeemVip" class="btn sm cyan">🔓 REDEEM CODE</button>
+      <div id="vipRedeemMsg">Buy any VIP Pack on itch.io to receive your instant unlock code!</div>
+    </div>
+  </div>
+</div>
+
+<!-- ONLINE 6-PLAYER CO-OP LOBBY (Real-Time WebRTC P2P + CrazyGames Instant Multiplayer!) -->
+<div id="coopScreen" class="screen hidden">
+  <div class="panel" style="max-width:820px">
+    <div class="panel-head">
+      <h2>🌐 ONLINE CO-OP OVER CHICAGO (UP TO 6 PLAYERS!)</h2>
+      <button id="btnBackFromCoop" class="btn sm ghost">← BACK</button>
+    </div>
+    <div id="coopStatusBar" class="coop-status">Fly together online with up to 6 family &amp; friends on PC or Phone! Create a Private Room or join one.</div>
+    <div class="coop-grid">
+      <div class="coop-box">
+        <b style="color:var(--gold);font-size:15px">1. HOST A PRIVATE ROOM (1–6 PLAYERS)</b>
+        <p style="font-size:12.5px;color:#cbd5e1">Create a private lobby and share the Room Code or Invite Link with up to 5 friends!</p>
+        <div id="coopRoomDisplay" class="room-code-big">CHI-????</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnCreateRoom" class="btn sm gold" style="flex:1">🌐 CREATE PRIVATE ROOM</button>
+          <button id="btnCopyRoom" class="btn sm cyan" disabled>🔗 INVITE LINK</button>
+        </div>
+      </div>
+      <div class="coop-box">
+        <b style="color:var(--cyan);font-size:15px">2. JOIN A FRIEND'S ROOM</b>
+        <p style="font-size:12.5px;color:#cbd5e1">Enter a 4-digit Room Code to soar side-by-side in 3D over Chicago!</p>
+        <input id="coopJoinInput" class="vip-input" style="flex:0 0 auto;height:46px;font-size:18px;text-align:center;letter-spacing:3px" type="text" maxlength="8" placeholder="Enter Code (e.g. 4829)">
+        <button id="btnJoinRoom" class="btn sm cyan">🚀 JOIN ROOM</button>
+      </div>
+    </div>
+    <div class="sec-label">LIVE CO-OP SQUAD (<span id="coopCountLabel">1 / 6</span> PLAYERS)</div>
+    <div id="coopSquadList" class="coop-roster"></div>
+    <div style="display:flex;gap:10px;justify-content:center;align-items:center;margin-top:14px;flex-wrap:wrap">
+      <select id="coopMissionSelect" class="vip-input" style="max-width:290px;flex:0 1 280px">
+        <option value="1">Mission 1: The Loop Skyline</option>
+        <option value="2">Mission 2: Lake Michigan &amp; Navy Pier</option>
+        <option value="3">Mission 3: Crystal Citadel Storm</option>
+        <option value="4">Mission 4: Volcano of Thunder</option>
+        <option value="5">Mission 5: Eclipse Over Willis Tower</option>
+        <option value="6">Endless Chi-Town Sky-Rush</option>
+      </select>
+      <button id="btnLaunchCoop" class="btn gold" disabled>🚀 LAUNCH CO-OP FLIGHT!</button>
+    </div>
+  </div>
+</div>
+
+<!-- HIGH SCORES HALL OF FAME -->
+<div id="highScoresScreen" class="screen hidden">
+  <div class="panel" style="max-width:740px">
+    <div class="panel-head">
+      <h2>🏆 CHICAGO SKY-HERO HIGH SCORES</h2>
+      <button id="btnBackFromScores" class="btn sm ghost">← BACK</button>
+    </div>
+    <div id="champBanner" class="champ-banner"></div>
+    <table class="hs-table">
+      <thead>
+        <tr>
+          <th>RANK</th>
+          <th>NAME</th>
+          <th>HERO</th>
+          <th>MISSION</th>
+          <th style="text-align:right">SCORE</th>
+        </tr>
+      </thead>
+      <tbody id="highScoresBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MOVIE THEATER -->
+<div id="theaterScreen" class="screen hidden">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>🎬 ANIMATED MOVIE THEATER</h2>
+      <button id="btnBackFromTheater" class="btn sm ghost">← BACK</button>
+    </div>
+    <div id="theaterGrid" class="grid"></div>
+  </div>
+</div>
+
+<!-- IN-GAME 3D HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-hero">
+      <img id="hudPortrait" src="" alt="Hero">
+      <div class="hud-bars">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <div id="hudHeroName">THE KING JR.</div>
+          <div id="hudLives" class="lives-row">♥♥♥</div>
+        </div>
+        <div class="bar-row"><span>HP</span><div class="bar"><div id="hpFill" class="bar-fill"></div></div></div>
+        <div class="bar-row"><span>SEC</span><div class="bar"><div id="secFill" class="bar-fill"></div></div></div>
+        <div class="bar-row"><span>NOVA</span><div class="bar"><div id="novaFill" class="bar-fill"></div></div></div>
+        <div class="bar-row"><span>TURBO</span><div class="bar"><div id="boostFill" class="bar-fill"></div></div></div>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div id="missionProgLabel">M1 • 0%</div>
+      <div class="bar"><div id="missionProgFill" class="bar-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="score-box">
+        <div id="hudScore">0</div>
+        <div class="score-sub"><span id="hudCombo">x1</span><span>🪙 <span id="hudCoins">0</span></span></div>
+      </div>
+      <button id="btnMusic" class="icon-btn" title="Music On/Off">🎵</button>
+      <button id="btnMute" class="icon-btn" title="Mute All">🔊</button>
+      <button id="btnPause" class="icon-btn" title="Pause">⏸</button>
+    </div>
+  </div>
+
+  <div id="bossBarWrap" class="hidden">
+    <img id="bossPortrait" src="" alt="Boss">
+    <div style="flex:1">
+      <div id="bossName">BOSS</div>
+      <div class="bar" style="height:11px"><div id="bossBarFill" class="bar-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="hudBanner" class="hidden"></div>
+
+  <!-- Live Online Wingman Co-Op Status & Quick Emotes -->
+  <div id="coopHudBadge" class="hidden">
+    <img id="coopHudImg" src="" alt="P2">
+    <div><div style="font-size:9px;color:var(--cyan)">ONLINE WINGMAN</div><div id="coopHudName">P2</div></div>
+  </div>
+  <div id="coopEmoteBar" class="hidden">
+    <button class="emote-btn" data-emote="CHI-TOWN!!">🌆 CHI-TOWN!</button>
+    <button class="emote-btn" data-emote="WATCH OUT!">⚠️ WATCH OUT</button>
+    <button class="emote-btn" data-emote="NOVA NOW!">⚡ NOVA!</button>
+  </div>
+
+  <!-- Dramatic Boss Meltdown Speech Comms ("NOOOOO!!") -->
+  <div id="bossDefeatComms" class="hidden">
+    <img id="bossDefeatPortrait" src="" alt="Boss">
+    <div>
+      <div id="bossDefeatName">LORD UMBRA — CRITICAL MELTDOWN!</div>
+      <div id="bossDefeatQuote">"NOOOOO!! IMPOSSIBLE!!"</div>
+    </div>
+  </div>
+  <div id="whiteFlash"></div>
+
+  <!-- Instant In-Game 6-Hero Switcher Bar (PC & Tablet) -->
+  <div id="hudSwitcher" class="desktop-only"></div>
+
+  <div id="secReadyPill" class="hidden desktop-only">💥 RIGHT-CLICK OR PRESS R FOR SECONDARY WEAPON!</div>
+  <div id="novaReadyPill" class="hidden desktop-only">⚡ PRESS Q / E FOR MOVIE SUPERNOVA!</div>
+  <div class="desktop-hud-hint desktop-only">Mouse / WASD: Fly • R / Right-Click: Secondary Weapon • SPACE: Barrel-Roll • SHIFT: Turbo • Q/E: Nova • 1-6: Swap Hero</div>
+
+  <!-- Phone/Tablet Only: Anywhere Thumb Steer + Compact 2-Row Controls -->
+  <div class="touch-steer-tip touch-only">👆 Drag Left Side to Fly 3D</div>
+  <div id="touchPad" class="touch-only">
+    <button id="btnTouchSec" class="t-btn sec">💥 BLAST</button>
+    <button id="btnTouchDodge" class="t-btn dodge">🌀 DODGE</button>
+    <button id="btnTouchBoost" class="t-btn boost">🔥 BOOST</button>
+    <button id="btnTouchNova" class="t-btn nova" style="grid-column:span 2">⚡ MOVIE NOVA</button>
+    <button id="btnTouchSwap" class="t-btn swap">🔄 SWAP</button>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div id="pauseScreen" class="screen hidden">
+  <div class="panel modal-box">
+    <h2 style="color:var(--gold);margin-bottom:14px">⏸ FLIGHT PAUSED</h2>
+    <div class="modal-btns" style="flex-direction:column">
+      <button id="btnResume" class="btn gold">▶ RESUME FLIGHT</button>
+      <button id="btnPauseShop" class="btn cyan">⚡ HEROES &amp; SHOP</button>
+      <button id="btnPauseExit" class="btn ghost">🏠 MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- VICTORY MODAL -->
+<div id="victoryScreen" class="screen hidden">
+  <div class="panel modal-box">
+    <h2 id="vicTitle" style="color:var(--gold)">MISSION CLEARED!</h2>
+    <div id="vicStars" class="big-stars">★★★</div>
+    <div class="stat-line"><span>FINAL SCORE</span><span id="vicScore">0</span></div>
+    <div class="stat-line"><span>COINS EARNED</span><span id="vicCoins" style="color:var(--gold)">+0</span></div>
+    <div class="initials-box">
+      <div class="initials-label">🏆 ENTER 3-LETTER NAME FOR HIGH SCORES</div>
+      <div class="initials-row">
+        <input id="vicInitials" class="initials-input" type="text" maxlength="3" placeholder="AAA">
+        <button id="vicSaveScoreBtn" class="btn sm cyan">💾 SAVE</button>
+      </div>
+      <div id="vicSavedMsg" class="initials-saved hidden"></div>
+    </div>
+    <div class="modal-btns">
+      <button id="vicNextBtn" class="btn gold">NEXT MISSION ▶</button>
+      <button id="vicScoresBtn" class="btn">🏆 SCORES</button>
+      <button id="vicShopBtn" class="btn cyan">⚡ SHOP</button>
+      <button id="vicMenuBtn" class="btn ghost">🏠 MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVIVE MODAL (After Dying 3 Times — Use Coins to Keep Fighting & Save Progress!) -->
+<div id="reviveScreen" class="screen hidden">
+  <div class="panel modal-box">
+    <h2 style="color:var(--crimson);margin-bottom:6px">💀 ALL 3 LIVES LOST!</h2>
+    <p style="color:#cbd5e1;font-size:13.5px;margin-bottom:10px">Spend Sky Coins to revive right where you fell with <b>3 fresh lives</b> &amp; save your progress!</p>
+    <div class="stat-line"><span>CURRENT SCORE</span><span id="revScore">0</span></div>
+    <div class="stat-line"><span>YOUR TOTAL COINS</span><span id="revWallet" style="color:var(--gold)">0 🪙</span></div>
+    <div class="stat-line"><span>REVIVE COST (+3 LIVES)</span><span id="revCost" style="color:var(--cyan)">300 🪙</span></div>
+    <div class="modal-btns" style="flex-direction:column">
+      <button id="btnReviveCoins" class="btn gold">🪙 REVIVE WITH COINS (+3 LIVES)</button>
+      <button id="btnGiveUp" class="btn ghost">END RUN &amp; SAVE HIGH SCORE</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER MODAL -->
+<div id="gameOverScreen" class="screen hidden">
+  <div class="panel modal-box">
+    <h2 style="color:var(--crimson);margin-bottom:8px">💥 MISSION FAILED</h2>
+    <p style="color:#cbd5e1;font-size:13px;margin-bottom:10px">Your coins &amp; progress are saved! Enter your 3-letter arcade name for the High Scores board:</p>
+    <div class="stat-line"><span>FINAL SCORE</span><span id="goScore">0</span></div>
+    <div class="stat-line"><span>COINS SAVED</span><span id="goCoins" style="color:var(--gold)">+0</span></div>
+    <div class="initials-box">
+      <div class="initials-label">🏆 ENTER 3-LETTER NAME FOR HIGH SCORES</div>
+      <div class="initials-row">
+        <input id="goInitials" class="initials-input" type="text" maxlength="3" placeholder="AAA">
+        <button id="goSaveScoreBtn" class="btn sm cyan">💾 SAVE</button>
+      </div>
+      <div id="goSavedMsg" class="initials-saved hidden"></div>
+    </div>
+    <div class="modal-btns">
+      <button id="goRetryBtn" class="btn gold">🔄 FLY AGAIN</button>
+      <button id="goScoresBtn" class="btn">🏆 SCORES</button>
+      <button id="goShopBtn" class="btn cyan">⚡ SHOP</button>
+      <button id="goMenuBtn" class="btn ghost">🏠 MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- REAL ANIMATED MOVIE CUTSCENE OVERLAY -->
+<div id="movieOverlay" class="hidden">
+  <video id="moviePlayer" playsinline webkit-playsinline></video>
+  <div class="movie-bar">
+    <div>
+      <div id="movieTitle">CUTSCENE</div>
+      <div id="movieSub">Gods, Goddesses &amp; Kings</div>
+    </div>
+    <button id="btnSkipMovie" class="btn sm gold">SKIP ⏭</button>
+  </div>
+</div>
+
+<!-- Core 3D Engine & Game Scripts (Inlined automatically when bundled!) -->
+<script src="vendor/three.min.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="net3d.js"></script>
+<script src="audio3d.js"></script>
+<script src="data3d.js"></script>
+<script src="world3d.js"></script>
+<script src="game3d.js"></script>
+</body>
+</html>

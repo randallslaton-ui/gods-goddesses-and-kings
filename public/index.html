@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gods, Goddesses &amp; Kings — Official Chicago Superhero Hub</title>
+<meta name="description" content="Watch Gods, Goddesses &amp; Kings animated episodes, play 5 free Chicago superhero browser games (3D Flight, Racing, Fighting, Tower Defense &amp; Puzzle RPG), and join live fan chat!">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gods, Goddesses &amp; Kings — Watch Episodes &amp; Play 5 Superhero Games!">
+<meta property="og:description" content="Stream the Chicago family superhero series, play Chicago Sky-Hero 3D &amp; Chicago Lake Shore Turbo Racing free on PC or phone, and join Live HQ Chat!">
+<meta property="og:image" content="/assets/cover_hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gods, Goddesses &amp; Kings — Chicago Superhero Hub">
+<meta name="twitter:description" content="Watch episodes, play 5 superhero games including Chicago Lake Shore Turbo Racing, and chat live!">
+<meta name="twitter:image" content="/assets/cover_hero.jpg">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <a href="#home" class="brand">
+    <img src="/assets/heroes/king.jpg" alt="GGK">
+    <span>GODS, GODDESSES &amp; KINGS</span>
+  </a>
+  <div class="nav-links">
+    <a href="#episodes">🎬 Episodes</a>
+    <a href="#arcade">🎮 5-Game Arcade</a>
+    <a href="#hero-studio">🦸 Become a Hero</a>
+    <a href="#merch">🛍️ Merch Store</a>
+    <a href="#chat">💬 Chat &amp; Friends</a>
+    <a href="#vip">💎 VIP Club</a>
+  </div>
+  <div class="nav-user" id="navRightWrap" style="display:flex;align-items:center;gap:8px">
+    <button class="btn sm ghost" id="btnOpenCart">🛒 Cart (<span id="cartCount">0</span>)</button>
+    <div class="nav-user" id="navUser">
+      <button class="btn sm cyan" id="btnOpenAuth">🦸 Sign In / Join Free</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container" id="home">
+  <!-- HERO SPOTLIGHT -->
+  <section class="hero">
+    <div class="hero-pill">CHICAGO, ILLINOIS • OFFICIAL FAMILY SUPERHERO PORTAL</div>
+    <h1>WATCH THE SERIES. PLAY 5 GAMES. JOIN THE LIVE SQUAD.</h1>
+    <p>Stream animated episodes starring <b>The King Jr., Rakesha, The Goddess TT, Kid Ice God Eli, Super God Elias &amp; Baby God Lucky #7</b>, race &amp; battle across 5 playable browser games, and chat live with Chicago fans!</p>
+    <div class="hero-ctas">
+      <a href="#hero-studio" class="btn" style="background:linear-gradient(135deg,#10b981,#00f0ff);color:#050814">📸 Become a Superhero</a>
+      <a href="#episodes" class="btn">▶ Watch Episodes</a>
+      <a href="#arcade" class="btn cyan">🎮 Play All 5 Games</a>
+      <a href="#merch" class="btn" style="background:linear-gradient(135deg,#ec4899,#f59e0b);color:#fff">🛍️ Shop Merch &amp; Figures</a>
+      <a href="#chat" class="btn purple">👥 Chat With Friends</a>
+      <button class="btn ghost" id="btnHeroShare">📣 Share Site</button>
+    </div>
+  </section>
+
+  <!-- MEET THE 6 CHICAGO HEROES -->
+  <section class="cast-grid">
+    <div class="cast-card"><img src="/assets/heroes/king.jpg" alt="The King Jr."><h4>The King Jr.</h4><p>Golden Sovereign • Leader</p></div>
+    <div class="cast-card"><img src="/assets/heroes/rakesha.jpg" alt="Rakesha"><h4>Rakesha</h4><p>Goddess of Wind &amp; Wings</p></div>
+    <div class="cast-card"><img src="/assets/heroes/goddess_tt.jpg" alt="The Goddess TT"><h4>The Goddess TT</h4><p>Cosmic Starlight Sentinel</p></div>
+    <div class="cast-card"><img src="/assets/heroes/ice_eli.jpg" alt="Kid Ice God Eli"><h4>Kid Ice God Eli</h4><p>Cryo-Lightning Speedster</p></div>
+    <div class="cast-card"><img src="/assets/heroes/super_elias.jpg" alt="Super God Elias"><h4>Super God Elias</h4><p>Violet Star-Shield Hero</p></div>
+    <div class="cast-card"><img src="/assets/heroes/lucky7.jpg" alt="Baby God Lucky #7"><h4>Baby God Lucky #7</h4><p>Crown of Stars Miracle</p></div>
+  </section>
+
+  <!-- EPISODES STREAMING THEATER -->
+  <section id="episodes" style="margin-bottom:46px">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">🎬 <span>Season 1</span> Animated Episodes</h2>
+        <div class="sec-sub">Episodes 1 &amp; 2 stream FREE — Upgrade to Royal VIP to unlock all 6 Full Episodes + upcoming 3D CGI Editions!</div>
+      </div>
+      <span id="vipStatusBadge" class="badge free" style="position:static">FREE ACCOUNT</span>
+    </div>
+
+    <div class="theater">
+      <video id="epVideo" controls playsinline poster="/assets/cover_hero.jpg"></video>
+      <div class="ep-lock-overlay hidden" id="epLockOverlay">
+        <div style="font-size:44px">👑</div>
+        <h3 style="color:#ffd54f;font-size:22px" id="lockEpTitle">Royal VIP Episode Locked</h3>
+        <p style="max-width:460px;color:#cbd5e1;font-size:14px">Unlock Episodes 3–6, Early 3D Episode Releases featuring The Goddess TT, Gold Crown Chat Badges, and All Game VIP Codes!</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px">
+          <a href="#vip" class="btn">💎 Upgrade to Royal VIP</a>
+          <button class="btn cyan" id="btnLockSignIn">🔑 Sign In / Redeem Code</button>
+        </div>
+      </div>
+      <div class="theater-bar">
+        <div>
+          <b id="nowPlayingTitle" style="color:#ffd54f">Episode 1: An Epic Turn of Events</b>
+          <div id="nowPlayingDesc" style="font-size:12px;color:#94a3b8">Select any episode below to watch in HD.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm ghost" id="btnShareEp">📣 Share Episode</button>
+          <button class="btn sm cyan" id="btnNextEp">Next Episode ⏭</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ep-grid" id="epGrid"></div>
+  </section>
+
+  <!-- 5-GAME ARCADE -->
+  <section id="arcade" style="margin-bottom:46px">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">🎮 <span>5-Game</span> Chicago Superhero Arcade</h2>
+        <div class="sec-sub">Play all 5 games directly in your browser on PC or Phone — featuring our brand-new Lake Shore Racing, Tower Defense &amp; Match-3 Boss RPG!</div>
+      </div>
+    </div>
+    <div class="game-grid" id="gameGrid"></div>
+  </section>
+
+  <!-- OFFICIAL MOVIE LOGO MERCH STORE -->
+  <section id="merch" style="margin-bottom:46px">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">🛍️ <span>Official</span> Action Figures, Clothing &amp; Coffee Cups</h2>
+        <div class="sec-sub">Collectible 6" Family Action Figures, Hoodies, Streetwear Tees, Gold-Rim Coffee Mugs &amp; Tumblers — <b style="color:#ffd54f">Royal VIP Members get 15% OFF automatically!</b></div>
+      </div>
+      <div class="merch-tabs" id="merchTabs">
+        <button class="btn sm cyan" data-cat="all">All 20 Items</button>
+        <button class="btn sm ghost" data-cat="figures">🦸 Action Figures (8)</button>
+        <button class="btn sm ghost" data-cat="clothing">👕 Clothing &amp; Caps</button>
+        <button class="btn sm ghost" data-cat="cups">☕ Coffee Cups &amp; Tumblers</button>
+        <button class="btn sm ghost" data-cat="bundles">🎁 Bundles</button>
+      </div>
+    </div>
+
+    <!-- 7 OFFICIAL PRINT-READY MOVIE & HERO LOGOS GALLERY -->
+    <div class="logo-gallery-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div>
+          <b style="color:#ffd54f;font-size:15px">✨ 7 Official Movie &amp; Hero Logos — Click Any Logo to Print on Any Hoodie, Tee or Coffee Cup!</b>
+          <div style="font-size:12px;color:#94a3b8" id="selectedLogoHint">Currently previewing: All Official Logos (click any emblem below to customize store items &amp; download Printful PNGs!)</div>
+        </div>
+        <button class="btn sm ghost" id="btnResetLogo">Reset Logo Filter</button>
+      </div>
+      <div class="logo-strip" id="logoStrip"></div>
+    </div>
+
+    <div class="merch-grid" id="merchGrid"></div>
+  </section>
+
+  <!-- BECOME A CHICAGO SUPERHERO — PHOTO STUDIO & COMMUNITY WALL -->
+  <section id="hero-studio" style="margin-bottom:46px">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">🦸 <span>Become a Chicago Superhero</span> — Photo Forge</h2>
+        <div class="sec-sub">Upload your photo from phone or PC, pick your superpower aura, forge your official comic hero card, and use it as your Live Chat &amp; Friend Avatar!</div>
+      </div>
+    </div>
+
+    <div class="forge-wrap">
+      <div class="forge-controls">
+        <label class="upload-drop" for="heroPhotoInput">
+          <div style="font-size:28px">📸</div>
+          <b style="color:#ffd54f">Upload Your Photo (Camera / Gallery / PC)</b>
+          <span style="font-size:12px;color:#94a3b8">Tap to pick a selfie or portrait — instant comic superhero transformation!</span>
+          <input id="heroPhotoInput" type="file" accept="image/*" style="display:none">
+        </label>
+
+        <div>
+          <label class="flab">Your Superhero Name</label>
+          <input class="input" id="forgeHeroName" maxlength="26" value="CAPTAIN CHI-TOWN" placeholder="e.g. CAPTAIN CHI-TOWN" style="width:100%">
+        </div>
+
+        <div>
+          <label class="flab">Hero Catchphrase / Title</label>
+          <input class="input" id="forgeTagline" maxlength="46" value="Protector of the Chicago Skyline" placeholder="e.g. Protector of Lake Michigan" style="width:100%">
+        </div>
+
+        <div>
+          <label class="flab">Choose Your Superpower Element</label>
+          <div class="power-grid" id="powerGrid">
+            <button type="button" class="pw-btn active" data-pw="golden">👑 Golden Sovereign</button>
+            <button type="button" class="pw-btn" data-pw="starlight">⭐ Cosmic Starlight</button>
+            <button type="button" class="pw-btn" data-pw="prism">🦋 Prism Wings</button>
+            <button type="button" class="pw-btn" data-pw="cryo">❄️ Cryo-Lightning</button>
+            <button type="button" class="pw-btn" data-pw="violet">☄️ Violet Star-Shield</button>
+            <button type="button" class="pw-btn" data-pw="emerald">🍀 Lucky #7 Crown</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label class="flab">Photo Zoom</label>
+            <input id="forgeZoom" type="range" min="85" max="200" value="115" style="width:100%">
+          </div>
+          <div>
+            <label class="flab">Comic Glow FX</label>
+            <input id="forgeComic" type="range" min="0" max="100" value="72" style="width:100%">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+          <button class="btn" id="btnSaveHeroProfile" style="flex:1;justify-content:center">⚡ Save as My Superhero Profile</button>
+          <button class="btn cyan" id="btnDownloadHeroCard">⬇ Download Card</button>
+          <button class="btn purple" id="btnShareHeroCard">📣 Share Hero</button>
+        </div>
+        <div id="forgeMsg" style="font-size:13px;font-weight:800;min-height:18px"></div>
+      </div>
+
+      <div class="forge-preview">
+        <canvas id="heroCanvas" width="540" height="700"></canvas>
+      </div>
+    </div>
+
+    <!-- COMMUNITY HEROES WALL -->
+    <div style="margin-top:22px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <b style="color:#ffd54f;font-size:16px">🌟 Chicago Community Hero Wall — Meet Fan Heroes &amp; Add Friends!</b>
+        <button class="btn sm ghost" id="btnRefreshWall">🔄 Refresh Wall</button>
+      </div>
+      <div class="wall-grid" id="heroWallGrid"></div>
+    </div>
+  </section>
+
+  <!-- LIVE COMMUNITY CHAT & PRIVATE FRIENDS DMs -->
+  <section id="chat" style="margin-bottom:46px">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">💬 <span>Live Chat</span> &amp; Private Friends DMs</h2>
+        <div class="sec-sub">Talk in 4 public Chicago HQ rooms OR add friends and message them privately 1-on-1 with your custom Superhero Avatar!</div>
+      </div>
+    </div>
+    <div class="chat-wrap">
+      <div class="chat-channels">
+        <div style="display:flex;gap:5px;margin-bottom:6px">
+          <button class="btn sm cyan" id="tabRooms" style="flex:1;justify-content:center">💬 Rooms</button>
+          <button class="btn sm ghost" id="tabFriends" style="flex:1;justify-content:center">👥 Friends <span id="reqBadge"></span></button>
+        </div>
+        <div id="channelList" style="display:flex;flex-direction:column;gap:5px"></div>
+        <div id="friendsPane" style="display:none;flex-direction:column;gap:8px;overflow-y:auto;max-height:390px">
+          <div style="display:flex;gap:4px">
+            <input class="input" id="friendSearchInput" placeholder="Find Hero name..." style="padding:7px 9px;font-size:12px">
+            <button class="btn sm cyan" id="btnFriendSearch">🔍</button>
+          </div>
+          <div id="friendRequestsBox"></div>
+          <div id="friendsListBox"></div>
+          <div id="discoverFriendsBox"></div>
+        </div>
+      </div>
+      <div class="chat-main">
+        <div class="chat-head">
+          <div>
+            <b id="chatChannelName" style="color:#00f0ff">#chicago-heroes</b>
+            <span id="chatChannelDesc" style="font-size:12px;color:#94a3b8;margin-left:8px"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn sm ghost" id="btnInviteCoopDm" style="display:none">🎮 Send Co-Op Invite</button>
+            <span style="font-size:11px;color:#86efac;font-weight:800">● LIVE</span>
+          </div>
+        </div>
+        <div class="chat-feed" id="chatFeed"></div>
+        <div class="chat-input-bar">
+          <div class="emotes">
+            <button class="em-btn" data-em="👑">👑</button>
+            <button class="em-btn" data-em="⚡">⚡</button>
+            <button class="em-btn" data-em="🏎️">🏎️</button>
+            <button class="em-btn" data-em="🔥">🔥</button>
+            <button class="em-btn" data-em="🏙️">🏙️</button>
+            <button class="em-btn" data-em="⭐">⭐</button>
+            <button class="em-btn" data-em="🍀">🍀</button>
+          </div>
+          <form class="chat-form" id="chatForm">
+            <input class="input" id="chatInput" type="text" maxlength="300" placeholder="Send a live message to Chicago HQ...">
+            <button class="btn cyan" type="submit">Send ➤</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAID VIP MEMBERSHIP CLUB -->
+  <section id="vip" style="margin-bottom:46px">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">💎 <span>Royal VIP</span> Membership Club</h2>
+        <div class="sec-sub">Support the Chicago family studio, unlock ALL Full Episodes, claim Gold Crown Chat Status, and get every in-game VIP code!</div>
+      </div>
+    </div>
+    <div class="plan-grid" id="planGrid"></div>
+
+    <!-- VIP Vault (shown to VIP members) -->
+    <div id="vipVaultBox" class="redeem-box" style="display:none;border-color:#ffd54f;margin-bottom:14px">
+      <div>
+        <b style="color:#ffd54f;font-size:15px">👑 YOUR UNLOCKED VIP IN-GAME CODES (CHICAGO SKY-HERO 3D)</b>
+        <div id="vipCodesList" style="font-size:13px;color:#e2e8f0;margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- Instant VIP Code Redemption -->
+    <div class="redeem-box">
+      <div>
+        <b style="color:#ffd54f">🎟️ Already have an itch.io or Promo VIP Code?</b>
+        <div style="font-size:12px;color:#94a3b8">Redeem your code (e.g. <code>CHITOWN-GOLDGODS</code> or <code>GGK-ROYALVIP</code>) to instantly upgrade your account!</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input class="input" id="vipCodeInput" type="text" placeholder="Enter VIP Code" style="min-width:210px">
+        <button class="btn" id="btnRedeemCode">🔓 Activate VIP</button>
+      </div>
+      <div id="vipMsg" style="width:100%;font-size:13px;font-weight:700"></div>
+    </div>
+  </section>
+
+  <!-- GLOBAL 5-GAME LEADERBOARD -->
+  <section id="leaderboard">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">🏆 <span>Chicago</span> Hall of Fame Leaderboard</h2>
+        <div class="sec-sub">Top scores across all 5 playable superhero games — updated live!</div>
+      </div>
+      <select id="lbFilter" class="input" style="max-width:260px">
+        <option value="">All 5 Games</option>
+        <option value="sky-hero-3d">Chicago Sky-Hero 3D</option>
+        <option value="lakefront-runner">Chicago Lake Shore Turbo (Racing)</option>
+        <option value="kombat-arena">Kombat Arena (Fighting)</option>
+        <option value="bean-defense">Millennium Park Tower Defense</option>
+        <option value="starlight-match">Cosmic Relic Blitz (Match-3)</option>
+      </select>
+    </div>
+    <table class="lb-table">
+      <thead><tr><th>#</th><th>Player</th><th>Game</th><th>Hero</th><th>Score</th></tr></thead>
+      <tbody id="lbBody"></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <div class="social-bar" id="footerSocials">
+    <button class="soc-btn fb" data-net="facebook">📘 Share on Facebook</button>
+    <button class="soc-btn x" data-net="twitter">𝕏 Post on X</button>
+    <button class="soc-btn wa" data-net="whatsapp">💬 WhatsApp</button>
+    <button class="soc-btn rd" data-net="reddit">🤖 Reddit</button>
+    <button class="soc-btn tt" data-net="tiktok">🎵 Copy TikTok / IG Caption</button>
+    <button class="soc-btn cp" data-net="copy">🔗 Copy Link</button>
+  </div>
+  <div style="margin-top:14px">
+    <b>Gods, Goddesses &amp; Kings — Chicago, Illinois</b> &nbsp;•&nbsp;
+    <a href="/privacy">Privacy Policy</a> &nbsp;•&nbsp;
+    <a href="/data-deletion">Data Deletion</a> &nbsp;•&nbsp;
+    <a href="https://jojoicry.itch.io/chicago-sky-hero-3d-rise-of-the-heroes" target="_blank" rel="noopener">itch.io Store</a> &nbsp;•&nbsp;
+    <a href="https://itch.io/s/251986/winter-sale-2026" target="_blank" rel="noopener">50% OFF Winter Sale</a>
+  </div>
+</footer>
+
+<!-- SOCIAL MEDIA SHARE MODAL -->
+<div class="modal-bg hidden" id="shareModal">
+  <div class="modal-card" style="max-width:480px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="shareModalTitle" style="color:#ffd54f">📣 Share Gods, Goddesses &amp; Kings</h3>
+      <button class="btn sm ghost" id="btnCloseShare">✕</button>
+    </div>
+    <p id="sharePreviewTxt" style="font-size:13px;color:#cbd5e1;background:#070c1c;border:1px solid rgba(0,240,255,.25);border-radius:10px;padding:10px"></p>
+    <div class="share-grid">
+      <button class="soc-btn fb" id="shFb">📘 Facebook</button>
+      <button class="soc-btn x" id="shTw">𝕏 X / Twitter</button>
+      <button class="soc-btn wa" id="shWa">💬 WhatsApp</button>
+      <button class="soc-btn rd" id="shRd">🤖 Reddit</button>
+      <button class="soc-btn em" id="shEm">✉️ Email</button>
+      <button class="soc-btn tt" id="shTt">🎵 TikTok / IG Caption</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <input class="input" id="shareUrlBox" readonly style="font-size:12px">
+      <button class="btn sm cyan" id="shCopy">🔗 Copy</button>
+    </div>
+    <button class="btn sm purple" id="shNative" style="justify-content:center;display:none">📱 Open Phone Share Sheet (Instagram, Messages, TikTok...)</button>
+    <div id="shareToast" style="font-size:12px;color:#86efac;font-weight:800;min-height:16px;text-align:center"></div>
+  </div>
+</div>
+
+<!-- FULL-SCREEN GAME ARCADE MODAL -->
+<div class="game-modal hidden" id="gameModal">
+  <div class="game-modal-bar">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <b id="modalGameTitle" style="color:#ffd54f">Playing Game</b>
+      <select id="modalGameSwitch" class="input" style="padding:6px 10px;font-size:12px;max-width:240px"></select>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn sm purple" id="btnShareGame">📣 Share Game</button>
+      <button class="btn sm cyan" id="btnGameFullscreen">⛶ Fullscreen</button>
+      <button class="btn sm ghost" id="btnCloseGame">✕ Back to Hub</button>
+    </div>
+  </div>
+  <iframe id="gameFrame" class="game-frame" allow="fullscreen; autoplay"></iframe>
+</div>
+
+<!-- SHOPPING CART DRAWER -->
+<div class="modal-bg hidden" id="cartModal">
+  <div class="modal-card" style="max-width:520px;max-height:92vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="color:#ffd54f">🛒 Your Merch Cart</h3>
+      <button class="btn sm ghost" id="btnCloseCart">✕</button>
+    </div>
+    <div id="cartItems" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div id="cartTotals" style="border-top:1px solid rgba(148,163,184,.25);padding-top:10px;font-size:14px"></div>
+    <div id="cartShipFields" style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+      <input class="input" id="shipName" placeholder="Full Name for Shipping">
+      <input class="input" id="shipEmail" type="email" placeholder="Email for Order Receipt">
+      <input class="input" id="shipAddr" placeholder="Shipping Address (Street, City, State, ZIP)">
+    </div>
+    <div id="cartMsg" style="font-size:12px;font-weight:800;min-height:16px"></div>
+    <button class="btn" id="btnMerchCheckout" style="justify-content:center">💳 Complete Merch Checkout</button>
+  </div>
+</div>
+
+<!-- SIGN IN / REGISTER MODAL -->
+<div class="modal-bg hidden" id="authModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="authTitle" style="color:#ffd54f">🦸 Create Free Hero Account</h3>
+      <button class="btn sm ghost" id="btnCloseAuth">✕</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn sm cyan" id="tabReg" style="flex:1">Sign Up (Free)</button>
+      <button class="btn sm ghost" id="tabLogin" style="flex:1">Sign In</button>
+    </div>
+    <div id="regOnly">
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Hero Display Name</label>
+      <input class="input" id="authUser" placeholder="e.g. ChiTownKing" style="width:100%;margin-bottom:8px">
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Pick Your Family Hero Avatar</label>
+      <div class="av-pick" id="avPick"></div>
+    </div>
+    <div>
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Email (or Hero Name to Sign In)</label>
+      <input class="input" id="authEmail" type="text" placeholder="you@email.com" style="width:100%">
+    </div>
+    <div>
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Password</label>
+      <input class="input" id="authPass" type="password" placeholder="••••••" style="width:100%">
+    </div>
+    <div id="authErr" style="font-size:12px;color:#fda4af;min-height:16px"></div>
+    <button class="btn" id="btnAuthSubmit" style="justify-content:center">🚀 Join Chicago HQ</button>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

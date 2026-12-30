@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Millennium Park: Cosmic Tower Defense — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:#050814;color:#f8fafc;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#0b1126;border-bottom:1px solid rgba(0,240,255,.3);flex-wrap:wrap;gap:6px}
+  .brand{font-weight:900;color:#ffd54f;font-size:15px}
+  .stats{display:flex;gap:12px;font-weight:800;font-size:14px}
+  .stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#060c1f}
+  canvas{max-width:100%;max-height:100%;border:2px solid rgba(0,240,255,.25);border-radius:10px;background:#0b152e;cursor:crosshair;touch-action:none}
+  .dock{display:flex;gap:8px;padding:8px 10px;background:#0b1126;border-top:1px solid rgba(0,240,255,.3);overflow-x:auto;align-items:center;justify-content:center}
+  .hbtn{display:flex;align-items:center;gap:7px;background:#16203c;border:2px solid rgba(148,163,184,.3);border-radius:12px;padding:6px 10px;cursor:pointer;color:#fff;min-width:132px;transition:transform .12s,border-color .12s}
+  .hbtn.active{border-color:#ffd54f;box-shadow:0 0 16px rgba(255,213,79,.45);background:#1e1b4b}
+  .hbtn img{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #ffd54f}
+  .hbtn .n{font-size:12px;font-weight:800;line-height:1.1}
+  .hbtn .c{font-size:11px;color:#ffd54f;font-weight:800}
+  .wave-btn{background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#050814;font-weight:900;border:none;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:13px;white-space:nowrap}
+  .overlay{position:absolute;inset:0;background:rgba(5,8,20,.9);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+  .overlay.hidden{display:none}
+  .box{background:#0f172a;border:2px solid #ffd54f;border-radius:16px;padding:22px;max-width:440px;width:100%;text-align:center}
+  .btn{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;font-weight:900;border:none;border-radius:10px;padding:11px 22px;cursor:pointer;font-size:15px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">🛡️ MILLENNIUM PARK: COSMIC TOWER DEFENSE</div>
+  <div class="stats">
+    <span style="color:#ffd54f" id="uiCoins">🪙 260</span>
+    <span style="color:#f43f5e" id="uiLives">❤️ 20</span>
+    <span style="color:#00f0ff" id="uiWave">WAVE 1 / 10</span>
+    <span style="color:#a78bfa" id="uiScore">PTS 0</span>
+  </div>
+  <button class="wave-btn" id="btnNextWave">▶ SEND WAVE</button>
+</div>
+
+<div class="stage">
+  <canvas id="c" width="960" height="540"></canvas>
+  <div class="overlay" id="modal">
+    <div class="box">
+      <h2 style="color:#ffd54f;margin-bottom:8px" id="mTitle">🛡️ DEFEND CHICAGO'S CHROME BEAN!</h2>
+      <p style="font-size:14px;color:#cbd5e1;line-height:1.5" id="mBody">Pick any of your 6 family heroes below, tap anywhere off the road to deploy them, and tap an existing hero to upgrade! Hold off 10 waves of Shadow Drones &amp; Lord Umbra's Dreadnought!</p>
+      <div id="mSave" style="font-size:12px;color:#86efac;margin-top:8px"></div>
+      <button class="btn" id="mBtn">⚡ START DEFENDING</button>
+    </div>
+  </div>
+</div>
+
+<div class="dock" id="dock"></div>
+
+<script>
+(() => {
+  const HERO_TYPES = [
+    { id:'king', name:'King Jr.', role:'Shockwave', cost:80, range:135, dmg:24, rate:0.65, splash:52, color:'#fbbf24', img:'/assets/heroes/king.jpg' },
+    { id:'rakesha', name:'Rakesha', role:'Fast Prism', cost:70, range:165, dmg:14, rate:0.28, splash:0, color:'#22d3ee', img:'/assets/heroes/rakesha.jpg' },
+    { id:'goddess_tt', name:'Goddess TT', role:'Star Chain', cost:110, range:175, dmg:34, rate:0.55, chain:3, color:'#c084fc', img:'/assets/heroes/goddess_tt.jpg' },
+    { id:'ice_eli', name:'Ice Eli', role:'Cryo Slow', cost:85, range:145, dmg:12, rate:0.48, slow:0.48, color:'#38bdf8', img:'/assets/heroes/ice_eli.jpg' },
+    { id:'super_elias', name:'Super Elias', role:'Heavy Meteor', cost:125, range:185, dmg:52, rate:1.05, splash:68, color:'#8b5cf6', img:'/assets/heroes/super_elias.jpg' },
+    { id:'lucky7', name:'Lucky #7', role:'Aura + Coins', cost:140, range:155, dmg:20, rate:0.45, buff:1.35, color:'#10b981', img:'/assets/heroes/lucky7.jpg' }
+  ];
+
+  // Preload portraits
+  const imgs = {};
+  HERO_TYPES.forEach(h => { const i = new Image(); i.src = h.img; imgs[h.id] = i; });
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const W = 960, H = 540;
+
+  // Path across Millennium Park toward Chrome Bean at right
+  const PATH = [
+    {x:0,y:120},{x:220,y:120},{x:220,y:410},{x:460,y:410},{x:460,y:140},{x:720,y:140},{x:720,y:340},{x:895,y:340}
+  ];
+
+  let selectedType = HERO_TYPES[0];
+  let coins = 260, lives = 20, wave = 0, score = 0;
+  let towers = [], enemies = [], shots = [], sparks = [];
+  let spawnQueue = [], spawnTimer = 0, waveRunning = false, gameOver = false;
+
+  // Web Audio
+  let actx = null;
+  function beep(f, d=0.07, t='triangle', v=0.08) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, actx.currentTime);
+    g.gain.setValueAtTime(v, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + d);
+  }
+
+  const dock = document.getElementById('dock');
+  HERO_TYPES.forEach((h, i) => {
+    const b = document.createElement('button');
+    b.className = 'hbtn' + (i === 0 ? ' active' : '');
+    b.innerHTML = `<img src="${h.img}"><div><div class="n">${h.name}</div><div style="font-size:10px;color:#94a3b8">${h.role}</div><div class="c">🪙 ${h.cost}</div></div>`;
+    b.onclick = () => {
+      selectedType = h;
+      document.querySelectorAll('.hbtn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      beep(520, 0.06);
+    };
+    dock.appendChild(b);
+  });
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const l2 = (x2 - x1)**2 + (y2 - y1)**2;
+    let t = l2 === 0 ? 0 : ((px - x1)*(x2 - x1) + (py - y1)*(y2 - y1)) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t*(x2 - x1)), py - (y1 + t*(y2 - y1)));
+  }
+  function onPath(x, y) {
+    for (let i = 0; i < PATH.length - 1; i++) {
+      if (distToSegment(x, y, PATH[i].x, PATH[i].y, PATH[i+1].x, PATH[i+1].y) < 36) return true;
+    }
+    return false;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (gameOver) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const y = (e.clientY - rect.top) * (H / rect.height);
+
+    // Check upgrade existing tower
+    for (const tw of towers) {
+      if (Math.hypot(tw.x - x, tw.y - y) < 28) {
+        const upCost = Math.floor(tw.type.cost * 0.85 * tw.lvl);
+        if (tw.lvl < 4 && coins >= upCost) {
+          coins -= upCost;
+          tw.lvl++;
+          tw.dmg = Math.floor(tw.dmg * 1.42);
+          tw.range = Math.floor(tw.range * 1.09);
+          spawnSparks(tw.x, tw.y, '#ffd54f', 16);
+          beep(780, 0.12, 'sine', 0.12);
+          updateUI();
+        }
+        return;
+      }
+    }
+
+    if (onPath(x, y) || x > 840 && y > 280) { beep(150, 0.08, 'sawtooth'); return; }
+    if (coins < selectedType.cost) { beep(180, 0.08, 'sawtooth'); return; }
+    coins -= selectedType.cost;
+    towers.push({ x, y, type: selectedType, dmg: selectedType.dmg, range: selectedType.range, cd: 0, lvl: 1 });
+    spawnSparks(x, y, selectedType.color, 14);
+    beep(620, 0.09, 'triangle', 0.12);
+    updateUI();
+  });
+
+  function startWave() {
+    if (waveRunning || gameOver || wave >= 10) return;
+    wave++;
+    waveRunning = true;
+    spawnQueue = [];
+    const count = 8 + wave * 3;
+    for (let i = 0; i < count; i++) {
+      const isHeavy = (i % 4 === 3 && wave >= 2);
+      const isFast = (i % 5 === 2 && wave >= 3);
+      spawnQueue.push({
+        hp: Math.floor((48 + wave * 28) * (isHeavy ? 2.4 : isFast ? 0.72 : 1)),
+        speed: isFast ? 112 : isHeavy ? 52 : 76 + wave * 2.5,
+        reward: isHeavy ? 26 : 14,
+        r: isHeavy ? 18 : 13,
+        color: isHeavy ? '#f43f5e' : isFast ? '#38bdf8' : '#a855f7',
+        boss: false
+      });
+    }
+    if (wave === 5 || wave === 10) {
+      spawnQueue.push({
+        hp: wave === 10 ? 2900 : 1100,
+        speed: 44,
+        reward: 180,
+        r: 28,
+        color: '#ef4444',
+        boss: true,
+        label: wave === 10 ? 'LORD UMBRA DREADNOUGHT' : 'GENERAL OBSIDIAN'
+      });
+    }
+    spawnTimer = 0.2;
+    beep(440, 0.12, 'square', 0.1);
+    updateUI();
+  }
+  document.getElementById('btnNextWave').onclick = startWave;
+
+  function spawnSparks(x, y, color, n=8) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 110;
+      sparks.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 0.4, color });
+    }
+  }
+
+  async function saveScore(pts) {
+    const el = document.getElementById('mSave');
+    try {
+      const r = await fetch('/api/scores', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_id: 'bean-defense', score: Math.floor(pts), hero: 'Chicago Family Squad' })
+      });
+      if (r.ok) el.textContent = '★ Score saved to the Website Leaderboard!';
+    } catch (e) {}
+  }
+
+  function showEnd(won) {
+    gameOver = true;
+    const finalScore = score + coins * 5 + lives * 250;
+    document.getElementById('mTitle').textContent = won ? '🏆 CHICAGO SAVED! VICTORY!' : '💥 CHROME BEAN BREACHED!';
+    document.getElementById('mBody').textContent = `Waves Cleared: ${won ? 10 : wave - 1}/10 • Final Score: ${finalScore.toLocaleString()} PTS`;
+    document.getElementById('mBtn').textContent = '🔁 PLAY AGAIN';
+    document.getElementById('modal').classList.remove('hidden');
+    saveScore(finalScore);
+  }
+
+  document.getElementById('mBtn').onclick = () => {
+    document.getElementById('modal').classList.add('hidden');
+    if (gameOver) {
+      coins = 260; lives = 20; wave = 0; score = 0;
+      towers = []; enemies = []; shots = []; sparks = []; spawnQueue = [];
+      waveRunning = false; gameOver = false;
+      updateUI();
+    }
+    if (wave === 0) startWave();
+  };
+
+  function updateUI() {
+    document.getElementById('uiCoins').textContent = `🪙 ${coins}`;
+    document.getElementById('uiLives').textContent = `❤️ ${lives}`;
+    document.getElementById('uiWave').textContent = `WAVE ${Math.max(1, wave)} / 10`;
+    document.getElementById('uiScore').textContent = `PTS ${score.toLocaleString()}`;
+    document.getElementById('btnNextWave').disabled = waveRunning;
+    document.getElementById('btnNextWave').style.opacity = waveRunning ? 0.45 : 1;
+  }
+
+  function update(dt) {
+    if (gameOver) return;
+    if (waveRunning && spawnQueue.length > 0) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        const spec = spawnQueue.shift();
+        enemies.push({ ...spec, maxHp: spec.hp, x: PATH[0].x, y: PATH[0].y, wp: 1, slowT: 0 });
+        spawnTimer = spec.boss ? 1.4 : Math.max(0.32, 0.85 - wave * 0.04);
+      }
+    }
+
+    // Move enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.slowT > 0) e.slowT -= dt;
+      const spd = e.speed * (e.slowT > 0 ? 0.48 : 1);
+      const target = PATH[e.wp];
+      const dx = target.x - e.x, dy = target.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d < spd * dt + 2) {
+        e.x = target.x; e.y = target.y; e.wp++;
+        if (e.wp >= PATH.length) {
+          lives -= e.boss ? 5 : 1;
+          enemies.splice(i, 1);
+          beep(110, 0.2, 'sawtooth', 0.14);
+          updateUI();
+          if (lives <= 0) { lives = 0; updateUI(); showEnd(false); return; }
+        }
+      } else {
+        e.x += (dx / d) * spd * dt;
+        e.y += (dy / d) * spd * dt;
+      }
+    }
+
+    // Tower shooting
+    for (const tw of towers) {
+      tw.cd -= dt;
+      if (tw.cd > 0) continue;
+      // Check Lucky #7 aura buff nearby
+      let buff = 1.0;
+      for (const other of towers) {
+        if (other !== tw && other.type.buff && Math.hypot(other.x - tw.x, other.y - tw.y) < other.range) {
+          buff = Math.max(buff, other.type.buff);
+        }
+      }
+      let best = null, bestWp = -1;
+      for (const e of enemies) {
+        if (Math.hypot(e.x - tw.x, e.y - tw.y) <= tw.range && e.wp >= bestWp) {
+          best = e; bestWp = e.wp;
+        }
+      }
+      if (best) {
+        tw.cd = tw.type.rate / buff;
+        shots.push({ x: tw.x, y: tw.y, target: best, dmg: Math.floor(tw.dmg * buff), color: tw.type.color, splash: tw.type.splash || 0, slow: tw.type.slow || 0, chain: tw.type.chain || 0 });
+        beep(360 + Math.random()*240, 0.04, 'sine', 0.04);
+      }
+    }
+
+    // Projectiles
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i];
+      if (!enemies.includes(s.target)) { shots.splice(i, 1); continue; }
+      const dx = s.target.x - s.x, dy = s.target.y - s.y, d = Math.hypot(dx, dy);
+      if (d < 18) {
+        const hitList = s.splash ? enemies.filter(e => Math.hypot(e.x - s.target.x, e.y - s.target.y) <= s.splash) : [s.target];
+        if (s.chain) {
+          const extra = enemies.filter(e => e !== s.target && Math.hypot(e.x - s.target.x, e.y - s.target.y) <= 130).slice(0, s.chain - 1);
+          hitList.push(...extra);
+        }
+        hitList.forEach(e => {
+          e.hp -= s.dmg;
+          if (s.slow) e.slowT = 2.0;
+        });
+        spawnSparks(s.target.x, s.target.y, s.color, 6);
+        shots.splice(i, 1);
+      } else {
+        s.x += (dx / d) * 440 * dt;
+        s.y += (dy / d) * 440 * dt;
+      }
+    }
+
+    // Clear defeated enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      if (enemies[i].hp <= 0) {
+        const e = enemies[i];
+        coins += e.reward;
+        score += e.boss ? 2500 : e.reward * 15;
+        spawnSparks(e.x, e.y, '#ffd54f', e.boss ? 26 : 10);
+        enemies.splice(i, 1);
+        updateUI();
+      }
+    }
+
+    // Wave finished check
+    if (waveRunning && spawnQueue.length === 0 && enemies.length === 0) {
+      waveRunning = false;
+      coins += 65 + wave * 15;
+      score += 500;
+      updateUI();
+      if (wave >= 10) showEnd(true);
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.life -= dt;
+      if (sp.life <= 0) sparks.splice(i, 1);
+    }
+  }
+
+  function render() {
+    ctx.fillStyle = '#071024';
+    ctx.fillRect(0, 0, W, H);
+    // Subtle Chicago park grid
+    ctx.strokeStyle = 'rgba(0,240,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+    // Draw Michigan Ave / Park path
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 48; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); PATH.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,240,255,0.35)'; ctx.lineWidth = 3; ctx.setLineDash([12,12]);
+    ctx.beginPath(); PATH.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw Chicago Chrome Bean (Cloud Gate) goal on right!
+    ctx.save();
+    const g = ctx.createLinearGradient(860, 300, 935, 370);
+    g.addColorStop(0, '#f8fafc'); g.addColorStop(0.5, '#38bdf8'); g.addColorStop(1, '#1e293b');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(898, 340, 38, 24, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ffd54f'; ctx.font = '900 11px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('THE BEAN', 898, 380);
+    ctx.restore();
+
+    // Draw Heroes (Towers)
+    for (const tw of towers) {
+      ctx.fillStyle = tw.type.color + '18';
+      ctx.beginPath(); ctx.arc(tw.x, tw.y, tw.range, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(tw.x, tw.y, 22, 0, Math.PI * 2); ctx.clip();
+      const im = imgs[tw.type.id];
+      if (im && im.complete) ctx.drawImage(im, tw.x - 22, tw.y - 22, 44, 44);
+      ctx.restore();
+      ctx.strokeStyle = tw.type.color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(tw.x, tw.y, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ffd54f'; ctx.font = '900 11px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText(`Lv${tw.lvl}`, tw.x, tw.y + 34);
+    }
+
+    // Draw Enemies
+    for (const e of enemies) {
+      ctx.fillStyle = e.slowT > 0 ? '#38bdf8' : e.color;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      // HP bar
+      const bw = e.r * 2.2;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(e.x - bw/2, e.y - e.r - 10, bw, 5);
+      ctx.fillStyle = '#22c55e'; ctx.fillRect(e.x - bw/2, e.y - e.r - 10, bw * Math.max(0, e.hp / e.maxHp), 5);
+      if (e.boss) {
+        ctx.fillStyle = '#ffd54f'; ctx.font = '900 11px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(e.label, e.x, e.y - e.r - 16);
+      }
+    }
+
+    // Shots & Sparks
+    shots.forEach(s => {
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill();
+    });
+    sparks.forEach(sp => {
+      ctx.fillStyle = sp.color;
+      ctx.globalAlpha = Math.max(0, sp.life * 2.5);
+      ctx.fillRect(sp.x, sp.y, 4, 4);
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  let lastT = 0;
+  function loop(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  updateUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
