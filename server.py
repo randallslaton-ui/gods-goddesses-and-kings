@@ -54,6 +54,8 @@ if os.path.exists(env_path):
 PORT = int(os.environ.get("PORT", "8080"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 SITE_URL = os.environ.get("SITE_URL", f"http://localhost:{PORT}").rstrip("/")
+PUBLIC_CANONICAL_URL = os.environ.get("SITE_URL", "https://gods-goddesses-and-kings.onrender.com").rstrip("/")
+INDEXNOW_KEY = "ggkchicago2026indexnow7777"
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip()
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "7777").strip()
 ADMIN_TOKENS = set()
@@ -897,6 +899,60 @@ class GGKHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+
+        # SEO: robots.txt, sitemap.xml & IndexNow worldwide search engine verification
+        if path == "/robots.txt":
+            txt = (
+                "User-agent: *\n"
+                "Allow: /\n"
+                "Disallow: /admin\n"
+                "Disallow: /api/\n"
+                f"Sitemap: {PUBLIC_CANONICAL_URL}/sitemap.xml\n"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(txt)))
+            self.end_headers()
+            self.wfile.write(txt)
+            return
+
+        if path == f"/{INDEXNOW_KEY}.txt":
+            txt = INDEXNOW_KEY.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(txt)))
+            self.end_headers()
+            self.wfile.write(txt)
+            return
+
+        if path == "/sitemap.xml":
+            today = time.strftime("%Y-%m-%d", time.gmtime())
+            urls = [
+                ("/", "daily", "1.0"),
+                ("/games/sky-hero-3d/", "weekly", "0.9"),
+                ("/games/lakefront-runner/", "weekly", "0.9"),
+                ("/games/kombat-arena/", "weekly", "0.9"),
+                ("/games/bean-defense/", "weekly", "0.9"),
+                ("/games/starlight-match/", "weekly", "0.9"),
+                ("/privacy", "monthly", "0.4"),
+                ("/data-deletion", "monthly", "0.4"),
+            ]
+            items = "\n".join(
+                f"  <url><loc>{PUBLIC_CANONICAL_URL}{u}</loc><lastmod>{today}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>"
+                for u, cf, pr in urls
+            )
+            xml = (
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                f"{items}\n"
+                "</urlset>\n"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(xml)))
+            self.end_headers()
+            self.wfile.write(xml)
+            return
 
         if path == "/admin":
             return self.serve_file(os.path.join(PUBLIC_DIR, "admin.html"))
