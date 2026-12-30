@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chicago Superhero Cosmic Wheel Arena — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at top,#1b1440,#050814);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  .pill{background:#0b1126;border:1.5px solid rgba(255,213,79,.45);border-radius:12px;padding:7px 14px;font-weight:900;font-size:14px;color:#ffd54f}
+  .wheel-wrap{position:relative;width:320px;height:320px;margin:8px auto 14px}
+  .pointer{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:28px;z-index:5;filter:drop-shadow(0 0 8px #ffd54f)}
+  canvas{width:320px;height:320px;border-radius:50%;box-shadow:0 0 36px rgba(0,240,255,.45)}
+  .btn{background:linear-gradient(135deg,#ffd54f,#ec4899);color:#050814;border:none;border-radius:14px;padding:14px 32px;font-weight:900;font-size:18px;cursor:pointer;box-shadow:0 6px 20px rgba(236,72,153,.4)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .log{margin-top:12px;min-height:46px;font-size:15px;font-weight:800;color:#00f0ff;max-width:440px}
+</style>
+</head>
+<body>
+<h1 style="color:#ffd54f;font-size:clamp(22px,4vw,32px);margin-bottom:4px">🎡 CHICAGO COSMIC RELIC WHEEL</h1>
+<p style="color:#94a3b8;font-size:13px;margin-bottom:12px">You get <b>10 Spins</b> to rack up the highest Cosmic Score &amp; defeat Lord Umbra for the Chicago Leaderboard!</p>
+<div class="hud">
+  <div class="pill">🏆 SCORE: <span id="uScore">0</span></div>
+  <div class="pill" style="color:#00f0ff;border-color:#00f0ff">🎯 SPINS LEFT: <span id="uSpins">10</span></div>
+  <div class="pill" style="color:#c084fc">⚡ MULTIPLIER: <span id="uMult">1</span>x</div>
+</div>
+<div class="wheel-wrap">
+  <div class="pointer">🔻</div>
+  <canvas id="cv" width="360" height="360"></canvas>
+</div>
+<button class="btn" id="btnSpin">⚡ SPIN COSMIC WHEEL!</button>
+<div class="log" id="log">Tap SPIN to unleash the powers of all 6 Chicago Family Heroes!</div>
+<button class="btn" id="btnAgain" style="display:none;margin-top:10px;background:linear-gradient(135deg,#00f0ff,#3b82f6)">🔄 PLAY 10 MORE SPINS</button>
+
+<script>
+(() => {
+  const SLICES = [
+    { label:'👑 KING +1000', pts:1000, mult:0, col:'#f59e0b', msg:'The King Jr. Golden Sovereign Jackpot!' },
+    { label:'⭐ TT 2X MULT', pts:200, mult:2, col:'#9333ea', msg:'The Goddess TT activates 2X Starlight Multiplier!' },
+    { label:'🍀 LUCKY +777', pts:777, mult:0, col:'#10b981', msg:'Baby God Lucky #7 Miracle Bonus!' },
+    { label:'🦋 PRISM +500', pts:500, mult:0, col:'#06b6d4', msg:'Rakesha Prism Wing Rush!' },
+    { label:'❄️ ELI +400', pts:400, mult:0, col:'#2563eb', msg:'Kid Ice God Eli Cryo-Lightning Strike!' },
+    { label:'☄️ ELIAS +600', pts:600, mult:0, col:'#7c3aed', msg:'Super God Elias Star-Shield Slam!' },
+    { label:'🌑 UMBRA -200', pts:-200, mult:0, col:'#e11d48', msg:'Oh no! Lord Umbra Ambush! Spin back stronger!' },
+    { label:'💎 RELIC +1500', pts:1500, mult:0, col:'#eab308', msg:'FIVE COSMIC RELICS UNITE! MEGA JACKPOT!' }
+  ];
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  const cx=180, cy=180, R=170;
+  let angle=0, spinning=false, score=0, spins=10, mult=1;
+
+  function drawWheel() {
+    ctx.clearRect(0,0,360,360);
+    const arc = Math.PI*2 / SLICES.length;
+    SLICES.forEach((s, i) => {
+      const a0 = angle + i*arc, a1 = a0 + arc;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,a0,a1); ctx.closePath();
+      ctx.fillStyle = s.col; ctx.fill();
+      ctx.strokeStyle = '#050814'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.save(); ctx.translate(cx,cy); ctx.rotate(a0 + arc/2);
+      ctx.fillStyle = '#fff'; ctx.font = '900 13px Segoe UI'; ctx.textAlign = 'right';
+      ctx.fillText(s.label, R - 14, 5);
+      ctx.restore();
+    });
+    ctx.beginPath(); ctx.arc(cx,cy,28,0,Math.PI*2); ctx.fillStyle='#050814'; ctx.fill();
+    ctx.strokeStyle='#ffd54f'; ctx.lineWidth=4; ctx.stroke();
+    ctx.fillStyle='#ffd54f'; ctx.font='900 14px sans-serif'; ctx.textAlign='center'; ctx.fillText('GGK', cx, cy+5);
+  }
+  drawWheel();
+
+  const actx=new (window.AudioContext||window.webkitAudioContext)();
+  function tickSfx(f=620){try{if(actx.state==='suspended')actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0.08,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+0.05);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.05);}catch(e){}}
+
+  document.getElementById('btnSpin').onclick = () => {
+    if (spinning || spins <= 0) return;
+    spinning = true; spins--;
+    document.getElementById('btnSpin').disabled = true;
+    document.getElementById('uSpins').textContent = spins;
+    let vel = 0.36 + Math.random()*0.22;
+    let lastIdx = -1;
+    function step() {
+      angle = (angle + vel) % (Math.PI*2);
+      vel *= 0.982;
+      drawWheel();
+      const norm = ((Math.PI*1.5 - angle) % (Math.PI*2) + Math.PI*2) % (Math.PI*2);
+      const idx = Math.floor(norm / (Math.PI*2 / SLICES.length)) % SLICES.length;
+      if (idx !== lastIdx) { lastIdx = idx; tickSfx(480 + idx*40); }
+      if (vel > 0.003) { requestAnimationFrame(step); return; }
+      spinning = false;
+      const sl = SLICES[idx];
+      const delta = sl.pts > 0 ? sl.pts * mult : sl.pts;
+      score = Math.max(0, score + delta);
+      if (sl.mult) mult = Math.min(8, mult * sl.mult);
+      document.getElementById('uScore').textContent = score.toLocaleString();
+      document.getElementById('uMult').textContent = mult;
+      document.getElementById('log').textContent = `${sl.msg} (${delta>=0?'+':''}${delta} pts!)`;
+      tickSfx(sl.pts > 0 ? 880 : 180);
+      if (spins > 0) { document.getElementById('btnSpin').disabled = false; }
+      else {
+        document.getElementById('btnAgain').style.display = 'inline-block';
+        document.getElementById('log').textContent = `🏆 GAME OVER! Final Cosmic Score: ${score.toLocaleString()} — Saved to Leaderboard!`;
+        fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:'chicago-hero-wheel',score,hero:'Chicago Squad'})}).catch(()=>{});
+      }
+    }
+    step();
+  };
+
+  document.getElementById('btnAgain').onclick = () => {
+    score=0; spins=10; mult=1;
+    document.getElementById('uScore').textContent='0';
+    document.getElementById('uSpins').textContent='10';
+    document.getElementById('uMult').textContent='1';
+    document.getElementById('btnSpin').disabled=false;
+    document.getElementById('btnAgain').style.display='none';
+    document.getElementById('log').textContent='Fresh 10 Spins! Tap SPIN to beat your record!';
+  };
+})();
+</script>
+</body>
+</html>

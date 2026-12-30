@@ -181,30 +181,30 @@ GAMES = [
     },
     {
         "id": "lakefront-runner",
-        "title": "Chicago Lake Shore Turbo",
-        "genre": "NEW! 3D-Perspective Superhero Racing",
-        "badge": "NEW RACING",
+        "title": "Chicago Lake Shore Turbo 3D",
+        "genre": "UPGRADED! PS3-Style Full 3D PBR Hypercar Racing",
+        "badge": "PS3 3D RACING",
         "url": "/games/lakefront-runner/",
         "thumb": "/assets/heroes/ice_eli.jpg",
-        "desc": "Race custom family superhero hypercars 3 laps down Lake Shore Drive! Hit Nitro Boosts, collect Sky Coins, and beat Lord Umbra to the checkered flag!",
+        "desc": "REBUILT IN FULL 3D! Metallic PBR superhero hypercars, neon underglow, twin exhaust flames, sparkling Lake Michigan & rival 3D racers!",
     },
     {
         "id": "kombat-arena",
-        "title": "Gods, Goddesses & Kings: Kombat Arena",
-        "genre": "Tekken-Style 1v1 Superhero Fighting",
-        "badge": "FIGHTING",
+        "title": "Gods, Goddesses & Kings: Kombat Arena HD",
+        "genre": "UPGRADED! PS3-Style Arena Spotlights & Bloom FX",
+        "badge": "HD FIGHTING",
         "url": "/games/kombat-arena/",
         "thumb": "/assets/heroes/king.jpg",
-        "desc": "Step into the arena with punches, kicks, blocks, counter-attacks, cheering crowds, referee bell, and embedded movie cutscenes on PC & phone!",
+        "desc": "UPGRADED with volumetric stadium spotlights, glossy floor reflections, fighter glow auras, bloom hit-sparks & embedded movie cutscenes!",
     },
     {
         "id": "bean-defense",
-        "title": "Millennium Park: Cosmic Tower Defense",
-        "genre": "NEW! 6-Hero Strategy Defense",
-        "badge": "NEW STRATEGY",
+        "title": "Millennium Park 3D: Cosmic Tower Defense",
+        "genre": "UPGRADED! PS3-Style Full 3D PBR Strategy",
+        "badge": "PS3 3D STRATEGY",
         "url": "/games/bean-defense/",
         "thumb": "/assets/heroes/lucky7.jpg",
-        "desc": "Deploy & upgrade all 6 Chicago heroes around Millennium Park's Chrome Bean! Hold off 10 waves of drones, General Obsidian, and Lord Umbra's Dreadnought!",
+        "desc": "REBUILT IN FULL 3D! Defend Chicago's mirror-chrome 3D Bean with 3D hero pedestals, neon plazas, 3D drones & Lord Umbra's Dreadnought!",
     },
     {
         "id": "starlight-match",
@@ -236,11 +236,56 @@ GAMES = [
     {
         "id": "hero-memory-match",
         "title": "Chicago Superhero Memory Match",
-        "genre": "NEW! 3-Level Family Card Challenge",
-        "badge": "NEW BRAIN GAME",
+        "genre": "3-Level Family Card Challenge",
+        "badge": "BRAIN GAME",
         "url": "/games/hero-memory-match/",
         "thumb": "/assets/logos/logo_ggk_chicago.jpg",
         "desc": "Match all 6 Chicago Family Heroes & 5 Villains across Easy (12), Hero (16), and Cosmic (24) decks with combo streak multipliers!",
+    },
+    {
+        "id": "super-elias-3d-brawler",
+        "title": "Super God Elias: 3D Rooftop Smash",
+        "genre": "NEW! PS3-Style Full 3D Arena Brawler",
+        "badge": "NEW 3D BRAWLER",
+        "url": "/games/super-elias-3d-brawler/",
+        "thumb": "/assets/heroes/super_elias.jpg",
+        "desc": "Full 3D Chicago skyscraper helipad arena! Smash 3D Shadow Bots & Boss Mechs off the roof with Violet Star-Shields & Cosmic Nova shockwaves!",
+    },
+    {
+        "id": "ice-eli-3d-freeze-run",
+        "title": "Kid Ice God Eli: 3D Cryo-Speedway",
+        "genre": "NEW! PS3-Style Full 3D Endless Speedster",
+        "badge": "NEW 3D RUNNER",
+        "url": "/games/ice-eli-3d-freeze-run/",
+        "thumb": "/assets/heroes/ice_eli.jpg",
+        "desc": "Sprint down a frozen 3D neon Chicago tunnel! Switch 3 lanes, leap laser gates, shatter Shadow Drones with Cryo-Lightning & grab Ice Orbs!",
+    },
+    {
+        "id": "king-jr-brick-breaker",
+        "title": "The King Jr.'s Golden Gauntlet Breaker",
+        "genre": "NEW! HD Neon Arcade Brick Smasher",
+        "badge": "NEW ARCADE",
+        "url": "/games/king-jr-brick-breaker/",
+        "thumb": "/assets/heroes/king.jpg",
+        "desc": "Shatter Lord Umbra's glowing Shadow Fortress with The King Jr.'s Golden Gauntlet paddle, Multi-Ball power-ups & Mega-Paddle boosts!",
+    },
+    {
+        "id": "chicago-hero-wheel",
+        "title": "Chicago Cosmic Relic Wheel",
+        "genre": "NEW! Neon Spin & Multiplier Battle",
+        "badge": "NEW SPIN GAME",
+        "url": "/games/chicago-hero-wheel/",
+        "thumb": "/assets/logos/logo_king_jr.jpg",
+        "desc": "10 thrilling spins to trigger The King Jr. Jackpots, Goddess TT 2X Multipliers & Lucky #7 Miracles for the Chicago Leaderboard!",
+    },
+    {
+        "id": "umbra-space-invaders",
+        "title": "Defense of Lake Michigan: Shadow Fleet",
+        "genre": "NEW! HD Neon Wave Shooter",
+        "badge": "NEW SHOOTER",
+        "url": "/games/umbra-space-invaders/",
+        "thumb": "/assets/heroes/goddess_tt.jpg",
+        "desc": "Blast descending waves of Lord Umbra's Shadow Fleet over Lake Michigan with Starlight Lasers & screen-clearing Nova Blasts!",
     },
 ]
 
@@ -1156,6 +1201,11 @@ class GGKHandler(BaseHTTPRequestHandler):
                 ("/games/lucky-sky-jump/", "weekly", "0.9"),
                 ("/games/prism-wing-dash/", "weekly", "0.9"),
                 ("/games/hero-memory-match/", "weekly", "0.9"),
+                ("/games/super-elias-3d-brawler/", "weekly", "0.9"),
+                ("/games/ice-eli-3d-freeze-run/", "weekly", "0.9"),
+                ("/games/king-jr-brick-breaker/", "weekly", "0.9"),
+                ("/games/chicago-hero-wheel/", "weekly", "0.9"),
+                ("/games/umbra-space-invaders/", "weekly", "0.9"),
                 ("/privacy", "monthly", "0.4"),
                 ("/data-deletion", "monthly", "0.4"),
             ]
@@ -1666,7 +1716,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Not found"}, 404)
 
         # Static website files (public/)
-        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/"):
+        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/", "/games/super-elias-3d-brawler/", "/games/ice-eli-3d-freeze-run/", "/games/king-jr-brick-breaker/", "/games/chicago-hero-wheel/", "/games/umbra-space-invaders/"):
             self.record_visit(path, qs=qs)
         full = self.safe_join(PUBLIC_DIR, path)
         if full and os.path.isfile(full):

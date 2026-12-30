@@ -1039,9 +1039,9 @@
     ctx.fillStyle = fg;
     ctx.fillRect(0, FLOOR_Y - 48, W, H - (FLOOR_Y - 48));
 
-    // Perspective lines radiating from vanishing point
+    // Perspective lines radiating from vanishing point + PS3-Style Glossy Specular Floor & Sweeping Stadium Spotlights!
     ctx.strokeStyle = ar.lineCol;
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.34;
     ctx.lineWidth = 2;
     for (let i = -8; i <= 8; i++) {
       ctx.beginPath();
@@ -1049,8 +1049,37 @@
       ctx.lineTo(W / 2 + i * 165, H);
       ctx.stroke();
     }
-    ctx.globalAlpha = 0.65;
+    // Glossy neon horizon rim glow
+    ctx.save();
+    ctx.shadowColor = ar.lineCol;
+    ctx.shadowBlur = 18;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(0, FLOOR_Y - 48); ctx.lineTo(W, FLOOR_Y - 48); ctx.stroke();
+    ctx.restore();
+
+    // Volumetric PS3 Arena Spotlight Cones sweeping over the fighters
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const sw1 = Math.sin(state.tick * 0.018) * 140;
+    const sw2 = Math.cos(state.tick * 0.015) * 140;
+    [[W * 0.24, W * 0.34 + sw1, 'rgba(0,240,255,0.13)'], [W * 0.76, W * 0.66 + sw2, 'rgba(255,213,79,0.12)']].forEach(([ox, tx, col]) => {
+      const sg = ctx.createLinearGradient(ox, 0, tx, FLOOR_Y + 30);
+      sg.addColorStop(0, col); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(ox - 24, 0); ctx.lineTo(ox + 24, 0);
+      ctx.lineTo(tx + 145, FLOOR_Y + 35); ctx.lineTo(tx - 145, FLOOR_Y + 35);
+      ctx.closePath(); ctx.fill();
+    });
+    // Floor specular reflection sheen
+    const refGrad = ctx.createLinearGradient(0, FLOOR_Y - 48, 0, H);
+    refGrad.addColorStop(0, 'rgba(0,240,255,0.12)');
+    refGrad.addColorStop(0.5, 'rgba(255,255,255,0.03)');
+    refGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = refGrad;
+    ctx.fillRect(0, FLOOR_Y - 48, W, H - (FLOOR_Y - 48));
+    ctx.restore();
     ctx.globalAlpha = 1;
   }
 
@@ -1724,24 +1753,49 @@
 
     drawArena();
     if (state.p1 && state.p2) {
+      // PS3-Style Glossy Floor Aura Reflections & Contact Shadows under both fighters!
+      ctx.save();
+      [state.p1, state.p2].forEach(ft => {
+        const auraCol = ft.rage >= 100 ? '#ffd54f' : (ft.def.accent || '#00f0ff');
+        const ag = ctx.createRadialGradient(ft.x, FLOOR_Y + 8, 6, ft.x, FLOOR_Y + 8, ft.rage >= 100 ? 92 : 66);
+        ag.addColorStop(0, auraCol + '66');
+        ag.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath(); ctx.ellipse(ft.x, FLOOR_Y + 8, ft.rage >= 100 ? 88 : 64, 20, 0, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
       drawArticulatedFighter(state.p1);
       drawArticulatedFighter(state.p2);
     }
     drawProjectiles();
 
-    // Hit Sparks & Particles
+    // PS3-Style Bloom Hit Sparks & Additive Energy Particles
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     for (const sp of state.sparks) {
       ctx.strokeStyle = sp.color;
+      ctx.shadowColor = sp.color;
+      ctx.shadowBlur = 18;
       ctx.globalAlpha = sp.life / sp.maxLife;
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 6;
       ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.stroke();
     }
     for (const pt of state.particles) {
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color;
-      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      ctx.shadowColor = pt.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, Math.max(2, pt.size * 0.65), 0, Math.PI * 2); ctx.fill();
     }
+    ctx.restore();
     ctx.globalAlpha = 1;
+
+    // Cinematic PS3 Edge Vignette
+    const vig = ctx.createRadialGradient(W/2, H/2, W*0.28, W/2, H/2, W*0.66);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(2,6,18,0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
 
     // Popups
     for (const po of state.popups) {

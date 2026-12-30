@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Super God Elias: 3D Chicago Rooftop Smash — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+  body{background:#040714;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
+  canvas{display:block;width:100vw;height:100vh}
+  .hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10;gap:8px;flex-wrap:wrap}
+  .pill{background:rgba(8,13,30,.85);border:1.5px solid rgba(192,132,252,.6);border-radius:12px;padding:7px 12px;font-weight:900;font-size:13px;color:#ffd54f}
+  .touch{position:fixed;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:10}
+  .pad{display:grid;grid-template-columns:repeat(3,54px);gap:6px;pointer-events:auto}
+  .tbtn{width:54px;height:54px;border-radius:14px;background:rgba(15,23,42,.78);border:2px solid rgba(192,132,252,.6);color:#fff;font-size:20px;font-weight:900}
+  .abtn{pointer-events:auto;padding:14px 18px;border-radius:16px;border:2px solid #ffd54f;background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;font-weight:900;font-size:13px;margin-left:8px}
+  .overlay{position:fixed;inset:0;background:rgba(4,7,20,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;gap:12px;z-index:20}
+  .overlay.hidden{display:none}
+  .btn{background:linear-gradient(135deg,#a855f7,#ffd54f);color:#050814;border:none;border-radius:12px;padding:13px 26px;font-weight:900;font-size:16px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="pill">☄️ SCORE: <span id="uScore">0</span></div>
+  <div class="pill" style="color:#c084fc">WAVE: <span id="uWave">1</span> • KOs: <span id="uKo">0</span></div>
+  <div class="pill" style="color:#86efac">HP: <span id="uHp">100</span>% • NOVA: <span id="uNova">READY</span></div>
+</div>
+<div class="touch">
+  <div class="pad">
+    <div></div><button class="tbtn" id="mUp">▲</button><div></div>
+    <button class="tbtn" id="mLeft">◀</button><button class="tbtn" id="mDown">▼</button><button class="tbtn" id="mRight">▶</button>
+  </div>
+  <div style="display:flex">
+    <button class="abtn" id="bSmash">☄️ SMASH</button>
+    <button class="abtn" id="bNova" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">💥 NOVA</button>
+  </div>
+</div>
+<div class="overlay" id="startOv">
+  <img src="/assets/heroes/super_elias.jpg" alt="Super God Elias" style="width:94px;height:94px;border-radius:50%;object-fit:cover;border:3px solid #c084fc">
+  <div style="font-size:11px;color:#00f0ff;font-weight:900;letter-spacing:2px">PS3-STYLE FULL 3D ARENA BRAWLER</div>
+  <h1 style="color:#ffd54f;font-size:clamp(22px,4vw,34px)">☄️ SUPER GOD ELIAS: 3D ROOFTOP SMASH</h1>
+  <p style="color:#cbd5e1;font-size:14px;max-width:460px;line-height:1.5">Defend the neon Chicago Helipad! Smash waves of 3D Shadow Bots &amp; Boss Mechs with your <b>Violet Star-Shield</b> and unleash the <b>Cosmic Nova Shockwave</b>!</p>
+  <div style="font-size:12px;color:#c084fc;background:rgba(124,58,237,.18);padding:8px 14px;border-radius:10px">PC: <b>WASD / Arrows</b> Move • <b>SPACE</b> Star-Shield Smash • <b>E / SHIFT</b> Cosmic Nova &nbsp;|&nbsp; Phone: On-Screen Pad + Smash / Nova</div>
+  <button class="btn" id="btnStart">☄️ ENTER 3D ROOFTOP ARENA!</button>
+</div>
+<div class="overlay hidden" id="overOv">
+  <h2 style="color:#fda4af;font-size:30px">ROOFTOP BATTLE COMPLETE!</h2>
+  <div id="finTxt" style="font-size:18px;color:#ffd54f;font-weight:900"></div>
+  <div id="saveTxt" style="font-size:12px;color:#86efac"></div>
+  <button class="btn" id="btnRetry">🔄 SMASH AGAIN</button>
+</div>
+
+<script src="/assets/vendor/three.min.js"></script>
+<script>
+(() => {
+  const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.26;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x06081a);
+  scene.fog = new THREE.FogExp2(0x080b22, 0.012);
+
+  const camera = new THREE.PerspectiveCamera(56, window.innerWidth/window.innerHeight, 0.5, 250);
+  camera.position.set(0, 19, 21);
+  camera.lookAt(0, 0, 0);
+
+  scene.add(new THREE.HemisphereLight(0xc084fc, 0x0f172a, 0.8));
+  const sun = new THREE.DirectionalLight(0xffd54f, 1.5);
+  sun.position.set(14, 28, 16); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x00f0ff, 0.9);
+  rim.position.set(-18, 12, -16); scene.add(rim);
+
+  // Chicago Rooftop Helipad Platform
+  const pad = new THREE.Mesh(
+    new THREE.CylinderGeometry(14.5, 15.2, 1.6, 36),
+    new THREE.MeshStandardMaterial({ color: 0x111a36, metalness: 0.72, roughness: 0.3 })
+  );
+  pad.position.y = -0.8; pad.receiveShadow = true; scene.add(pad);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(14.2, 0.22, 12, 48),
+    new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 1.7 })
+  );
+  ring.rotation.x = Math.PI/2; ring.position.y = 0.05; scene.add(ring);
+
+  // Surrounding Chicago Skyscraper Skyline
+  for (let i=0;i<18;i++) {
+    const a = (i/18)*Math.PI*2;
+    const dist = 28 + (i%3)*9;
+    const bh = 25 + (i*17)%45;
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(7, bh, 7),
+      new THREE.MeshStandardMaterial({ color: 0x0b122b, metalness: 0.65, roughness: 0.35, emissive: i%2?0x1e1b4b:0x082f49, emissiveIntensity: 0.5 })
+    );
+    b.position.set(Math.cos(a)*dist, bh/2 - 22, Math.sin(a)*dist);
+    scene.add(b);
+  }
+
+  // 3D Sculpted Super God Elias Hero Rig
+  const hero = new THREE.Group();
+  const suitMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, metalness: 0.85, roughness: 0.2 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.15 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xc084fc, emissiveIntensity: 2.0 });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 0.7), suitMat); torso.position.y = 1.65; torso.castShadow = true; hero.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.5 })); head.position.y = 2.75; hero.add(head);
+  const chestStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), glowMat); chestStar.position.set(0, 1.8, 0.4); hero.add(chestStar);
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.14, 18), silverMat);
+  shield.rotation.x = Math.PI/2; shield.position.set(0.95, 1.6, 0.55); hero.add(shield);
+  const heroLight = new THREE.PointLight(0xc084fc, 2.2, 12); heroLight.position.set(0, 2, 0); hero.add(heroLight);
+  scene.add(hero);
+
+  // Shockwave Ring Mesh
+  const waveRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.5, 0.22, 10, 32),
+    new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.9 })
+  );
+  waveRing.rotation.x = Math.PI/2; waveRing.position.y = 0.6; waveRing.visible = false; scene.add(waveRing);
+
+  const actx = new (window.AudioContext || window.webkitAudioContext)();
+  function sfx(f, d=0.14, t='sawtooth', v=0.12) {
+    try {
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(v, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch(e){}
+  }
+
+  let running=false, score=0, wave=1, kos=0, hp=100, novaCd=0, smashAnim=0, waveAnim=0;
+  let enemies=[], sparks=[];
+  const keys = { up:false, down:false, left:false, right:false };
+
+  function spawnEnemy(isBoss=false) {
+    const a = Math.random()*Math.PI*2;
+    const g = new THREE.Group();
+    const sc = isBoss ? 1.85 : 1.0;
+    const body = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.85 * sc),
+      new THREE.MeshStandardMaterial({ color: isBoss?0xef4444:0x1e293b, metalness: 0.85, roughness: 0.2, emissive: isBoss?0xdc2626:0xf43f5e, emissiveIntensity: 0.85 })
+    );
+    body.position.y = 1.2 * sc; body.castShadow = true; g.add(body);
+    g.position.set(Math.cos(a)*12.8, 0, Math.sin(a)*12.8);
+    scene.add(g);
+    enemies.push({ mesh:g, hp: isBoss ? 4+wave : 1 + Math.floor(wave/3), spd: isBoss ? 0.045 : 0.055 + wave*0.005, boss:isBoss, vx:0, vz:0 });
+  }
+
+  function burst(x, z, col=0xc084fc) {
+    const mat = new THREE.MeshBasicMaterial({ color: col });
+    for (let i=0;i<10;i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.28,0.28,0.28), mat);
+      m.position.set(x, 1.2, z); scene.add(m);
+      sparks.push({ m, vx:(Math.random()-0.5)*0.4, vy:0.15+Math.random()*0.25, vz:(Math.random()-0.5)*0.4, life:26 });
+    }
+  }
+
+  function doSmash() {
+    if (!running) return;
+    smashAnim = 14; sfx(420, 0.14, 'triangle', 0.14);
+    for (const e of enemies) {
+      const dx = e.mesh.position.x - hero.position.x, dz = e.mesh.position.z - hero.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 4.5) {
+        e.hp -= 1;
+        const nx = dx/(dist||1), nz = dz/(dist||1);
+        e.vx = nx * 0.55; e.vz = nz * 0.55;
+        burst(e.mesh.position.x, e.mesh.position.z, 0xffd54f);
+        if (e.hp <= 0) {
+          score += e.boss ? 600 : 150; kos++;
+          scene.remove(e.mesh); e.dead = true;
+          sfx(680, 0.16, 'sine', 0.13);
+        }
+      }
+    }
+    enemies = enemies.filter(e => !e.dead);
+  }
+
+  function doNova() {
+    if (!running || novaCd > 0) return;
+    novaCd = 240; waveAnim = 24;
+    waveRing.visible = true; waveRing.position.set(hero.position.x, 0.7, hero.position.z); waveRing.scale.set(1,1,1);
+    sfx(220, 0.35, 'sawtooth', 0.16);
+    for (const e of enemies) {
+      const dx = e.mesh.position.x - hero.position.x, dz = e.mesh.position.z - hero.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 10.5) {
+        e.hp -= 3;
+        e.vx = (dx/(dist||1))*0.85; e.vz = (dz/(dist||1))*0.85;
+        burst(e.mesh.position.x, e.mesh.position.z, 0x00f0ff);
+        if (e.hp <= 0) { score += e.boss ? 800 : 200; kos++; scene.remove(e.mesh); e.dead = true; }
+      }
+    }
+    enemies = enemies.filter(e => !e.dead);
+  }
+
+  function start() {
+    enemies.forEach(e=>scene.remove(e.mesh)); enemies=[];
+    score=0; wave=1; kos=0; hp=100; novaCd=0;
+    hero.position.set(0,0,0); running=true;
+    for (let i=0;i<4;i++) spawnEnemy(false);
+    document.getElementById('startOv').classList.add('hidden');
+    document.getElementById('overOv').classList.add('hidden');
+  }
+
+  function endGame() {
+    running = false;
+    document.getElementById('finTxt').textContent = `SCORE: ${score.toLocaleString()} • WAVE ${wave} • ${kos} KOs`;
+    document.getElementById('saveTxt').textContent = '';
+    document.getElementById('overOv').classList.remove('hidden');
+    fetch('/api/scores', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ game_id:'super-elias-3d-brawler', score, hero:'Super God Elias' }) })
+      .then(r => r.ok ? (document.getElementById('saveTxt').textContent = '🏆 3D Brawler Score saved to Chicago Leaderboard!') : '').catch(()=>{});
+  }
+
+  let tick = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    tick++;
+    if (running) {
+      let mx = (keys.right?1:0) - (keys.left?1:0);
+      let mz = (keys.down?1:0) - (keys.up?1:0);
+      if (mx || mz) {
+        const l = Math.hypot(mx, mz); mx /= l; mz /= l;
+        hero.position.x += mx * 0.24; hero.position.z += mz * 0.24;
+        hero.rotation.y = Math.atan2(mx, mz);
+      }
+      const hr = Math.hypot(hero.position.x, hero.position.z);
+      if (hr > 13.0) { hero.position.x *= 13.0/hr; hero.position.z *= 13.0/hr; }
+
+      if (smashAnim > 0) { smashAnim--; shield.scale.setScalar(1 + smashAnim*0.09); hero.rotation.y += 0.35; }
+      else shield.scale.setScalar(1);
+      if (novaCd > 0) novaCd--;
+      if (waveAnim > 0) { waveAnim--; waveRing.scale.addScalar(0.35); waveRing.material.opacity = waveAnim/24; if (waveAnim===0) waveRing.visible=false; }
+
+      if (enemies.length === 0) {
+        wave++; score += 300; hp = Math.min(100, hp + 15);
+        for (let i=0;i<3+wave;i++) spawnEnemy(false);
+        if (wave % 2 === 0) spawnEnemy(true);
+      }
+
+      for (const e of enemies) {
+        const dx = hero.position.x - e.mesh.position.x, dz = hero.position.z - e.mesh.position.z;
+        const d = Math.hypot(dx, dz) || 1;
+        e.mesh.position.x += (dx/d)*e.spd + e.vx;
+        e.mesh.position.z += (dz/d)*e.spd + e.vz;
+        e.vx *= 0.85; e.vz *= 0.85;
+        e.mesh.rotation.y += 0.05;
+        if (Math.hypot(e.mesh.position.x, e.mesh.position.z) > 14.8) {
+          // Ring-out KO!
+          score += 250; kos++; scene.remove(e.mesh); e.dead = true; burst(e.mesh.position.x, e.mesh.position.z, 0x00f0ff);
+          continue;
+        }
+        if (d < 1.55 && tick % 25 === 0) { hp -= e.boss ? 14 : 8; sfx(120, 0.12, 'square', 0.12); if (hp <= 0) { hp=0; endGame(); return; } }
+      }
+      enemies = enemies.filter(e => !e.dead);
+
+      for (const s of sparks) { s.m.position.x += s.vx; s.m.position.y += s.vy; s.m.position.z += s.vz; s.vy -= 0.015; s.life--; if (s.life<=0) scene.remove(s.m); }
+      sparks = sparks.filter(s => s.life > 0);
+
+      document.getElementById('uScore').textContent = score.toLocaleString();
+      document.getElementById('uWave').textContent = wave;
+      document.getElementById('uKo').textContent = kos;
+      document.getElementById('uHp').textContent = hp;
+      document.getElementById('uNova').textContent = novaCd > 0 ? Math.ceil(novaCd/60)+'s' : 'READY!';
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  window.addEventListener('keydown', e => {
+    if (e.code==='KeyW'||e.code==='ArrowUp') keys.up=true;
+    if (e.code==='KeyS'||e.code==='ArrowDown') keys.down=true;
+    if (e.code==='KeyA'||e.code==='ArrowLeft') keys.left=true;
+    if (e.code==='KeyD'||e.code==='ArrowRight') keys.right=true;
+    if (e.code==='Space') { e.preventDefault(); doSmash(); }
+    if (e.code==='KeyE'||e.code==='ShiftLeft') doNova();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code==='KeyW'||e.code==='ArrowUp') keys.up=false;
+    if (e.code==='KeyS'||e.code==='ArrowDown') keys.down=false;
+    if (e.code==='KeyA'||e.code==='ArrowLeft') keys.left=false;
+    if (e.code==='KeyD'||e.code==='ArrowRight') keys.right=false;
+  });
+  const bind = (id, k) => {
+    const b = document.getElementById(id);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k]=true; });
+    b.addEventListener('pointerup', () => keys[k]=false);
+    b.addEventListener('pointerleave', () => keys[k]=false);
+  };
+  bind('mUp','up'); bind('mDown','down'); bind('mLeft','left'); bind('mRight','right');
+  document.getElementById('bSmash').addEventListener('pointerdown', e => { e.preventDefault(); doSmash(); });
+  document.getElementById('bNova').addEventListener('pointerdown', e => { e.preventDefault(); doNova(); });
+  document.getElementById('btnStart').onclick = start;
+  document.getElementById('btnRetry').onclick = start;
+})();
+</script>
+</body>
+</html>

@@ -111,8 +111,18 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     scene = new THREE.Scene();
+    const ps3RimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    ps3RimLight.position.set(-40, 35, -60);
+    scene.add(ps3RimLight);
+    const ps3WarmKey = new THREE.PointLight(0xffd54f, 1.35, 180);
+    ps3WarmKey.position.set(22, 18, 25);
+    scene.add(ps3WarmKey);
     camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 620);
     camera.position.set(0, 5.8, 20.5);
     camera.lookAt(0, 1.8, -45);

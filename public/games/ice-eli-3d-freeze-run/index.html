@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kid Ice God Eli: 3D Cryo-Speedway — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+  body{background:#030816;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
+  canvas{display:block;width:100vw;height:100vh}
+  .hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10;gap:8px;flex-wrap:wrap}
+  .pill{background:rgba(5,12,30,.85);border:1.5px solid rgba(0,240,255,.55);border-radius:12px;padding:7px 12px;font-weight:900;font-size:13px;color:#00f0ff}
+  .touch{position:fixed;bottom:16px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;z-index:10}
+  .tbtn{pointer-events:auto;width:68px;height:66px;border-radius:16px;background:rgba(8,20,46,.82);border:2px solid #00f0ff;color:#fff;font-size:22px;font-weight:900}
+  .overlay{position:fixed;inset:0;background:rgba(3,8,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;gap:12px;z-index:20}
+  .overlay.hidden{display:none}
+  .btn{background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#050814;border:none;border-radius:12px;padding:13px 26px;font-weight:900;font-size:16px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="pill">❄️ SCORE: <span id="uScore">0</span></div>
+  <div class="pill" style="color:#ffd54f;border-color:rgba(255,213,79,.5)">💎 ICE ORBS: <span id="uOrbs">0</span></div>
+  <div class="pill" style="color:#86efac">⚡ SPEED: <span id="uSpd">100</span>%</div>
+</div>
+<div class="touch">
+  <div style="display:flex;gap:8px">
+    <button class="tbtn" id="bLeft">◀</button>
+    <button class="tbtn" id="bRight">▶</button>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="tbtn" id="bJump" style="font-size:13px;border-color:#ffd54f">⬆<span>JUMP</span></button>
+    <button class="tbtn" id="bBlast" style="font-size:13px;background:linear-gradient(135deg,#00f0ff,#2563eb);color:#050814">❄️<span>ZAP</span></button>
+  </div>
+</div>
+<div class="overlay" id="startOv">
+  <img src="/assets/heroes/ice_eli.jpg" alt="Kid Ice God Eli" style="width:94px;height:94px;border-radius:50%;object-fit:cover;border:3px solid #00f0ff">
+  <div style="font-size:11px;color:#ffd54f;font-weight:900;letter-spacing:2px">PS3-STYLE FULL 3D CRYO RUNNER</div>
+  <h1 style="color:#00f0ff;font-size:clamp(22px,4vw,34px)">❄️ KID ICE GOD ELI: 3D CRYO-SPEEDWAY</h1>
+  <p style="color:#cbd5e1;font-size:14px;max-width:460px;line-height:1.5">Sprint through a frozen neon Chicago tunnel in full 3D! Switch across 3 lanes, leap over laser gates, blast Shadow Drones with <b>Cryo-Lightning</b> &amp; collect Ice Orbs!</p>
+  <div style="font-size:12px;color:#ffd54f;background:rgba(0,240,255,.14);padding:8px 14px;border-radius:10px">PC: <b>A/D</b> or <b>◀/▶</b> Switch Lanes • <b>W / SPACE</b> Jump • <b>F / SHIFT</b> Cryo Blast &nbsp;|&nbsp; Phone: Tap Buttons Below</div>
+  <button class="btn" id="btnStart">⚡ LAUNCH 3D CRYO SPRINT!</button>
+</div>
+<div class="overlay hidden" id="overOv">
+  <h2 style="color:#fda4af;font-size:30px">CRYO RUN COMPLETE!</h2>
+  <div id="finTxt" style="font-size:18px;color:#ffd54f;font-weight:900"></div>
+  <div id="saveTxt" style="font-size:12px;color:#86efac"></div>
+  <button class="btn" id="btnRetry">🔄 SPRINT AGAIN</button>
+</div>
+
+<script src="/assets/vendor/three.min.js"></script>
+<script>
+(() => {
+  const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.24;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x030a1e);
+  scene.fog = new THREE.FogExp2(0x040d28, 0.011);
+
+  const camera = new THREE.PerspectiveCamera(64, window.innerWidth/window.innerHeight, 0.3, 240);
+  camera.position.set(0, 4.8, 9.5); camera.lookAt(0, 1.5, -24);
+
+  scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.9));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.3); dl.position.set(12, 24, 10); scene.add(dl);
+
+  // 3-Lane Ice Track
+  const track = new THREE.Mesh(
+    new THREE.PlaneGeometry(13.5, 320),
+    new THREE.MeshStandardMaterial({ color: 0x0b2545, metalness: 0.85, roughness: 0.14 })
+  );
+  track.rotation.x = -Math.PI/2; track.position.z = -140; scene.add(track);
+  [-2.2, 2.2].forEach(lx => {
+    const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 320), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+    ln.rotation.x = -Math.PI/2; ln.position.set(lx, 0.02, -140); scene.add(ln);
+  });
+
+  // Glowing Ice Arches
+  const arches = [];
+  const aMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x0284c7, emissiveIntensity: 1.5, metalness: 0.8, roughness: 0.2 });
+  for (let i=0;i<16;i++) {
+    const ar = new THREE.Mesh(new THREE.TorusGeometry(8.2, 0.2, 8, 24, Math.PI), aMat);
+    ar.position.set(0, 0, -i*18); scene.add(ar); arches.push(ar);
+  }
+
+  // 3D Kid Ice God Eli Runner Rig
+  const eli = new THREE.Group();
+  const blueSuit = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.85, roughness: 0.18 });
+  const iceGlow = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 2.0 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.3, 0.6), blueSuit); body.position.y = 1.35; eli.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 14), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.5 })); head.position.y = 2.25; eli.add(head);
+  const bolt = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), iceGlow); bolt.position.set(0, 1.45, -0.35); eli.add(bolt);
+  const eliLight = new THREE.PointLight(0x00f0ff, 2.2, 12); eliLight.position.set(0, 1.8, 0); eli.add(eliLight);
+  scene.add(eli);
+
+  const LANES = [-4.2, 0, 4.2];
+  let running=false, lane=1, py=0, vy=0, score=0, orbs=0, spd=0.95, frame=0;
+  let gates=[], drones=[], gems=[], bolts=[];
+
+  const actx = new (window.AudioContext || window.webkitAudioContext)();
+  function sfx(f, d=0.1, t='sine', v=0.1) {
+    try { if (actx.state==='suspended') actx.resume(); const o=actx.createOscillator(), g=actx.createGain(); o.type=t; o.frequency.value=f; g.gain.setValueAtTime(v,actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d); } catch(e){}
+  }
+
+  function clearAll() {
+    [...gates, ...drones, ...gems, ...bolts].forEach(o => scene.remove(o.mesh));
+    gates=[]; drones=[]; gems=[]; bolts=[];
+  }
+
+  function start() {
+    clearAll(); running=true; lane=1; py=0; vy=0; score=0; orbs=0; spd=0.95; frame=0;
+    eli.position.set(0, 0, 0);
+    document.getElementById('startOv').classList.add('hidden');
+    document.getElementById('overOv').classList.add('hidden');
+  }
+
+  function fireCryo() {
+    if (!running) return;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), iceGlow);
+    m.position.set(eli.position.x, py + 1.4, -1.2);
+    scene.add(m); bolts.push({ mesh: m });
+    sfx(960, 0.1, 'sawtooth', 0.1);
+  }
+
+  function endGame() {
+    running = false; sfx(140, 0.3, 'sawtooth', 0.14);
+    document.getElementById('finTxt').textContent = `SCORE: ${Math.floor(score).toLocaleString()} • 💎 ${orbs} ICE ORBS`;
+    document.getElementById('saveTxt').textContent = '';
+    document.getElementById('overOv').classList.remove('hidden');
+    fetch('/api/scores', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ game_id:'ice-eli-3d-freeze-run', score: Math.floor(score), hero:'Kid Ice God Eli' }) })
+      .then(r => r.ok ? (document.getElementById('saveTxt').textContent = '🏆 3D Cryo Score saved to Chicago Leaderboard!') : '').catch(()=>{});
+  }
+
+  const gateMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.4 });
+  const droneMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x9333ea, emissiveIntensity: 1.1, metalness: 0.8, roughness: 0.2 });
+  const orbMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x38bdf8, emissiveIntensity: 1.4, metalness: 0.9, roughness: 0.1 });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (running) {
+      frame++;
+      spd = Math.min(2.0, 0.95 + frame * 0.00028);
+      score += spd * 2.5;
+      const tx = LANES[lane];
+      eli.position.x += (tx - eli.position.x) * 0.24;
+      vy -= 0.028; py = Math.max(0, py + vy); if (py === 0) vy = 0;
+      eli.position.y = py;
+      eli.rotation.z = (eli.position.x - tx) * 0.08;
+
+      for (const ar of arches) { ar.position.z += spd*1.4; if (ar.position.z > 14) ar.position.z -= 288; }
+
+      if (frame % 36 === 0) {
+        const l = Math.floor(Math.random()*3);
+        const r = Math.random();
+        if (r < 0.45) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.35, 0.6), gateMat);
+          m.position.set(LANES[l], 0.68, -145); scene.add(m); gates.push({ mesh:m, lane:l });
+        } else {
+          const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.0), droneMat);
+          m.position.set(LANES[l], 1.4, -145); scene.add(m); drones.push({ mesh:m, lane:l });
+        }
+        const gl = (l + 1 + Math.floor(Math.random()*2)) % 3;
+        const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), orbMat);
+        gm.position.set(LANES[gl], 1.2, -145); scene.add(gm); gems.push({ mesh:gm });
+      }
+
+      for (const b of bolts) {
+        b.mesh.position.z -= 2.4;
+        for (const d of drones) {
+          if (!d.dead && Math.hypot(b.mesh.position.x - d.mesh.position.x, b.mesh.position.z - d.mesh.position.z) < 2.0) {
+            d.dead = true; b.dead = true; score += 200; scene.remove(d.mesh); scene.remove(b.mesh); sfx(740, 0.12, 'triangle', 0.12);
+          }
+        }
+        if (b.mesh.position.z < -150) { b.dead = true; scene.remove(b.mesh); }
+      }
+      bolts = bolts.filter(b => !b.dead);
+
+      for (const g of gates) {
+        g.mesh.position.z += spd*1.4;
+        if (Math.abs(g.mesh.position.z) < 1.3 && Math.abs(g.mesh.position.x - eli.position.x) < 1.6 && py < 1.25) { endGame(); return; }
+        if (g.mesh.position.z > 12) { g.dead = true; scene.remove(g.mesh); }
+      }
+      gates = gates.filter(g => !g.dead);
+
+      for (const d of drones) {
+        if (d.dead) continue;
+        d.mesh.position.z += spd*1.55; d.mesh.rotation.y += 0.08;
+        if (Math.abs(d.mesh.position.z) < 1.4 && Math.abs(d.mesh.position.x - eli.position.x) < 1.5 && py < 2.0) { endGame(); return; }
+        if (d.mesh.position.z > 12) { d.dead = true; scene.remove(d.mesh); }
+      }
+      drones = drones.filter(d => !d.dead);
+
+      for (const gm of gems) {
+        gm.mesh.position.z += spd*1.4; gm.mesh.rotation.y += 0.09;
+        if (Math.abs(gm.mesh.position.z) < 1.6 && Math.abs(gm.mesh.position.x - eli.position.x) < 1.6) {
+          orbs++; score += 120; sfx(880, 0.08, 'sine', 0.1); gm.dead = true; scene.remove(gm.mesh);
+        } else if (gm.mesh.position.z > 12) { gm.dead = true; scene.remove(gm.mesh); }
+      }
+      gems = gems.filter(gm => !gm.dead);
+
+      document.getElementById('uScore').textContent = Math.floor(score).toLocaleString();
+      document.getElementById('uOrbs').textContent = orbs;
+      document.getElementById('uSpd').textContent = Math.round((spd/0.95)*100);
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  const goLeft = () => { if (running) lane = Math.max(0, lane - 1); };
+  const goRight = () => { if (running) lane = Math.min(2, lane + 1); };
+  const doJump = () => { if (running && py === 0) { vy = 0.56; sfx(520, 0.1, 'triangle', 0.1); } };
+
+  window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  window.addEventListener('keydown', e => {
+    if (e.code==='ArrowLeft'||e.code==='KeyA') goLeft();
+    if (e.code==='ArrowRight'||e.code==='KeyD') goRight();
+    if (e.code==='ArrowUp'||e.code==='KeyW'||e.code==='Space') { e.preventDefault(); doJump(); }
+    if (e.code==='KeyF'||e.code==='ShiftLeft'||e.code==='ShiftRight') fireCryo();
+  });
+  document.getElementById('bLeft').addEventListener('pointerdown', e => { e.preventDefault(); goLeft(); });
+  document.getElementById('bRight').addEventListener('pointerdown', e => { e.preventDefault(); goRight(); });
+  document.getElementById('bJump').addEventListener('pointerdown', e => { e.preventDefault(); doJump(); });
+  document.getElementById('bBlast').addEventListener('pointerdown', e => { e.preventDefault(); fireCryo(); });
+  document.getElementById('btnStart').onclick = start;
+  document.getElementById('btnRetry').onclick = start;
+})();
+</script>
+</body>
+</html>
