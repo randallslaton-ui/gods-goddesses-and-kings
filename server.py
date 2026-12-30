@@ -821,8 +821,9 @@ class GGKHandler(BaseHTTPRequestHandler):
             m = re.match(r"bytes=(\d*)-(\d*)", range_hdr)
             if m:
                 start = int(m.group(1)) if m.group(1) else 0
-                end = int(m.group(2)) if m.group(2) else min(start + 2_097_152 - 1, file_size - 1)
-                end = min(end, file_size - 1)
+                req_end = int(m.group(2)) if m.group(2) else (start + 786_432 - 1)
+                # Cap each 206 stream chunk at 768 KB so mobile proxies & phones stream smoothly without 1 MB cutoffs
+                end = min(req_end, start + 786_432 - 1, file_size - 1)
                 if start >= file_size:
                     self.send_response(416)
                     self.send_header("Content-Range", f"bytes */{file_size}")
