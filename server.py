@@ -639,6 +639,9 @@ def init_db():
         "ALTER TABLE users ADD COLUMN hero_title TEXT DEFAULT ''",
         "ALTER TABLE users ADD COLUMN superpower TEXT DEFAULT ''",
         "ALTER TABLE chat_messages ADD COLUMN custom_avatar TEXT DEFAULT ''",
+        "ALTER TABLE visits ADD COLUMN referrer TEXT DEFAULT ''",
+        "ALTER TABLE visits ADD COLUMN source TEXT DEFAULT 'Direct'",
+        "ALTER TABLE visits ADD COLUMN keyword TEXT DEFAULT ''",
     ]:
         try:
             cur.execute(col_sql)
@@ -769,24 +772,92 @@ class GGKHandler(BaseHTTPRequestHandler):
         conn.close()
         return dict(row) if row else None
 
-    def record_visit(self, path):
+    def parse_traffic_source(self, ref_url, qs=None):
+        qs = qs or {}
+        ref = (ref_url or "").strip()[:400]
+        utm_source = (qs.get("utm_source", [""])[0] or "").strip()
+        keyword = ""
+        for k in ("utm_term", "q", "query", "keyword", "kw", "search", "utm_campaign"):
+            val = (qs.get(k, [""])[0] or "").strip()
+            if val:
+                keyword = val[:120]
+                break
+        source = "Direct"
+        if utm_source:
+            source = utm_source[:40].title()
+        elif ref:
+            try:
+                p = urllib.parse.urlparse(ref)
+                host = (p.hostname or "").lower()
+                if not host or "gods-goddesses-and-kings.onrender.com" in host or host in ("localhost", "127.0.0.1"):
+                    source = "Direct"
+                elif "google." in host:
+                    source = "Google Search"
+                elif "bing." in host:
+                    source = "Bing Search"
+                elif "yahoo." in host:
+                    source = "Yahoo Search"
+                elif "duckduckgo." in host:
+                    source = "DuckDuckGo"
+                elif "yandex." in host:
+                    source = "Yandex Search"
+                elif "naver." in host:
+                    source = "Naver Search"
+                elif "baidu." in host:
+                    source = "Baidu Search"
+                elif "facebook." in host or host == "fb.com" or host.endswith(".fb.com"):
+                    source = "Facebook"
+                elif "instagram." in host:
+                    source = "Instagram"
+                elif "tiktok." in host:
+                    source = "TikTok"
+                elif host in ("t.co", "x.com", "twitter.com") or "twitter." in host:
+                    source = "X / Twitter"
+                elif "youtube." in host or host == "youtu.be":
+                    source = "YouTube"
+                elif "reddit." in host:
+                    source = "Reddit"
+                elif "itch.io" in host:
+                    source = "itch.io"
+                else:
+                    source = host[:48]
+                if not keyword and p.query:
+                    rqs = urllib.parse.parse_qs(p.query)
+                    for rk in ("q", "p", "query", "text", "wd", "search"):
+                        rval = (rqs.get(rk, [""])[0] or "").strip()
+                        if rval:
+                            keyword = rval[:120]
+                            break
+            except Exception:
+                source = "Direct"
+        return ref, source, keyword
+
+    def record_visit(self, path, ref_override=None, qs=None):
         try:
             ua = (self.headers.get("User-Agent") or "").lower()
             device = "Phone" if any(k in ua for k in ("mobile", "android", "iphone", "ipad")) else "PC"
             xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
             ip = xff or (self.client_address[0] if self.client_address else "local")
             vkey = hashlib.sha256(f"{ip}|{ua[:80]}".encode("utf-8")).hexdigest()[:16]
+            raw_ref = ref_override if ref_override is not None else (self.headers.get("Referer") or "")
+            ref, source, keyword = self.parse_traffic_source(raw_ref, qs)
             now = int(time.time())
             conn = db_conn()
             # Avoid double-counting rapid reloads within 15s from same device/path
             recent = conn.execute(
-                "SELECT 1 FROM visits WHERE visitor_key=? AND path=? AND created_at > ?",
+                "SELECT id, source, keyword FROM visits WHERE visitor_key=? AND path=? AND created_at > ? ORDER BY id DESC LIMIT 1",
                 (vkey, path, now - 15),
             ).fetchone()
             if not recent:
                 conn.execute(
-                    "INSERT INTO visits (visitor_key, path, device, created_at) VALUES (?,?,?,?)",
-                    (vkey, path, device, now),
+                    "INSERT INTO visits (visitor_key, path, device, referrer, source, keyword, created_at) VALUES (?,?,?,?,?,?,?)",
+                    (vkey, path, device, ref, source, keyword, now),
+                )
+                conn.commit()
+            elif (source != "Direct" and recent["source"] == "Direct") or (keyword and not recent["keyword"]):
+                conn.execute(
+                    "UPDATE visits SET referrer=?, source=?, keyword=? WHERE id=?",
+                    (ref or "", source, keyword, recent["id"]),
                 )
                 conn.commit()
             conn.close()
@@ -972,7 +1043,10 @@ class GGKHandler(BaseHTTPRequestHandler):
                    ORDER BY d.id DESC LIMIT 120"""
             ).fetchall()]
             heroes = [dict(r) for r in conn.execute("SELECT id, username, hero_name, power_theme, image_url, created_at FROM custom_heroes ORDER BY id DESC LIMIT 50").fetchall()]
-            recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, created_at FROM visits ORDER BY id DESC LIMIT 40").fetchall()]
+            recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, referrer, source, keyword, created_at FROM visits ORDER BY id DESC LIMIT 50").fetchall()]
+            traffic_sources = [dict(r) for r in conn.execute("SELECT COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt FROM visits GROUP BY COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 20").fetchall()]
+            search_keywords = [dict(r) for r in conn.execute("SELECT keyword, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits WHERE keyword IS NOT NULL AND keyword != '' GROUP BY keyword, COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 30").fetchall()]
+            top_pages = [dict(r) for r in conn.execute("SELECT path, COUNT(*) as cnt FROM visits GROUP BY path ORDER BY cnt DESC LIMIT 15").fetchall()]
             recent_scores = [dict(r) for r in conn.execute("SELECT game_id, username, hero, score, created_at FROM scores ORDER BY id DESC LIMIT 30").fetchall()]
             u_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             v_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE tier IN ('vip_monthly','vip_lifetime','founder')").fetchone()[0]
@@ -996,6 +1070,9 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "direct_messages": dms,
                 "custom_heroes": heroes,
                 "recent_visits": recent_visits,
+                "traffic_sources": traffic_sources,
+                "search_keywords": search_keywords,
+                "top_pages": top_pages,
                 "recent_scores": recent_scores,
                 "episode_urls": EPISODE_CLOUD_URLS,
             })
@@ -1005,7 +1082,8 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True, "stripe_enabled": bool(STRIPE_SECRET_KEY)})
 
         if path == "/api/bootstrap":
-            self.record_visit("/")
+            ref_param = (qs.get("ref", [""])[0] or "").strip()
+            self.record_visit("/", ref_override=ref_param, qs=qs)
             user = self.get_current_user()
             vip = is_vip_tier(user["tier"]) if user else False
             eps = []
@@ -1287,6 +1365,8 @@ class GGKHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/games/sky-hero-3d/"):
             rel = path[len("/games/sky-hero-3d/"):]
+            if rel in ("", "index.html"):
+                self.record_visit("/games/sky-hero-3d/", qs=qs)
             full = self.safe_join(SKY_HERO_DIR, rel)
             if full:
                 return self.serve_file(full, support_range=True)
@@ -1300,12 +1380,16 @@ class GGKHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/games/kombat-arena/"):
             rel = path[len("/games/kombat-arena/"):]
+            if rel in ("", "index.html"):
+                self.record_visit("/games/kombat-arena/", qs=qs)
             full = self.safe_join(KOMBAT_DIR, rel)
             if full:
                 return self.serve_file(full, support_range=True)
             return self.send_json({"error": "Not found"}, 404)
 
         # Static website files (public/)
+        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/"):
+            self.record_visit(path, qs=qs)
         full = self.safe_join(PUBLIC_DIR, path)
         if full and os.path.isfile(full):
             return self.serve_file(full, support_range=True)

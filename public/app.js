@@ -44,7 +44,12 @@
       }
     }
 
-    const res = await api('/api/bootstrap');
+    const bParams = new URLSearchParams();
+    if (document.referrer) bParams.set('ref', document.referrer);
+    ['utm_source', 'utm_term', 'utm_campaign', 'q', 'query', 'kw', 'keyword'].forEach(k => {
+      if (qs.get(k)) bParams.set(k, qs.get(k));
+    });
+    const res = await api('/api/bootstrap' + (bParams.toString() ? '?' + bParams.toString() : ''));
     if (!res.ok) return;
     state = res.data;
     const vp = document.getElementById('liveVisitorPill');
