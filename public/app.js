@@ -1113,5 +1113,26 @@
     };
   });
 
+  // --- INSTALLABLE PHONE APP (PWA) ---
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  let pwaPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    pwaPrompt = e;
+    const b = document.getElementById('btnInstallPwa');
+    if (b) b.style.display = 'inline-flex';
+  });
+  const pwaBtn = document.getElementById('btnInstallPwa');
+  if (pwaBtn) {
+    pwaBtn.onclick = async () => {
+      if (!pwaPrompt) return;
+      pwaPrompt.prompt();
+      pwaPrompt = null;
+      pwaBtn.style.display = 'none';
+    };
+  }
+
   bootstrap();
 })();

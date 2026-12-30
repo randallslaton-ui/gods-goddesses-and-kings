@@ -55,6 +55,8 @@ PORT = int(os.environ.get("PORT", "8080"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 SITE_URL = os.environ.get("SITE_URL", f"http://localhost:{PORT}").rstrip("/")
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+ADMIN_PIN = os.environ.get("ADMIN_PIN", "7777").strip()
+ADMIN_TOKENS = set()
 
 VALID_HERO_AVATARS = {
     "king": {"name": "The King Jr.", "img": "/assets/heroes/king.jpg", "color": "#fbbf24"},
@@ -743,6 +745,17 @@ class GGKHandler(BaseHTTPRequestHandler):
         conn.close()
         return dict(row) if row else None
 
+    def is_admin(self):
+        cookie_hdr = self.headers.get("Cookie", "")
+        if not cookie_hdr:
+            return False
+        c = http.cookies.SimpleCookie()
+        try:
+            c.load(cookie_hdr)
+        except Exception:
+            return False
+        return ("ggk_admin" in c) and (c["ggk_admin"].value in ADMIN_TOKENS)
+
     def serve_file(self, full_path, support_range=False):
         if not os.path.isfile(full_path):
             self.send_json({"error": "Not found"}, 404)
@@ -825,6 +838,33 @@ class GGKHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+
+        if path == "/admin":
+            return self.serve_file(os.path.join(PUBLIC_DIR, "admin.html"))
+
+        if path == "/api/admin/overview":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            conn = db_conn()
+            users = [dict(r) for r in conn.execute("SELECT id, username, email, hero_title, tier, created_at FROM users ORDER BY id DESC LIMIT 100").fetchall()]
+            orders = [dict(r) for r in conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()]
+            msgs = [dict(r) for r in conn.execute("SELECT id, channel, username, text, created_at FROM chat_messages ORDER BY id DESC LIMIT 80").fetchall()]
+            heroes = [dict(r) for r in conn.execute("SELECT id, username, hero_name, power_theme, image_url, created_at FROM custom_heroes ORDER BY id DESC LIMIT 50").fetchall()]
+            u_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            v_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE tier IN ('vip_monthly','vip_lifetime','founder')").fetchone()[0]
+            o_cnt = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
+            o_rev = conn.execute("SELECT COALESCE(SUM(total_cents),0) FROM orders").fetchone()[0]
+            m_cnt = conn.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0]
+            h_cnt = conn.execute("SELECT COUNT(*) FROM custom_heroes").fetchone()[0]
+            conn.close()
+            return self.send_json({
+                "stats": {"users": u_cnt, "vips": v_cnt, "orders": o_cnt, "order_revenue_cents": o_rev, "messages": m_cnt, "custom_heroes": h_cnt},
+                "users": users,
+                "orders": orders,
+                "messages": msgs,
+                "custom_heroes": heroes,
+                "episode_urls": EPISODE_CLOUD_URLS,
+            })
 
         # Health & Catalog API
         if path == "/api/health":
@@ -1130,6 +1170,76 @@ class GGKHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         data = self.read_json()
+
+        if path == "/api/admin/login":
+            pin = str(data.get("pin", "")).strip()
+            if not secrets.compare_digest(pin, ADMIN_PIN):
+                return self.send_json({"error": "Invalid Founder PIN."}, 401)
+            tok = secrets.token_urlsafe(32)
+            ADMIN_TOKENS.add(tok)
+            return self.send_json(
+                {"ok": True},
+                extra_headers={"Set-Cookie": f"ggk_admin={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000"},
+            )
+
+        if path == "/api/admin/logout":
+            return self.send_json({"ok": True}, extra_headers={"Set-Cookie": "ggk_admin=; Path=/; HttpOnly; Max-Age=0"})
+
+        if path == "/api/admin/order-status":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            oid = int(data.get("id", 0) or 0)
+            st = clean_text(data.get("status", "pending_payment"), 24)
+            conn = db_conn()
+            conn.execute("UPDATE orders SET status = ? WHERE id = ?", (st, oid))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/user-tier":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            uid = int(data.get("id", 0) or 0)
+            tier = str(data.get("tier", "free"))
+            if tier not in ("free", "vip_monthly", "vip_lifetime", "founder"):
+                return self.send_json({"error": "Invalid tier"}, 400)
+            conn = db_conn()
+            conn.execute("UPDATE users SET tier = ? WHERE id = ?", (tier, uid))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/delete-chat":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            mid = int(data.get("id", 0) or 0)
+            conn = db_conn()
+            conn.execute("DELETE FROM chat_messages WHERE id = ?", (mid,))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/delete-hero":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            hid = int(data.get("id", 0) or 0)
+            conn = db_conn()
+            conn.execute("DELETE FROM custom_heroes WHERE id = ?", (hid,))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/save-episodes":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            urls = data.get("urls") or {}
+            if isinstance(urls, dict):
+                for k in ("1", "2", "3", "4", "5", "6"):
+                    if k in urls:
+                        EPISODE_CLOUD_URLS[k] = str(urls[k] or "").strip()
+                with open(os.path.join(BASE_DIR, "episodes_config.json"), "w", encoding="utf-8") as ef:
+                    json.dump(EPISODE_CLOUD_URLS, ef, indent=2)
+            return self.send_json({"ok": True})
 
         if path == "/api/auth/register":
             username = re.sub(r"[^A-Za-z0-9_\- ]", "", str(data.get("username", ""))).strip()[:20]

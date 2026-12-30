@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#050814">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GGK Admin">
+<link rel="manifest" href="/admin-manifest.json">
+<link rel="apple-touch-icon" href="/assets/logos/logo_king_jr.jpg">
+<title>👑 GGK Founder Backend App</title>
+<style>
+  :root{--bg:#050814;--panel:#0b1126;--card:#111a36;--gold:#ffd54f;--cyan:#00f0ff;--purple:#c084fc;--muted:#94a3b8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;padding-bottom:76px}
+  .top{position:sticky;top:0;z-index:20;background:rgba(5,8,20,.95);border-bottom:1px solid rgba(0,240,255,.3);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:900;color:var(--gold);font-size:15px}
+  .brand img{width:32px;height:32px;border-radius:8px;border:2px solid var(--gold)}
+  .wrap{max-width:960px;margin:0 auto;padding:14px}
+  .btn{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;font-weight:900;border:none;border-radius:10px;padding:9px 14px;font-size:13px;cursor:pointer}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:#ef4444;color:#fff}
+  .btn.ghost{background:rgba(148,163,184,.16);color:#e2e8f0;border:1px solid rgba(148,163,184,.3)}
+  .btn.sm{padding:6px 10px;font-size:11px;border-radius:8px}
+  .input{width:100%;background:#0f172a;border:1px solid rgba(148,163,184,.35);color:#fff;border-radius:10px;padding:10px 12px;font-size:14px}
+  .login-box{max-width:380px;margin:60px auto;background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid rgba(0,240,255,.25);border-radius:14px;padding:12px}
+  .kpi .v{font-size:24px;font-weight:900;color:var(--gold)}
+  .kpi .l{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
+  .card{background:var(--card);border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{font-size:10px;font-weight:900;padding:3px 8px;border-radius:99px;background:#1e293b;color:var(--cyan)}
+  .pill.paid{background:#10b981;color:#052e16}
+  .pill.ship{background:#ffd54f;color:#050814}
+  .hidden{display:none!important}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#070c1c;border-top:1px solid rgba(0,240,255,.3);display:grid;grid-template-columns:repeat(5,1fr);z-index:30}
+  .bnav{background:none;border:none;color:#94a3b8;padding:9px 4px;font-size:10px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+  .bnav.active{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand"><img src="/assets/logos/logo_king_jr.jpg" alt=""><span>👑 GGK BACKEND APP</span></div>
+  <div style="display:flex;gap:6px">
+    <button class="btn sm cyan hidden" id="btnInstallAdmin">📲 Install App</button>
+    <a href="/" class="btn sm ghost" style="text-decoration:none">🌐 Main Site</a>
+    <button class="btn sm ghost hidden" id="btnAdminLogout">Lock</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- PIN LOGIN -->
+  <div id="loginView" class="login-box">
+    <div style="font-size:38px">👑</div>
+    <h2 style="color:#ffd54f">Founder Backend Control</h2>
+    <p style="font-size:13px;color:#94a3b8">Enter your Founder Admin PIN to manage Merch &amp; Action Figure Orders, Royal VIP Members, Episodes, Chat &amp; Hero Wall from your phone.</p>
+    <input class="input" id="adminPin" type="password" inputmode="numeric" placeholder="Enter Founder PIN (Default: 7777)" style="text-align:center;font-size:18px;letter-spacing:4px">
+    <button class="btn" id="btnPinLogin">🔓 Unlock Backend App</button>
+    <div id="loginErr" style="font-size:12px;color:#fda4af"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashView" class="hidden">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div id="tabOrders"></div>
+    <div id="tabUsers" class="hidden"></div>
+    <div id="tabEpisodes" class="hidden"></div>
+    <div id="tabChat" class="hidden"></div>
+    <div id="tabHeroes" class="hidden"></div>
+  </div>
+</div>
+
+<nav class="bottom-nav hidden" id="bottomNav">
+  <button class="bnav active" data-t="orders">🛍️<span>Orders</span></button>
+  <button class="bnav" data-t="users">👥<span>Members</span></button>
+  <button class="bnav" data-t="episodes">🎬<span>Episodes</span></button>
+  <button class="bnav" data-t="chat">💬<span>Chat</span></button>
+  <button class="bnav" data-t="heroes">🦸<span>Heroes</span></button>
+</nav>
+
+<script>
+(() => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferredPrompt = e;
+    document.getElementById('btnInstallAdmin').classList.remove('hidden');
+  });
+  document.getElementById('btnInstallAdmin').onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt = null;
+    document.getElementById('btnInstallAdmin').classList.add('hidden');
+  };
+
+  let curTab = 'orders';
+  let data = null;
+  const esc = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const usd = c => '$' + ((c||0)/100).toFixed(2);
+
+  async function api(u, o={}) {
+    const r = await fetch(u, { headers:{'Content-Type':'application/json'}, ...o });
+    return { ok:r.ok, status:r.status, data: await r.json().catch(()=>({})) };
+  }
+
+  async function loadDash() {
+    const res = await api('/api/admin/overview');
+    if (!res.ok) {
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('dashView').classList.add('hidden');
+      document.getElementById('bottomNav').classList.add('hidden');
+      document.getElementById('btnAdminLogout').classList.add('hidden');
+      return;
+    }
+    data = res.data;
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('dashView').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.remove('hidden');
+    document.getElementById('btnAdminLogout').classList.remove('hidden');
+    renderAll();
+  }
+
+  function renderAll() {
+    const s = data.stats;
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi"><div class="v">${s.users}</div><div class="l">Registered Heroes</div></div>
+      <div class="kpi"><div class="v">${s.vips}</div><div class="l">👑 VIP Members</div></div>
+      <div class="kpi"><div class="v">${s.orders}</div><div class="l">🛍️ Merch Orders</div></div>
+      <div class="kpi"><div class="v">${usd(s.order_revenue_cents)}</div><div class="l">Order Volume</div></div>
+      <div class="kpi"><div class="v">${s.custom_heroes}</div><div class="l">🦸 Fan Heroes</div></div>
+      <div class="kpi"><div class="v">${s.messages}</div><div class="l">💬 Chat Msgs</div></div>
+    `;
+
+    // Orders
+    const ob = document.getElementById('tabOrders');
+    ob.innerHTML = `<div class="row" style="margin-bottom:8px"><h3 style="color:#ffd54f">🛍️ Merch &amp; Action Figure Orders</h3><button class="btn sm cyan" onclick="location.reload()">🔄 Refresh</button></div>` +
+      (data.orders.length ? '' : '<div class="card" style="color:#94a3b8">No orders yet! Orders placed in your 20-item Merch &amp; Action Figure Store appear here instantly.</div>');
+    data.orders.forEach(o => {
+      const items = JSON.parse(o.items_json || '[]').map(i => `${i.qty}x ${i.name} (${i.size}${i.logo?' • '+i.logo:''})`).join('<br>');
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `
+        <div class="row"><b>${esc(o.order_code)} — ${esc(o.customer_name)}</b><span class="pill ${o.status==='paid'?'paid':o.status==='shipped'?'ship':''}">${esc(o.status.toUpperCase())}</span></div>
+        <div style="font-size:12px;color:#00f0ff">${esc(o.customer_email)} • 📍 ${esc(o.shipping_address)}</div>
+        <div style="font-size:12px;color:#cbd5e1">${items}</div>
+        <div class="row">
+          <b style="color:#ffd54f">Total: ${usd(o.total_cents)}</b>
+          <div style="display:flex;gap:6px">
+            <button class="btn sm cyan st-p">✓ Paid</button>
+            <button class="btn sm st-s">📦 Shipped</button>
+          </div>
+        </div>
+      `;
+      c.querySelector('.st-p').onclick = () => setOrderStatus(o.id, 'paid');
+      c.querySelector('.st-s').onclick = () => setOrderStatus(o.id, 'shipped');
+      ob.appendChild(c);
+    });
+
+    // Users
+    const ub = document.getElementById('tabUsers');
+    ub.innerHTML = `<h3 style="color:#ffd54f;margin-bottom:8px">👥 Registered Members &amp; VIP Control</h3>` +
+      (data.users.length ? '' : '<div class="card" style="color:#94a3b8">No registered users yet.</div>');
+    data.users.forEach(u => {
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `
+        <div class="row">
+          <div><b>${esc(u.username)}</b> <span style="font-size:12px;color:#94a3b8">(${esc(u.email)})</span><div style="font-size:11px;color:#00f0ff">${esc(u.hero_title||'Member')} • Tier: <b>${esc(u.tier)}</b></div></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button class="btn sm ghost t-free">Free</button>
+            <button class="btn sm cyan t-vip">👑 VIP</button>
+            <button class="btn sm t-fnd">👑 Founder</button>
+          </div>
+        </div>
+      `;
+      c.querySelector('.t-free').onclick = () => setUserTier(u.id, 'free');
+      c.querySelector('.t-vip').onclick = () => setUserTier(u.id, 'vip_lifetime');
+      c.querySelector('.t-fnd').onclick = () => setUserTier(u.id, 'founder');
+      ub.appendChild(c);
+    });
+
+    // Episodes Cloud URL Manager
+    const eb = document.getElementById('tabEpisodes');
+    eb.innerHTML = `<h3 style="color:#ffd54f;margin-bottom:6px">🎬 Cloud Episode Video URLs (24/7 Streaming)</h3>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:10px">Paste your Cloudflare R2 / direct MP4 URLs for Episodes 1–6 so your 24/7 Render website streams all 6 HD episodes worldwide!</p>
+      <div class="card" id="epUrlForm"></div>`;
+    const ef = eb.querySelector('#epUrlForm');
+    for (let i = 1; i <= 6; i++) {
+      const v = (data.episode_urls && data.episode_urls[String(i)]) || '';
+      ef.innerHTML += `<label style="font-size:12px;color:#ffd54f;font-weight:800">Episode ${i} MP4 URL</label><input class="input ep-u-in" data-ep="${i}" value="${esc(v)}" placeholder="https://pub-xxx.r2.dev/Episode_${i}_Master.mp4" style="margin-bottom:6px">`;
+    }
+    ef.innerHTML += `<button class="btn" id="btnSaveEpUrls">💾 Save Cloud Episode Links</button><div id="epSaveMsg" style="font-size:12px;color:#86efac;margin-top:4px"></div>`;
+    ef.querySelector('#btnSaveEpUrls').onclick = async () => {
+      const urls = {};
+      ef.querySelectorAll('.ep-u-in').forEach(inp => urls[inp.dataset.ep] = inp.value.trim());
+      const r = await api('/api/admin/save-episodes', { method:'POST', body:JSON.stringify({ urls }) });
+      ef.querySelector('#epSaveMsg').textContent = r.ok ? '✅ Saved! Your website immediately uses these episode streams!' : 'Error saving URLs';
+    };
+
+    // Chat Mod
+    const cb = document.getElementById('tabChat');
+    cb.innerHTML = `<h3 style="color:#ffd54f;margin-bottom:8px">💬 Live Chat Moderation</h3>`;
+    data.messages.forEach(m => {
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `<div class="row"><div><b style="color:#00f0ff">#${esc(m.channel)}</b> • <b>${esc(m.username)}</b><div style="font-size:13px">${esc(m.text)}</div></div><button class="btn sm red del-m">🗑 Delete</button></div>`;
+      c.querySelector('.del-m').onclick = async () => { await api('/api/admin/delete-chat', { method:'POST', body:JSON.stringify({ id:m.id }) }); loadDash(); };
+      cb.appendChild(c);
+    });
+
+    // Heroes Mod
+    const hb = document.getElementById('tabHeroes');
+    hb.innerHTML = `<h3 style="color:#ffd54f;margin-bottom:8px">🦸 Community Superhero Wall Moderation</h3>` +
+      (data.custom_heroes.length ? '' : '<div class="card" style="color:#94a3b8">No custom fan heroes uploaded yet.</div>');
+    data.custom_heroes.forEach(h => {
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `<div class="row"><div style="display:flex;gap:10px;align-items:center"><img src="${h.image_url}" style="width:46px;height:60px;object-fit:cover;border-radius:8px"><div><b style="color:#ffd54f">${esc(h.hero_name)}</b><div style="font-size:12px;color:#94a3b8">By ${esc(h.username)} • ${esc(h.power_theme)}</div></div></div><button class="btn sm red del-h">🗑 Remove</button></div>`;
+      c.querySelector('.del-h').onclick = async () => { await api('/api/admin/delete-hero', { method:'POST', body:JSON.stringify({ id:h.id }) }); loadDash(); };
+      hb.appendChild(c);
+    });
+
+    switchTab(curTab);
+  }
+
+  async function setOrderStatus(id, status) {
+    await api('/api/admin/order-status', { method:'POST', body:JSON.stringify({ id, status }) });
+    loadDash();
+  }
+  async function setUserTier(id, tier) {
+    await api('/api/admin/user-tier', { method:'POST', body:JSON.stringify({ id, tier }) });
+    loadDash();
+  }
+
+  function switchTab(t) {
+    curTab = t;
+    ['orders','users','episodes','chat','heroes'].forEach(k => {
+      document.getElementById('tab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== t);
+    });
+    document.querySelectorAll('.bnav').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+  }
+  document.querySelectorAll('.bnav').forEach(b => b.onclick = () => switchTab(b.dataset.t));
+
+  document.getElementById('btnPinLogin').onclick = async () => {
+    const pin = document.getElementById('adminPin').value.trim();
+    const r = await api('/api/admin/login', { method:'POST', body:JSON.stringify({ pin }) });
+    if (r.ok) loadDash();
+    else document.getElementById('loginErr').textContent = r.data.error || 'Incorrect PIN';
+  };
+  document.getElementById('adminPin').onkeydown = e => { if (e.key === 'Enter') document.getElementById('btnPinLogin').click(); };
+  document.getElementById('btnAdminLogout').onclick = async () => { await api('/api/admin/logout', { method:'POST' }); loadDash(); };
+
+  loadDash();
+})();
+</script>
+</body>
+</html>

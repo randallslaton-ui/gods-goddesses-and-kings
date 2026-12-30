@@ -1,0 +1,13 @@
+{
+  "name": "GGK Founder Backend App",
+  "short_name": "GGK Admin",
+  "description": "Manage Orders, VIP Members, Episodes, Live Chat & Hero Wall from your phone!",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#050814",
+  "theme_color": "#00f0ff",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/assets/logos/logo_king_jr.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable" }
+  ]
+}
