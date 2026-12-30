@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050814">
+<title>Chicago Superhero News Blog &amp; Live Fan Polls — Gods, Goddesses &amp; Kings</title>
+<meta name="description" content="Latest news, behind-the-scenes stories, Season 2 teasers, episode recaps, and live interactive community fan polls from Gods, Goddesses &amp; Kings in Chicago!">
+<link rel="canonical" href="https://gods-goddesses-and-kings.onrender.com/news">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .n-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start}
+  @media(max-width:860px){.n-grid{grid-template-columns:1fr}}
+  .post{background:#0b1126;border:1px solid rgba(0,240,255,.28);border-radius:16px;overflow:hidden;margin-bottom:16px}
+  .post img{width:100%;max-height:260px;object-fit:cover;object-position:top;display:block}
+  .post-body{padding:16px}
+  .poll-card{background:#0b1126;border:2px solid rgba(255,213,79,.38);border-radius:16px;padding:16px;margin-bottom:14px}
+  .popt{width:100%;text-align:left;background:#111a36;border:1px solid rgba(148,163,184,.3);color:#fff;border-radius:10px;padding:9px 12px;margin-top:8px;cursor:pointer;position:relative;overflow:hidden;font-weight:700;font-size:13px}
+  .popt.mine{border-color:#00f0ff;box-shadow:0 0 10px rgba(0,240,255,.3)}
+  .pbar{position:absolute;left:0;top:0;bottom:0;background:rgba(0,240,255,.22);z-index:0}
+  .popt span{position:relative;z-index:1;display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a href="/" class="brand"><img src="/assets/heroes/king.jpg" alt="GGK"><span>GODS, GODDESSES &amp; KINGS</span></a>
+  <div class="nav-links">
+    <a href="/">🏠 Home</a>
+    <a href="/comics">📖 Comics</a>
+    <a href="/lore">📚 Hero Lore</a>
+    <a href="/news" style="color:#ffd54f;font-weight:900">📰 News &amp; Polls</a>
+    <a href="/downloads">🎨 Downloads</a>
+    <a href="/directions">❓ Directions</a>
+  </div>
+  <a href="/" class="btn sm cyan" style="text-decoration:none">⬅ Back to Hub</a>
+</nav>
+
+<main class="container" style="padding-top:20px;padding-bottom:48px">
+  <div style="text-align:center;margin-bottom:22px">
+    <div class="hero-pill">OFFICIAL CHICAGO HQ DISPATCH</div>
+    <h1 style="color:#ffd54f;font-size:clamp(24px,4vw,36px);margin:8px 0">📰 News Blog, Episode Updates &amp; Live Fan Polls</h1>
+    <p style="color:#94a3b8;font-size:14px">Read the latest announcements from Chicago HQ and vote in live polls to shape upcoming episodes, games &amp; merch drops!</p>
+  </div>
+
+  <div class="n-grid">
+    <section>
+      <h2 style="color:#ffd54f;margin-bottom:12px">📢 Latest Chicago HQ News</h2>
+      <div id="newsList"><div style="color:#94a3b8">Loading latest posts...</div></div>
+    </section>
+
+    <aside>
+      <h2 style="color:#00f0ff;margin-bottom:12px">🗳️ Live Community Fan Polls</h2>
+      <div id="pollsList"><div style="color:#94a3b8">Loading live polls...</div></div>
+      <div id="pollMsg" style="font-size:12px;color:#86efac;font-weight:800;min-height:18px"></div>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <b>Gods, Goddesses &amp; Kings — Chicago, Illinois</b> &nbsp;•&nbsp; <a href="/">Home</a> &nbsp;•&nbsp; <a href="/comics">Comics</a> &nbsp;•&nbsp; <a href="/lore">Hero Lore</a> &nbsp;•&nbsp; <a href="/downloads">Downloads</a> &nbsp;•&nbsp; <a href="/directions">Directions</a>
+</footer>
+
+<script>
+const esc = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmtD = ts => ts ? new Date(ts*1000).toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' }) : '';
+
+async function loadNews() {
+  const r = await fetch('/api/news');
+  const d = await r.json().catch(()=>({posts:[]}));
+  const el = document.getElementById('newsList');
+  el.innerHTML = (d.posts || []).map(p => `
+    <article class="post">
+      ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.title)}">` : ''}
+      <div class="post-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+          <span class="btn sm ghost" style="pointer-events:none;font-size:11px;color:#00f0ff">${esc(p.category)}</span>
+          <span style="font-size:12px;color:#94a3b8">${esc(p.author)} • ${fmtD(p.created_at)}</span>
+        </div>
+        <h3 style="color:#ffd54f;font-size:20px;margin-bottom:8px">${esc(p.title)}</h3>
+        <p style="color:#cbd5e1;font-size:14px;line-height:1.65">${esc(p.body)}</p>
+      </div>
+    </article>
+  `).join('') || '<div style="color:#94a3b8">No news posts yet.</div>';
+}
+
+async function loadPolls() {
+  const r = await fetch('/api/polls');
+  const d = await r.json().catch(()=>({polls:[]}));
+  const el = document.getElementById('pollsList');
+  el.innerHTML = '';
+  (d.polls || []).forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'poll-card';
+    card.innerHTML = `<b style="color:#ffd54f;font-size:15px">${esc(p.question)}</b><div style="font-size:11px;color:#94a3b8;margin-top:2px">${p.total_votes} total vote(s) • Tap any option to vote!</div>`;
+    p.options.forEach((opt, idx) => {
+      const cnt = p.counts[idx] || 0;
+      const pct = p.total_votes ? Math.round((cnt / p.total_votes) * 100) : 0;
+      const btn = document.createElement('button');
+      btn.className = 'popt' + (p.my_vote === idx ? ' mine' : '');
+      btn.innerHTML = `<div class="pbar" style="width:${pct}%"></div><span><b>${p.my_vote===idx?'✅ ':''}${esc(opt)}</b><b>${pct}% (${cnt})</b></span>`;
+      btn.onclick = async () => {
+        await fetch('/api/polls/vote', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ poll_id: p.id, option_idx: idx }) });
+        fetch('/api/missions/claim', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ mission_id:'vote_poll' }) }).catch(()=>{});
+        document.getElementById('pollMsg').textContent = '✅ Vote counted! (Logged-in heroes also earn +65 Daily Poll XP!)';
+        loadPolls();
+      };
+      card.appendChild(btn);
+    });
+    el.appendChild(card);
+  });
+}
+
+loadNews();
+loadPolls();
+</script>
+</body>
+</html>

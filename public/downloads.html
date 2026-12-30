@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050814">
+<title>Free Fan Downloads, Coloring Sheets &amp; Hero Soundboard — Gods, Goddesses &amp; Kings</title>
+<meta name="description" content="Download free Gods, Goddesses &amp; Kings HD superhero wallpapers, printable kids coloring sheets of all 6 Chicago family heroes, and play the interactive Hero Soundboard!">
+<link rel="canonical" href="https://gods-goddesses-and-kings.onrender.com/downloads">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:28px}
+  .dcard{background:#0b1126;border:1px solid rgba(0,240,255,.3);border-radius:15px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center}
+  .dcard img{width:100%;height:190px;object-fit:cover;object-position:top;border-radius:10px;background:#050814}
+  .dcard.color-sheet img{filter:grayscale(1) contrast(3.2) brightness(1.25);background:#fff}
+  .sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:28px}
+  .sbtn{background:linear-gradient(135deg,#111a36,#1e1b4b);border:2px solid rgba(255,213,79,.45);color:#fff;border-radius:14px;padding:14px 12px;font-weight:900;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .12s}
+  .sbtn:active{transform:scale(.95);border-color:#00f0ff}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a href="/" class="brand"><img src="/assets/heroes/king.jpg" alt="GGK"><span>GODS, GODDESSES &amp; KINGS</span></a>
+  <div class="nav-links">
+    <a href="/">🏠 Home</a>
+    <a href="/comics">📖 Comics</a>
+    <a href="/lore">📚 Hero Lore</a>
+    <a href="/news">📰 News &amp; Polls</a>
+    <a href="/downloads" style="color:#ffd54f;font-weight:900">🎨 Downloads</a>
+    <a href="/directions">❓ Directions</a>
+  </div>
+  <a href="/" class="btn sm cyan" style="text-decoration:none">⬅ Back to Hub</a>
+</nav>
+
+<main class="container" style="padding-top:20px;padding-bottom:48px">
+  <div style="text-align:center;margin-bottom:22px">
+    <div class="hero-pill">100% FREE FOR CHICAGO FANS &amp; KIDS</div>
+    <h1 style="color:#ffd54f;font-size:clamp(24px,4vw,36px);margin:8px 0">🎨 Free Fan Downloads, Coloring Pages &amp; Hero Soundboard</h1>
+    <p style="color:#94a3b8;font-size:14px">Tap any sound FX button below, save HD wallpapers to your phone or PC, or print free black-and-white superhero coloring sheets for kids!</p>
+  </div>
+
+  <h2 style="color:#00f0ff;margin-bottom:10px">🔊 Interactive Chicago Superhero Soundboard</h2>
+  <div class="sb-grid" id="soundboard"></div>
+
+  <h2 style="color:#ffd54f;margin-bottom:10px">📱 Free HD Phone &amp; Desktop Wallpapers</h2>
+  <div class="dl-grid" id="wallGrid"></div>
+
+  <h2 style="color:#34d399;margin-bottom:10px">🖍️ Printable Kids Superhero Coloring Sheets</h2>
+  <p style="color:#94a3b8;font-size:13px;margin-bottom:12px">Tap <b>⬇ Download Coloring Sheet</b> to generate a clean black-and-white printable PNG with the hero's name for crayons &amp; markers!</p>
+  <div class="dl-grid" id="colorGrid"></div>
+</main>
+
+<footer>
+  <b>Gods, Goddesses &amp; Kings — Chicago, Illinois</b> &nbsp;•&nbsp; <a href="/">Home</a> &nbsp;•&nbsp; <a href="/comics">Comics</a> &nbsp;•&nbsp; <a href="/lore">Hero Lore</a> &nbsp;•&nbsp; <a href="/news">News &amp; Polls</a> &nbsp;•&nbsp; <a href="/directions">Directions</a>
+</footer>
+
+<script>
+const actx = new (window.AudioContext || window.webkitAudioContext)();
+function playFx(kind) {
+  try {
+    if (actx.state === 'suspended') actx.resume();
+    const now = actx.currentTime;
+    const tone = (f1, f2, dur, type='sine', vol=0.16, delay=0) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f1, now+delay);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20,f2), now+delay+dur);
+      g.gain.setValueAtTime(vol, now+delay);
+      g.gain.exponentialRampToValueAtTime(0.001, now+delay+dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(now+delay); o.stop(now+delay+dur);
+    };
+    if (kind==='king') { tone(180,520,0.28,'sawtooth',0.15); tone(520,880,0.25,'triangle',0.14,0.12); }
+    if (kind==='rakesha') { tone(320,1200,0.35,'sine',0.15); tone(900,400,0.25,'triangle',0.12,0.18); }
+    if (kind==='tt') { [523,659,784,1046].forEach((f,i)=>tone(f,f*1.05,0.22,'sine',0.13,i*0.07)); }
+    if (kind==='eli') { tone(1400,260,0.18,'sawtooth',0.15); tone(1800,320,0.16,'square',0.1,0.1); }
+    if (kind==='elias') { tone(240,680,0.3,'triangle',0.17); tone(680,140,0.22,'sawtooth',0.12,0.15); }
+    if (kind==='lucky') { [587,784,987,1174,1567].forEach((f,i)=>tone(f,f,0.16,'triangle',0.14,i*0.06)); }
+    if (kind==='umbra') { tone(130,45,0.55,'sawtooth',0.18); tone(95,38,0.5,'square',0.12,0.1); }
+    if (kind==='victory') { [523,659,784,1046].forEach((f,i)=>tone(f,f,0.28,'triangle',0.15,i*0.1)); }
+  } catch(e){}
+}
+
+const SOUNDS = [
+  { id:'king', icon:'👑', label:'The King Jr. — Golden Gauntlet' },
+  { id:'rakesha', icon:'🦋', label:'Rakesha — Prism Wing Whoosh' },
+  { id:'tt', icon:'⭐', label:'The Goddess TT — Starlight Halo' },
+  { id:'eli', icon:'❄️', label:'Kid Ice God Eli — Cryo Zap' },
+  { id:'elias', icon:'☄️', label:'Super God Elias — Star Shield' },
+  { id:'lucky', icon:'🍀', label:'Lucky #7 — Crown of Stars!' },
+  { id:'umbra', icon:'🌑', label:'Lord Umbra — Eclipse Rumble' },
+  { id:'victory', icon:'🏆', label:'Chicago Victory Fanfare!' }
+];
+document.getElementById('soundboard').innerHTML = SOUNDS.map(s => `<button class="sbtn" onclick="playFx('${s.id}')"><span style="font-size:26px">${s.icon}</span><span>${s.label}</span></button>`).join('');
+
+const WALLS = [
+  { name:'Gods, Goddesses & Kings Cover', img:'/assets/cover_hero.jpg' },
+  { name:'The King Jr. Wallpaper', img:'/assets/heroes/king.jpg' },
+  { name:'Rakesha Prism Wings', img:'/assets/heroes/rakesha.jpg' },
+  { name:'The Goddess TT Starlight', img:'/assets/heroes/goddess_tt.jpg' },
+  { name:'Kid Ice God Eli', img:'/assets/heroes/ice_eli.jpg' },
+  { name:'Super God Elias', img:'/assets/heroes/super_elias.jpg' },
+  { name:'Baby God Lucky #7', img:'/assets/heroes/lucky7.jpg' },
+  { name:'Official Chicago Movie Crest', img:'/assets/logos/logo_ggk_chicago.jpg' }
+];
+document.getElementById('wallGrid').innerHTML = WALLS.map(w => `
+  <div class="dcard">
+    <img src="${w.img}" alt="${w.name}">
+    <b style="color:#ffd54f;font-size:13px">${w.name}</b>
+    <a href="${w.img}" download class="btn sm cyan" style="text-decoration:none;justify-content:center">⬇ Save Wallpaper</a>
+  </div>
+`).join('');
+
+const COLOR_HEROES = WALLS.slice(1, 7);
+const cg = document.getElementById('colorGrid');
+COLOR_HEROES.forEach(h => {
+  const card = document.createElement('div');
+  card.className = 'dcard color-sheet';
+  card.innerHTML = `<img src="${h.img}" alt="${h.name}"><b style="color:#86efac;font-size:13px">${h.name} Coloring Page</b><button class="btn sm" style="background:linear-gradient(135deg,#34d399,#00f0ff);color:#050814;justify-content:center">🖍️ Download Coloring Sheet</button>`;
+  card.querySelector('button').onclick = () => downloadColoringSheet(h.name, h.img);
+  cg.appendChild(card);
+});
+
+function downloadColoringSheet(title, src) {
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => {
+    const cv = document.createElement('canvas');
+    cv.width = 900; cv.height = 1150;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 900, 1150);
+    ctx.strokeStyle = '#000000'; ctx.lineWidth = 8; ctx.strokeRect(26, 26, 848, 1098);
+    ctx.fillStyle = '#000000'; ctx.font = '900 36px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('GODS, GODDESSES & KINGS — COLORING PAGE', 450, 86);
+    ctx.font = '700 28px sans-serif'; ctx.fillText(title.toUpperCase(), 450, 130);
+    // Draw high-contrast B&W outline sketch
+    const tmp = document.createElement('canvas'); tmp.width = 760; tmp.height = 860;
+    const tctx = tmp.getContext('2d');
+    const ratio = Math.min(760/im.width, 860/im.height);
+    const dw = im.width * ratio, dh = im.height * ratio;
+    tctx.fillStyle = '#fff'; tctx.fillRect(0,0,760,860);
+    tctx.drawImage(im, (760-dw)/2, (860-dh)/2, dw, dh);
+    const idata = tctx.getImageData(0,0,760,860);
+    const d = idata.data;
+    const gray = new Uint8Array(760*860);
+    for (let i=0;i<gray.length;i++) gray[i] = 0.3*d[i*4]+0.59*d[i*4+1]+0.11*d[i*4+2];
+    for (let y=1;y<859;y++) {
+      for (let x=1;x<759;x++) {
+        const idx = y*760+x;
+        const gx = Math.abs(gray[idx+1]-gray[idx-1]);
+        const gy = Math.abs(gray[idx+760]-gray[idx-760]);
+        const edge = (gx+gy) > 26 ? 20 : 255;
+        d[idx*4]=d[idx*4+1]=d[idx*4+2]=edge; d[idx*4+3]=255;
+      }
+    }
+    tctx.putImageData(idata, 0, 0);
+    ctx.drawImage(tmp, 70, 165);
+    ctx.font = '700 20px sans-serif'; ctx.fillText('Official Fan Coloring Sheet • gods-goddesses-and-kings.onrender.com', 450, 1085);
+    const a = document.createElement('a');
+    a.download = title.toLowerCase().replace(/[^a-z0-9]+/g,'_') + '_coloring_sheet.png';
+    a.href = cv.toDataURL('image/png');
+    a.click();
+  };
+  im.src = src;
+}
+</script>
+</body>
+</html>

@@ -209,11 +209,38 @@ GAMES = [
     {
         "id": "starlight-match",
         "title": "The Goddess TT's Cosmic Relic Blitz",
-        "genre": "NEW! Match-3 Boss Battle RPG",
-        "badge": "NEW PUZZLE RPG",
+        "genre": "Match-3 Boss Battle RPG",
+        "badge": "PUZZLE RPG",
         "url": "/games/starlight-match/",
         "thumb": "/assets/heroes/goddess_tt.jpg",
         "desc": "Match glowing family Relics to unleash massive hero combo strikes and defeat 5 iconic villains across 5 escalating boss stages!",
+    },
+    {
+        "id": "lucky-sky-jump",
+        "title": "Lucky #7's Chicago Sky Jump",
+        "genre": "NEW! Vertical Skyline Platform Jumper",
+        "badge": "NEW JUMPER",
+        "url": "/games/lucky-sky-jump/",
+        "thumb": "/assets/heroes/lucky7.jpg",
+        "desc": "Bounce Baby God Lucky #7 past Willis Tower to the stars! Grab Golden 7 Stars, bounce off Super-Springs & stomp Shadow Drones!",
+    },
+    {
+        "id": "prism-wing-dash",
+        "title": "Rakesha's Prism Wing Dash",
+        "genre": "NEW! High-Speed Aerial Wing Runner",
+        "badge": "NEW FLYER",
+        "url": "/games/prism-wing-dash/",
+        "thumb": "/assets/heroes/rakesha.jpg",
+        "desc": "Soar over Lake Michigan with Rakesha's prism wings! Collect crystals and unleash Prism Wind Bursts to smash Shadow Rift Towers!",
+    },
+    {
+        "id": "hero-memory-match",
+        "title": "Chicago Superhero Memory Match",
+        "genre": "NEW! 3-Level Family Card Challenge",
+        "badge": "NEW BRAIN GAME",
+        "url": "/games/hero-memory-match/",
+        "thumb": "/assets/logos/logo_ggk_chicago.jpg",
+        "desc": "Match all 6 Chicago Family Heroes & 5 Villains across Easy (12), Hero (16), and Cosmic (24) decks with combo streak multipliers!",
     },
 ]
 
@@ -632,6 +659,38 @@ def init_db():
         email TEXT NOT NULL,
         created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS news_posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        category TEXT DEFAULT 'Announcement',
+        author TEXT DEFAULT 'The King Jr. • Founder',
+        image_url TEXT DEFAULT '/assets/cover_hero.jpg',
+        body TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS polls (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question TEXT NOT NULL,
+        options_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS poll_votes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        poll_id INTEGER NOT NULL,
+        voter_key TEXT NOT NULL,
+        option_idx INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE(poll_id, voter_key)
+    );
+    CREATE TABLE IF NOT EXISTS missions_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        mission_id TEXT NOT NULL,
+        day_key TEXT NOT NULL,
+        xp_earned INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE(user_id, mission_id, day_key)
+    );
     """)
     # Safe column migrations for existing DBs
     for col_sql in [
@@ -639,6 +698,7 @@ def init_db():
         "ALTER TABLE users ADD COLUMN hero_title TEXT DEFAULT ''",
         "ALTER TABLE users ADD COLUMN superpower TEXT DEFAULT ''",
         "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN xp INTEGER DEFAULT 0",
         "ALTER TABLE chat_messages ADD COLUMN custom_avatar TEXT DEFAULT ''",
         "ALTER TABLE visits ADD COLUMN referrer TEXT DEFAULT ''",
         "ALTER TABLE visits ADD COLUMN source TEXT DEFAULT 'Direct'",
@@ -676,8 +736,86 @@ def init_db():
             "INSERT INTO scores (game_id, username, hero, tier, score, created_at) VALUES (?,?,?,?,?,?)",
             seed_scores,
         )
+    if cur.execute("SELECT COUNT(*) FROM news_posts").fetchone()[0] == 0:
+        now = int(time.time())
+        seed_news = [
+            (
+                "Mega Expansion LIVE: 8 Playable Games, Digital Comics, Lore Codex & Daily XP Missions!",
+                "Site Update",
+                "Gods, Goddesses & Kings HQ",
+                "/assets/cover_hero.jpg",
+                "Welcome to the biggest upgrade yet at Gods, Goddesses & Kings Chicago HQ! Our arcade just expanded from 5 to 8 free browser games with Lucky #7's Chicago Sky Jump, Rakesha's Prism Wing Dash, and Chicago Superhero Memory Match. Plus, explore our brand-new Digital Comic Book Reader, full Hero & Villain Lore Encyclopedia, Free Downloads & Coloring Zone, Live Fan Polls, and Daily Hero XP Missions saved right to your Player Profile!",
+                now - 300,
+            ),
+            (
+                "Meet The Goddess TT: Chicago's Cosmic Starlight Sentinel Joins Episodes 5 & 6!",
+                "Character Spotlight",
+                "Chicago Story Studio",
+                "/assets/heroes/goddess_tt.jpg",
+                "With her royal-purple and silver star-armor suit, flowing cosmic cape, stylish black-framed glasses, and radiant 5-point Star Halo, The Goddess TT brings cosmic starlight shields and orbital vision to the family team! Catch her starring role in Cosmic Relic Blitz right now and stay tuned for the upcoming 3D CGI Editions of Episodes 5 & 6!",
+                now - 86400,
+            ),
+            (
+                "Behind the Scenes in Chicago: How Our Real Family Inspired a Superhero Universe",
+                "Behind the Scenes",
+                "Randall Slaton • Creator",
+                "/assets/heroes/king.jpg",
+                "From Millennium Park's Cloud Gate to Lake Shore Drive and the Willis Tower skyline, Gods, Goddesses & Kings was born right here in Chicago, Illinois. Every hero in our 6-member squad—The King Jr., Rakesha, The Goddess TT, Kid Ice God Eli, Super God Elias, and Baby God Lucky Number Seven—represents real family love, courage, and teamwork.",
+                now - 172800,
+            ),
+            (
+                "Official 6-Inch Collectible Action Figures: Coming Soon Waitlist Now Open!",
+                "Merchandise",
+                "GGK Toy Vault",
+                "/assets/merch/fig_ultimate_collector_set.jpg",
+                "All 8 collectible action figures—including solo blister-card figures for all 6 family heroes, the 9-inch Lord Umbra Boss Figure, and the Ultimate 7-Figure Collector Box Set—are in development! Meanwhile, official Chicago Hoodies, Streetwear Tees, Gold-Rim Coffee Mugs, and Snapbacks featuring all 7 official logos are shipping now (with 15% OFF automatically for Royal VIPs!).",
+                now - 259200,
+            ),
+        ]
+        cur.executemany(
+            "INSERT INTO news_posts (title, category, author, image_url, body, created_at) VALUES (?,?,?,?,?,?)",
+            seed_news,
+        )
+    if cur.execute("SELECT COUNT(*) FROM polls").fetchone()[0] == 0:
+        now = int(time.time())
+        seed_polls = [
+            (
+                "Which Chicago Hero should lead Season 2 Episode 7?",
+                json.dumps(["The King Jr.", "Rakesha (Wind & Wings)", "The Goddess TT", "Kid Ice God Eli & Super God Elias", "Baby God Lucky #7"]),
+                now - 3600,
+            ),
+            (
+                "Which brand-new game is your favorite in the 8-Game Arcade?",
+                json.dumps(["Chicago Sky-Hero 3D (6P Co-Op)", "Chicago Lake Shore Turbo Racing", "Lucky #7's Sky Jump", "Rakesha's Prism Wing Dash", "Kombat Arena / Tower Defense"]),
+                now - 1800,
+            ),
+            (
+                "Which Collectible Action Figure are you grabbing FIRST when they drop?",
+                json.dumps(["The King Jr.", "The Goddess TT", "Baby God Lucky #7", "Rakesha with Prism Wings", "Ultimate 7-Figure Collector Box"]),
+                now - 900,
+            ),
+        ]
+        cur.executemany("INSERT INTO polls (question, options_json, created_at) VALUES (?,?,?)", seed_polls)
     conn.commit()
     conn.close()
+
+
+def calc_hero_rank(xp):
+    xp = int(xp or 0)
+    tiers = [
+        (0, "Rookie Hero", "🌱", 100),
+        (100, "Skyline Defender", "🏙️", 250),
+        (250, "Lakefront Guardian", "⚡", 500),
+        (500, "Starlight Champion", "⭐", 1000),
+        (1000, "Cosmic Legend", "🌌", 2000),
+        (2000, "Chicago Sovereign", "👑", 5000),
+    ]
+    cur_t = tiers[0]
+    for t in tiers:
+        if xp >= t[0]:
+            cur_t = t
+    lvl = max(1, (xp // 100) + 1)
+    return {"level": lvl, "title": cur_t[1], "icon": cur_t[2], "next_xp": cur_t[3]}
 
 
 def is_vip_tier(tier):
@@ -767,11 +905,15 @@ class GGKHandler(BaseHTTPRequestHandler):
         token = c["ggk_session"].value
         conn = db_conn()
         row = conn.execute(
-            "SELECT u.id, u.username, u.email, u.hero_avatar, u.custom_avatar, u.hero_title, u.superpower, u.bio, u.tier, u.created_at FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?",
+            "SELECT u.id, u.username, u.email, u.hero_avatar, u.custom_avatar, u.hero_title, u.superpower, u.bio, COALESCE(u.xp,0) as xp, u.tier, u.created_at FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?",
             (token,),
         ).fetchone()
         conn.close()
-        return dict(row) if row else None
+        if not row:
+            return None
+        d = dict(row)
+        d["rank"] = calc_hero_rank(d.get("xp", 0))
+        return d
 
     def parse_traffic_source(self, ref_url, qs=None):
         qs = qs or {}
@@ -1002,11 +1144,18 @@ class GGKHandler(BaseHTTPRequestHandler):
             urls = [
                 ("/", "daily", "1.0"),
                 ("/directions", "weekly", "0.9"),
+                ("/comics", "weekly", "0.9"),
+                ("/lore", "weekly", "0.9"),
+                ("/news", "daily", "0.9"),
+                ("/downloads", "weekly", "0.8"),
                 ("/games/sky-hero-3d/", "weekly", "0.9"),
                 ("/games/lakefront-runner/", "weekly", "0.9"),
                 ("/games/kombat-arena/", "weekly", "0.9"),
                 ("/games/bean-defense/", "weekly", "0.9"),
                 ("/games/starlight-match/", "weekly", "0.9"),
+                ("/games/lucky-sky-jump/", "weekly", "0.9"),
+                ("/games/prism-wing-dash/", "weekly", "0.9"),
+                ("/games/hero-memory-match/", "weekly", "0.9"),
                 ("/privacy", "monthly", "0.4"),
                 ("/data-deletion", "monthly", "0.4"),
             ]
@@ -1030,6 +1179,22 @@ class GGKHandler(BaseHTTPRequestHandler):
         if path in ("/directions", "/how-to", "/help", "/guide"):
             self.record_visit("/directions", qs=qs)
             return self.serve_file(os.path.join(PUBLIC_DIR, "directions.html"))
+
+        if path in ("/comics", "/comic"):
+            self.record_visit("/comics", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "comics.html"))
+
+        if path in ("/lore", "/heroes", "/encyclopedia"):
+            self.record_visit("/lore", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "lore.html"))
+
+        if path in ("/news", "/blog"):
+            self.record_visit("/news", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "news.html"))
+
+        if path in ("/downloads", "/wallpapers", "/coloring"):
+            self.record_visit("/downloads", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "downloads.html"))
 
         if path == "/admin":
             fpath = os.path.join(PUBLIC_DIR, "admin.html")
@@ -1064,6 +1229,8 @@ class GGKHandler(BaseHTTPRequestHandler):
             referring_websites = [dict(r) for r in conn.execute("SELECT CASE WHEN referrer IS NULL OR referrer = '' THEN 'Direct (Typed URL / Bookmark / App)' ELSE referrer END as website, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits GROUP BY website, source ORDER BY cnt DESC LIMIT 25").fetchall()]
             search_keywords = [dict(r) for r in conn.execute("SELECT keyword, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits WHERE keyword IS NOT NULL AND keyword != '' GROUP BY keyword, COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 30").fetchall()]
             top_pages = [dict(r) for r in conn.execute("SELECT path, COUNT(*) as cnt FROM visits GROUP BY path ORDER BY cnt DESC LIMIT 15").fetchall()]
+            news_posts = [dict(r) for r in conn.execute("SELECT id, title, category, author, image_url, body, created_at FROM news_posts ORDER BY id DESC LIMIT 30").fetchall()]
+            polls = [dict(r) for r in conn.execute("SELECT id, question, options_json, created_at FROM polls ORDER BY id DESC LIMIT 15").fetchall()]
             recent_scores = [dict(r) for r in conn.execute("SELECT game_id, username, hero, score, created_at FROM scores ORDER BY id DESC LIMIT 30").fetchall()]
             u_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             v_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE tier IN ('vip_monthly','vip_lifetime','founder')").fetchone()[0]
@@ -1091,6 +1258,8 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "referring_websites": referring_websites,
                 "search_keywords": search_keywords,
                 "top_pages": top_pages,
+                "news_posts": news_posts,
+                "polls": polls,
                 "recent_scores": recent_scores,
                 "episode_urls": EPISODE_CLOUD_URLS,
             })
@@ -1188,6 +1357,64 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "custom_heroes": heroes,
                 "friends_count": friends_cnt,
                 "orders": orders,
+            })
+
+        if path == "/api/news":
+            conn = db_conn()
+            posts = [dict(r) for r in conn.execute("SELECT id, title, category, author, image_url, body, created_at FROM news_posts ORDER BY id DESC LIMIT 40").fetchall()]
+            conn.close()
+            return self.send_json({"posts": posts})
+
+        if path == "/api/polls":
+            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            ip = xff or (self.client_address[0] if self.client_address else "local")
+            user = self.get_current_user()
+            vkey = f"u:{user['id']}" if user else "ip:" + hashlib.sha256(ip.encode()).hexdigest()[:14]
+            conn = db_conn()
+            rows = conn.execute("SELECT id, question, options_json, created_at FROM polls ORDER BY id DESC LIMIT 12").fetchall()
+            out = []
+            for r in rows:
+                opts = json.loads(r["options_json"] or "[]")
+                counts = [0] * len(opts)
+                vrows = conn.execute("SELECT option_idx, COUNT(*) as c FROM poll_votes WHERE poll_id=? GROUP BY option_idx", (r["id"],)).fetchall()
+                for vr in vrows:
+                    if 0 <= vr["option_idx"] < len(counts):
+                        counts[vr["option_idx"]] = vr["c"]
+                mine = conn.execute("SELECT option_idx FROM poll_votes WHERE poll_id=? AND voter_key=?", (r["id"], vkey)).fetchone()
+                out.append({
+                    "id": r["id"],
+                    "question": r["question"],
+                    "options": opts,
+                    "counts": counts,
+                    "total_votes": sum(counts),
+                    "my_vote": mine["option_idx"] if mine else None,
+                })
+            conn.close()
+            return self.send_json({"polls": out})
+
+        if path == "/api/missions":
+            user = self.get_current_user()
+            day_key = time.strftime("%Y-%m-%d", time.gmtime())
+            missions = [
+                {"id": "daily_checkin", "title": "🏙️ Daily Chicago HQ Check-In", "desc": "Sign in and report for duty in Chicago!", "xp": 50},
+                {"id": "play_arcade", "title": "🎮 Play Any Game in the 8-Game Arcade", "desc": "Launch a game and defend the skyline!", "xp": 75},
+                {"id": "read_comic_lore", "title": "📖 Explore Comics or Hero Lore", "desc": "Read a Digital Comic chapter or Hero Bio!", "xp": 60},
+                {"id": "vote_poll", "title": "🗳️ Vote in a Live Community Fan Poll", "desc": "Help decide the next episode & merch drop!", "xp": 65},
+                {"id": "daily_trivia", "title": "🧠 Complete the Daily Superhero Trivia Quiz", "desc": "Test your Gods, Goddesses & Kings knowledge!", "xp": 120},
+            ]
+            claimed = set()
+            if user:
+                conn = db_conn()
+                for r in conn.execute("SELECT mission_id FROM missions_log WHERE user_id=? AND day_key=?", (user["id"], day_key)).fetchall():
+                    claimed.add(r["mission_id"])
+                conn.close()
+            for m in missions:
+                m["claimed"] = m["id"] in claimed
+            return self.send_json({
+                "day_key": day_key,
+                "missions": missions,
+                "xp": user["xp"] if user else 0,
+                "rank": user["rank"] if user else calc_hero_rank(0),
             })
 
         if path == "/api/hero-studio/wall":
@@ -1439,7 +1666,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Not found"}, 404)
 
         # Static website files (public/)
-        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/"):
+        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/"):
             self.record_visit(path, qs=qs)
         full = self.safe_join(PUBLIC_DIR, path)
         if full and os.path.isfile(full):
@@ -1886,6 +2113,97 @@ class GGKHandler(BaseHTTPRequestHandler):
             conn.commit()
             conn.close()
             return self.send_json({"ok": True, "message": f"You're on the VIP Drop List for {pname}! We'll email {email} the moment it launches!"})
+
+        if path == "/api/polls/vote":
+            poll_id = int(data.get("poll_id", 0) or 0)
+            opt_idx = int(data.get("option_idx", -1))
+            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            ip = xff or (self.client_address[0] if self.client_address else "local")
+            user = self.get_current_user()
+            vkey = f"u:{user['id']}" if user else "ip:" + hashlib.sha256(ip.encode()).hexdigest()[:14]
+            conn = db_conn()
+            prow = conn.execute("SELECT options_json FROM polls WHERE id=?", (poll_id,)).fetchone()
+            if not prow:
+                conn.close()
+                return self.send_json({"error": "Poll not found"}, 404)
+            opts = json.loads(prow["options_json"] or "[]")
+            if opt_idx < 0 or opt_idx >= len(opts):
+                conn.close()
+                return self.send_json({"error": "Invalid option"}, 400)
+            now = int(time.time())
+            conn.execute(
+                "INSERT INTO poll_votes (poll_id, voter_key, option_idx, created_at) VALUES (?,?,?,?) ON CONFLICT(poll_id, voter_key) DO UPDATE SET option_idx=excluded.option_idx",
+                (poll_id, vkey, opt_idx, now),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/missions/claim":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Log in or Join Free to earn Hero XP & Rank Badges!"}, 401)
+            mid = str(data.get("mission_id", "")).strip()
+            xp_map = {"daily_checkin": 50, "play_arcade": 75, "read_comic_lore": 60, "vote_poll": 65, "daily_trivia": 120}
+            if mid not in xp_map:
+                return self.send_json({"error": "Unknown mission"}, 400)
+            day_key = time.strftime("%Y-%m-%d", time.gmtime())
+            xp_add = xp_map[mid]
+            conn = db_conn()
+            exists = conn.execute("SELECT 1 FROM missions_log WHERE user_id=? AND mission_id=? AND day_key=?", (user["id"], mid, day_key)).fetchone()
+            if exists:
+                conn.close()
+                return self.send_json({"ok": True, "already_claimed": True, "xp": user["xp"], "rank": user["rank"]})
+            conn.execute(
+                "INSERT INTO missions_log (user_id, mission_id, day_key, xp_earned, created_at) VALUES (?,?,?,?,?)",
+                (user["id"], mid, day_key, xp_add, int(time.time())),
+            )
+            conn.execute("UPDATE users SET xp = COALESCE(xp, 0) + ? WHERE id = ?", (xp_add, user["id"]))
+            new_xp = conn.execute("SELECT COALESCE(xp, 0) FROM users WHERE id = ?", (user["id"],)).fetchone()[0]
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "xp_earned": xp_add, "xp": new_xp, "rank": calc_hero_rank(new_xp)})
+
+        if path == "/api/admin/post-news":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            title = clean_text(data.get("title", ""), 140)
+            category = clean_text(data.get("category", "Announcement"), 40) or "Announcement"
+            body = clean_text(data.get("body", ""), 2000)
+            img = clean_text(data.get("image_url", "/assets/cover_hero.jpg"), 300) or "/assets/cover_hero.jpg"
+            if len(title) < 3 or len(body) < 6:
+                return self.send_json({"error": "Enter a title and post message"}, 400)
+            conn = db_conn()
+            conn.execute(
+                "INSERT INTO news_posts (title, category, author, image_url, body, created_at) VALUES (?,?,?,?,?,?)",
+                (title, category, "Founder • Gods, Goddesses & Kings", img, body, int(time.time())),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/delete-news":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            nid = int(data.get("id", 0) or 0)
+            conn = db_conn()
+            conn.execute("DELETE FROM news_posts WHERE id=?", (nid,))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/create-poll":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            question = clean_text(data.get("question", ""), 160)
+            opts = [clean_text(x, 70) for x in (data.get("options") or []) if clean_text(x, 70)]
+            if len(question) < 5 or len(opts) < 2:
+                return self.send_json({"error": "Enter a question and at least 2 options"}, 400)
+            conn = db_conn()
+            conn.execute("INSERT INTO polls (question, options_json, created_at) VALUES (?,?,?)", (question, json.dumps(opts[:6]), int(time.time())))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
 
         if path == "/api/store/checkout":
             user = self.get_current_user()

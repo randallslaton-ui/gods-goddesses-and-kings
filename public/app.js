@@ -71,6 +71,7 @@
     loadHeroWall();
     if (state.user) { loadFriends(); connectDmStream(); }
     loadLeaderboard();
+    loadMissions();
   }
 
   async function doLogout() {
@@ -110,9 +111,10 @@
       </div>
     `;
     const topScore = (d.best_scores && d.best_scores.length) ? d.best_scores[0].best_score : 0;
+    const rk = u.rank || { level: 1, title: 'Rookie Hero', icon: '🌱' };
     document.getElementById('profileStats').innerHTML = `
-      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#ffd54f;font-size:16px">${Number(topScore).toLocaleString()}</b><div style="font-size:10px;color:#94a3b8">TOP SCORE</div></div>
-      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#00f0ff;font-size:16px">${d.total_scores || 0}</b><div style="font-size:10px;color:#94a3b8">GAMES</div></div>
+      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#ffd54f;font-size:15px">${rk.icon} LVL ${rk.level}</b><div style="font-size:10px;color:#94a3b8">${u.xp || 0} XP • ${escapeHtml(rk.title)}</div></div>
+      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#00f0ff;font-size:16px">${Number(topScore).toLocaleString()}</b><div style="font-size:10px;color:#94a3b8">TOP SCORE</div></div>
       <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#c084fc;font-size:16px">${d.friends_count || 0}</b><div style="font-size:10px;color:#94a3b8">FRIENDS</div></div>
       <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#86efac;font-size:16px">${(d.custom_heroes || []).length}</b><div style="font-size:10px;color:#94a3b8">HERO CARDS</div></div>
     `;
@@ -1277,6 +1279,105 @@
       msg.textContent = r.data.error || 'Could not update profile';
     }
   };
+
+  // --- DAILY MISSIONS & CHICAGO SUPERHERO TRIVIA QUIZ ---
+  async function loadMissions() {
+    const ml = document.getElementById('missionsList');
+    const rp = document.getElementById('missionRankPill');
+    if (!ml) return;
+    const r = await api('/api/missions');
+    if (!r.ok) return;
+    const d = r.data;
+    if (rp && d.rank) rp.textContent = `${d.rank.icon} LVL ${d.rank.level} ${d.rank.title} • ${d.xp} XP`;
+    ml.innerHTML = '';
+    (d.missions || []).forEach(m => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111a36;border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:9px 12px';
+      row.innerHTML = `<div><b style="font-size:13px;color:#e2e8f0">${escapeHtml(m.title)}</b><div style="font-size:11px;color:#94a3b8">${escapeHtml(m.desc)}</div></div>
+        <button class="btn sm ${m.claimed ? 'ghost' : 'cyan'}" ${m.claimed ? 'disabled' : ''}>${m.claimed ? '✅ Done' : '+' + m.xp + ' XP'}</button>`;
+      const btn = row.querySelector('button');
+      if (!m.claimed) {
+        btn.onclick = async () => {
+          const cr = await api('/api/missions/claim', { method: 'POST', body: JSON.stringify({ mission_id: m.id }) });
+          const mt = document.getElementById('missionToast');
+          if (cr.ok) {
+            mt.style.color = '#86efac';
+            mt.textContent = `🎉 Claimed +${cr.data.xp_earned || m.xp} XP! Rank: ${cr.data.rank.icon} LVL ${cr.data.rank.level} ${cr.data.rank.title}`;
+            loadMissions();
+          } else {
+            mt.style.color = '#fda4af';
+            mt.textContent = cr.data.error || 'Log in or Join Free to earn Hero XP!';
+            openAuth('login');
+          }
+        };
+      }
+      ml.appendChild(row);
+    });
+  }
+
+  const TRIVIA = [
+    { q: 'Which city are the Gods, Goddesses & Kings family superheroes protecting?', opts: ['New York', 'Chicago, Illinois', 'Los Angeles', 'Miami'], ans: 1 },
+    { q: 'Which hero was chosen by the legendary floating golden Crown of Stars in Episode 2?', opts: ['Lord Umbra', 'Baby God Lucky #7', 'Shadow Titan', 'Magma Colossus'], ans: 1 },
+    { q: 'What are Rakesha\'s signature superpowers?', opts: ['Magma & Lava', 'Wind & Cyan-Magenta Prism Wings', 'Mirror Illusions', 'Laser Beams'], ans: 1 },
+    { q: 'Which iconic Chicago landmark do you defend in Cosmic Tower Defense?', opts: ['Millennium Park (The Chrome Bean)', 'Golden Gate Bridge', 'Statue of Liberty', 'Space Needle'], ans: 0 },
+    { q: 'What is The Goddess TT\'s royal superhero power?', opts: ['Cosmic Starlight & 5-Point Star Halo', 'Ice Skates', 'Sandstorms', 'Earthquakes'], ans: 0 },
+    { q: 'Which brother duo teams up with Cryo-Lightning Speed & Violet Star-Shields?', opts: ['Umbra & Titan', 'Kid Ice God Eli & Super God Elias', 'King Jr. & Obsidian', 'Lucky #7 & Magma'], ans: 1 },
+  ];
+  let trIdx = 0, trCorrect = 0;
+
+  function renderTrivia() {
+    const box = document.getElementById('triviaBox');
+    const prog = document.getElementById('triviaProgress');
+    if (!box) return;
+    if (trIdx >= TRIVIA.length) {
+      prog.textContent = 'COMPLETE!';
+      box.innerHTML = `<div style="text-align:center;padding:10px 0">
+        <div style="font-size:32px">🏆</div>
+        <b style="color:#ffd54f;font-size:18px">You scored ${trCorrect} / ${TRIVIA.length}!</b>
+        <p style="font-size:12px;color:#cbd5e1;margin:6px 0 12px">Claim your +120 Daily Trivia XP bonus and show off your Chicago superhero knowledge!</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn sm" id="btnTriviaXp" style="background:linear-gradient(135deg,#10b981,#00f0ff);color:#050814">⚡ Claim +120 Trivia XP</button>
+          <button class="btn sm ghost" id="btnTriviaRestart">🔄 Play Quiz Again</button>
+        </div>
+        <div id="triviaXpMsg" style="font-size:12px;color:#86efac;font-weight:800;margin-top:8px"></div>
+      </div>`;
+      box.querySelector('#btnTriviaRestart').onclick = () => { trIdx = 0; trCorrect = 0; renderTrivia(); };
+      box.querySelector('#btnTriviaXp').onclick = async () => {
+        const cr = await api('/api/missions/claim', { method: 'POST', body: JSON.stringify({ mission_id: 'daily_trivia' }) });
+        const m = box.querySelector('#triviaXpMsg');
+        if (cr.ok) {
+          m.textContent = cr.data.already_claimed ? '✅ Already claimed today! Come back tomorrow!' : `🎉 +${cr.data.xp_earned} XP added to your Hero Profile!`;
+          loadMissions();
+        } else {
+          m.style.color = '#fda4af';
+          m.textContent = cr.data.error || 'Log in to save your Trivia XP!';
+          openAuth('login');
+        }
+      };
+      return;
+    }
+    const item = TRIVIA[trIdx];
+    prog.textContent = `Q ${trIdx + 1}/${TRIVIA.length}`;
+    box.innerHTML = `<div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:10px;line-height:1.45">${escapeHtml(item.q)}</div>
+      <div id="trOpts" style="display:flex;flex-direction:column;gap:7px"></div>
+      <div id="trFeed" style="font-size:12px;font-weight:800;margin-top:8px;min-height:16px"></div>`;
+    const optBox = box.querySelector('#trOpts');
+    item.opts.forEach((op, i) => {
+      const b = document.createElement('button');
+      b.className = 'btn sm ghost';
+      b.style.cssText = 'justify-content:flex-start;text-align:left;padding:9px 12px';
+      b.textContent = op;
+      b.onclick = () => {
+        const fb = box.querySelector('#trFeed');
+        if (i === item.ans) { trCorrect++; fb.style.color = '#86efac'; fb.textContent = '✅ Correct! Chicago Hero Power!'; }
+        else { fb.style.color = '#fda4af'; fb.textContent = '❌ Answer: ' + item.opts[item.ans]; }
+        optBox.querySelectorAll('button').forEach(x => x.disabled = true);
+        setTimeout(() => { trIdx++; renderTrivia(); }, 850);
+      };
+      optBox.appendChild(b);
+    });
+  }
+  renderTrivia();
 
   bootstrap();
 })();

@@ -78,6 +78,7 @@
 
     <div id="tabFeed"></div>
     <div id="tabTraffic" class="hidden"></div>
+    <div id="tabPublish" class="hidden"></div>
     <div id="tabChat" class="hidden"></div>
     <div id="tabOrders" class="hidden"></div>
     <div id="tabUsers" class="hidden"></div>
@@ -86,14 +87,15 @@
   </div>
 </div>
 
-<nav class="bottom-nav hidden" id="bottomNav" style="grid-template-columns:repeat(7,1fr)">
-  <button class="bnav active" data-t="feed">📡<span>Live Feed</span></button>
-  <button class="bnav" data-t="traffic">🔍<span>Traffic/SEO</span></button>
+<nav class="bottom-nav hidden" id="bottomNav" style="grid-template-columns:repeat(8,1fr)">
+  <button class="bnav active" data-t="feed">📡<span>Feed</span></button>
+  <button class="bnav" data-t="traffic">🔍<span>Traffic</span></button>
+  <button class="bnav" data-t="publish">📰<span>Publish</span></button>
   <button class="bnav" data-t="chat">💬<span>Chats</span></button>
   <button class="bnav" data-t="orders">🛍️<span>Orders</span></button>
-  <button class="bnav" data-t="users">👥<span>Members</span></button>
+  <button class="bnav" data-t="users">👥<span>Users</span></button>
   <button class="bnav" data-t="heroes">🦸<span>Heroes</span></button>
-  <button class="bnav" data-t="episodes">🎬<span>Episodes</span></button>
+  <button class="bnav" data-t="episodes">🎬<span>Video</span></button>
 </nav>
 
 <script>
@@ -314,6 +316,58 @@
       </div>
     `;
 
+    // Publish News & Create Live Fan Polls from Phone!
+    const pb = document.getElementById('tabPublish');
+    pb.innerHTML = `
+      <h3 style="color:#ffd54f;margin-bottom:8px">📰 Publish News Post &amp; Live Fan Polls (Right From Your Phone!)</h3>
+      <div class="card">
+        <b style="color:#00f0ff">✍️ Post New Article to /news Blog</b>
+        <input class="input" id="pubTitle" placeholder="Headline (e.g. Episode 7 Teaser Dropping Soon!)">
+        <select class="input" id="pubCat">
+          <option>Announcement</option><option>Episode Update</option><option>New Game</option><option>Merch Drop</option><option>Behind the Scenes</option>
+        </select>
+        <select class="input" id="pubImg">
+          <option value="/assets/cover_hero.jpg">Cover Art (All Heroes)</option>
+          <option value="/assets/heroes/king.jpg">The King Jr.</option>
+          <option value="/assets/heroes/rakesha.jpg">Rakesha</option>
+          <option value="/assets/heroes/goddess_tt.jpg">The Goddess TT</option>
+          <option value="/assets/heroes/ice_eli.jpg">Kid Ice God Eli</option>
+          <option value="/assets/heroes/super_elias.jpg">Super God Elias</option>
+          <option value="/assets/heroes/lucky7.jpg">Baby God Lucky #7</option>
+          <option value="/assets/merch/fig_ultimate_collector_set.jpg">Action Figures Set</option>
+        </select>
+        <textarea class="input" id="pubBody" rows="3" placeholder="Write your update for Chicago fans..."></textarea>
+        <button class="btn" id="btnPublishPost">🚀 Publish News Post Live</button>
+        <div id="pubMsg" style="font-size:12px;color:#86efac;font-weight:800"></div>
+      </div>
+      <div class="card">
+        <b style="color:#00f0ff">🗳️ Launch a New Live Fan Poll</b>
+        <input class="input" id="pollQ" placeholder="Poll Question (e.g. What color hoodie next?)">
+        <input class="input" id="pollOpts" placeholder="Options separated by commas (e.g. Gold & Black, Royal Purple, Emerald Green)">
+        <button class="btn cyan" id="btnCreatePoll">🗳️ Launch Poll on /news</button>
+        <div id="pollCreateMsg" style="font-size:12px;color:#86efac;font-weight:800"></div>
+      </div>
+      <h4 style="color:#ffd54f;margin:10px 0 6px">Published News Posts (${(data.news_posts||[]).length})</h4>
+      ${(data.news_posts||[]).map(p => `<div class="card"><div class="row"><div><b>${esc(p.title)}</b><div style="font-size:11px;color:#94a3b8">${esc(p.category)} • ${fmtTime(p.created_at)}</div></div><button class="btn sm red del-n" data-id="${p.id}">🗑</button></div></div>`).join('')}
+    `;
+    pb.querySelector('#btnPublishPost').onclick = async () => {
+      const r = await api('/api/admin/post-news', { method:'POST', body:JSON.stringify({
+        title: pb.querySelector('#pubTitle').value.trim(),
+        category: pb.querySelector('#pubCat').value,
+        image_url: pb.querySelector('#pubImg').value,
+        body: pb.querySelector('#pubBody').value.trim(),
+      }) });
+      pb.querySelector('#pubMsg').textContent = r.ok ? '✅ Published live to /news!' : (r.data.error || 'Error');
+      if (r.ok) loadDash();
+    };
+    pb.querySelector('#btnCreatePoll').onclick = async () => {
+      const opts = pb.querySelector('#pollOpts').value.split(',').map(x=>x.trim()).filter(Boolean);
+      const r = await api('/api/admin/create-poll', { method:'POST', body:JSON.stringify({ question: pb.querySelector('#pollQ').value.trim(), options: opts }) });
+      pb.querySelector('#pollCreateMsg').textContent = r.ok ? '✅ Poll live on /news!' : (r.data.error || 'Error');
+      if (r.ok) loadDash();
+    };
+    pb.querySelectorAll('.del-n').forEach(b => b.onclick = async () => { await api('/api/admin/delete-news', { method:'POST', body:JSON.stringify({ id: Number(b.dataset.id) }) }); loadDash(); });
+
     // Live Activity Monitor Feed (Everything happening on your website!)
     const fb = document.getElementById('tabFeed');
     const events = [];
@@ -380,7 +434,7 @@
 
   function switchTab(t) {
     curTab = t;
-    ['feed','traffic','chat','orders','users','episodes','heroes'].forEach(k => {
+    ['feed','traffic','publish','chat','orders','users','episodes','heroes'].forEach(k => {
       document.getElementById('tab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== t);
     });
     document.querySelectorAll('.bnav').forEach(b => b.classList.toggle('active', b.dataset.t === t));

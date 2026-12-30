@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chicago Superhero Memory Match — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(circle at top,#111a36,#050814);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:14px;display:flex;flex-direction:column;align-items:center}
+  .top{width:100%;max-width:720px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .title{color:#ffd54f;font-size:20px;font-weight:900}
+  .stats{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#0b1126;border:1px solid rgba(0,240,255,.35);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;color:#00f0ff}
+  .diff-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;justify-content:center}
+  .btn{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;border:none;border-radius:10px;padding:8px 14px;font-weight:900;font-size:13px;cursor:pointer}
+  .btn.ghost{background:#111a36;color:#e2e8f0;border:1px solid rgba(148,163,184,.35)}
+  .btn.active{background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#050814}
+  .grid{display:grid;gap:10px;width:100%;max-width:680px}
+  .card{aspect-ratio:3/3.6;perspective:700px;cursor:pointer}
+  .inner{position:relative;width:100%;height:100%;transition:transform .38s;transform-style:preserve-3d}
+  .card.flip .inner,.card.matched .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+  .front{background:linear-gradient(135deg,#111a36,#1e1b4b);border:2px solid rgba(255,213,79,.45)}
+  .front img{width:54%;opacity:.9;border-radius:8px}
+  .back{transform:rotateY(180deg);background:#0b1126;border:2px solid #00f0ff;padding:4px}
+  .card.matched .back{border-color:#34d399;box-shadow:0 0 14px rgba(52,211,153,.55)}
+  .back img{width:100%;height:78%;object-fit:cover;object-position:top;border-radius:8px}
+  .back span{font-size:10px;font-weight:900;color:#ffd54f;margin-top:4px;text-align:center;line-height:1.1}
+  .win{margin-top:14px;background:#0b1126;border:2px solid #34d399;border-radius:14px;padding:14px 20px;text-align:center;display:none;max-width:460px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="title">🧠 CHICAGO HERO MEMORY MATCH</div>
+  <div class="stats">
+    <div class="pill">MOVES: <span id="uMoves">0</span></div>
+    <div class="pill" style="color:#ffd54f">STREAK: <span id="uStreak">0</span>x</div>
+    <div class="pill" style="color:#86efac">SCORE: <span id="uScore">0</span></div>
+    <div class="pill">⏱ <span id="uTime">0</span>s</div>
+  </div>
+</div>
+<div class="diff-bar">
+  <button class="btn ghost active" data-pairs="6">Easy (12 Cards)</button>
+  <button class="btn ghost" data-pairs="8">Hero (16 Cards)</button>
+  <button class="btn ghost" data-pairs="12">Cosmic (24 Cards)</button>
+  <button class="btn" id="btnReset">🔄 New Shuffle</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="win" id="winBox">
+  <h3 style="color:#34d399;font-size:22px">🏆 CHICAGO MEMORY CHAMPION!</h3>
+  <p id="winTxt" style="margin:6px 0 10px;color:#ffd54f;font-weight:800"></p>
+  <button class="btn" id="btnPlayAgain">🎮 Play Again</button>
+</div>
+<script>
+(() => {
+  const DECK = [
+    { id:'king', name:'The King Jr.', img:'/assets/heroes/king.jpg' },
+    { id:'rakesha', name:'Rakesha', img:'/assets/heroes/rakesha.jpg' },
+    { id:'goddess_tt', name:'The Goddess TT', img:'/assets/heroes/goddess_tt.jpg' },
+    { id:'ice_eli', name:'Kid Ice God Eli', img:'/assets/heroes/ice_eli.jpg' },
+    { id:'super_elias', name:'Super God Elias', img:'/assets/heroes/super_elias.jpg' },
+    { id:'lucky7', name:'Baby God Lucky #7', img:'/assets/heroes/lucky7.jpg' },
+    { id:'umbra', name:'Lord Umbra', img:'/assets/heroes/villain_umbra.png' },
+    { id:'titan', name:'Shadow Titan', img:'/assets/heroes/villain_titan.png' },
+    { id:'empress', name:'Eclipse Empress', img:'/assets/heroes/villain_empress.png' },
+    { id:'magma', name:'Magma Colossus', img:'/assets/heroes/villain_magma.png' },
+    { id:'obsidian', name:'Obsidian Phantom', img:'/assets/heroes/villain_obsidian.png' },
+    { id:'crest', name:'GGK Crest', img:'/assets/logos/logo_ggk_chicago.jpg' },
+  ];
+  let pairCount = 6, first = null, second = null, lock = false, moves = 0, streak = 0, score = 0, matched = 0, secs = 0, timer = null;
+
+  function start(pairs = pairCount) {
+    pairCount = pairs; first = second = null; lock = false; moves = 0; streak = 0; score = 0; matched = 0; secs = 0;
+    clearInterval(timer);
+    timer = setInterval(() => { secs++; document.getElementById('uTime').textContent = secs; }, 1000);
+    document.getElementById('winBox').style.display = 'none';
+    updateHud();
+    const chosen = DECK.slice(0, pairCount);
+    const cards = [...chosen, ...chosen].sort(() => Math.random() - 0.5);
+    const g = document.getElementById('grid');
+    g.style.gridTemplateColumns = pairCount === 12 ? 'repeat(6, 1fr)' : 'repeat(4, 1fr)';
+    g.innerHTML = '';
+    cards.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'card'; el.dataset.id = c.id;
+      el.innerHTML = `<div class="inner"><div class="face front"><img src="/assets/logos/logo_ggk_chicago.jpg" alt="GGK"></div><div class="face back"><img src="${c.img}" alt="${c.name}"><span>${c.name}</span></div></div>`;
+      el.onclick = () => flip(el);
+      g.appendChild(el);
+    });
+  }
+
+  function updateHud() {
+    document.getElementById('uMoves').textContent = moves;
+    document.getElementById('uStreak').textContent = streak;
+    document.getElementById('uScore').textContent = score.toLocaleString();
+  }
+
+  function flip(el) {
+    if (lock || el.classList.contains('flip') || el.classList.contains('matched')) return;
+    el.classList.add('flip');
+    if (!first) { first = el; return; }
+    second = el; moves++; lock = true;
+    if (first.dataset.id === second.dataset.id) {
+      streak++; score += 150 * streak; matched++;
+      first.classList.add('matched'); second.classList.add('matched');
+      first = second = null; lock = false; updateHud();
+      if (matched === pairCount) {
+        clearInterval(timer);
+        const timeBonus = Math.max(0, (pairCount * 15 - secs) * 20);
+        score += timeBonus; updateHud();
+        document.getElementById('winTxt').textContent = `Score: ${score.toLocaleString()} (${moves} moves in ${secs}s)!`;
+        document.getElementById('winBox').style.display = 'block';
+        fetch('/api/scores', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ game_id:'hero-memory-match', score, hero:'Chicago Squad' }) }).catch(() => {});
+      }
+    } else {
+      streak = 0; updateHud();
+      setTimeout(() => { first.classList.remove('flip'); second.classList.remove('flip'); first = second = null; lock = false; }, 650);
+    }
+  }
+
+  document.querySelectorAll('[data-pairs]').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('[data-pairs]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      start(Number(b.dataset.pairs));
+    };
+  });
+  document.getElementById('btnReset').onclick = () => start(pairCount);
+  document.getElementById('btnPlayAgain').onclick = () => start(pairCount);
+  start(6);
+})();
+</script>
+</body>
+</html>

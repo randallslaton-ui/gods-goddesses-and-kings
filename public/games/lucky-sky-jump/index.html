@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lucky #7's Chicago Sky Jump — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+  body{background:#050814;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .wrap{position:relative;width:100%;max-width:480px;height:100vh;max-height:820px;background:linear-gradient(180deg,#090f2c,#111d4a 60%,#1e1b4b);overflow:hidden;border:2px solid rgba(52,211,153,.4);border-radius:14px}
+  canvas{width:100%;height:100%;display:block}
+  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
+  .pill{background:rgba(5,8,20,.82);border:1px solid rgba(255,213,79,.45);border-radius:10px;padding:6px 10px;font-weight:900;font-size:13px;color:#ffd54f}
+  .overlay{position:absolute;inset:0;background:rgba(5,8,20,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px;z-index:10}
+  .overlay.hidden{display:none}
+  .btn{background:linear-gradient(135deg,#34d399,#ffd54f);color:#050814;border:none;border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;cursor:pointer}
+  .touch-bar{position:absolute;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:6}
+  .tbtn{pointer-events:auto;width:82px;height:66px;border-radius:16px;background:rgba(15,23,42,.7);border:2px solid rgba(52,211,153,.55);color:#fff;font-size:26px;font-weight:900}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="cv" width="480" height="760"></canvas>
+  <div class="hud">
+    <div class="pill">🍀 SCORE: <span id="uiScore">0</span></div>
+    <div class="pill" style="color:#00f0ff;border-color:rgba(0,240,255,.45)">🏙️ ALT: <span id="uiAlt">0</span>m</div>
+    <div class="pill" style="color:#86efac">BEST: <span id="uiBest">0</span></div>
+  </div>
+  <div class="touch-bar">
+    <button class="tbtn" id="btnLeft">◀</button>
+    <button class="tbtn" id="btnRight">▶</button>
+  </div>
+  <div class="overlay" id="startOv">
+    <img src="/assets/heroes/lucky7.jpg" alt="Lucky #7" style="width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid #ffd54f">
+    <h1 style="color:#ffd54f;font-size:26px">🍀 LUCKY #7's CHICAGO SKY JUMP</h1>
+    <p style="color:#cbd5e1;font-size:14px;line-height:1.5;max-width:340px">Bounce Baby God Lucky #7 from Chicago's skyline all the way to the stars! Grab Golden 7 Stars (+77 pts), hit emerald super-springs, and dodge Shadow Drones!</p>
+    <div style="font-size:12px;color:#86efac;background:rgba(16,185,129,.15);padding:8px 12px;border-radius:10px">PC: <b>A/D</b> or <b>◀/▶</b> to Steer &nbsp;|&nbsp; Phone: Hold <b>◀ ▶</b> or Drag</div>
+    <button class="btn" id="btnPlay">🚀 JUMP INTO CHICAGO SKY!</button>
+  </div>
+  <div class="overlay hidden" id="overOv">
+    <h2 style="color:#fda4af;font-size:28px">CROWN OF STARS LANDING!</h2>
+    <div id="finalTxt" style="font-size:18px;color:#ffd54f;font-weight:900"></div>
+    <div id="scoreSaveTxt" style="font-size:12px;color:#86efac"></div>
+    <button class="btn" id="btnRetry">🔄 PLAY AGAIN</button>
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const heroImg = new Image(); heroImg.src = '/assets/heroes/lucky7_sprite.png';
+  const droneImg = new Image(); droneImg.src = '/assets/heroes/villain_obsidian.png';
+  const actx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(freq, dur=0.1, type='triangle', vol=0.12) {
+    try {
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch(e){}
+  }
+
+  let best = Number(localStorage.getItem('ggk_lucky_best') || 0);
+  document.getElementById('uiBest').textContent = best;
+
+  let running = false, score = 0, alt = 0, bonus = 0;
+  let player, plats, stars, drones, particles;
+  const keys = { left: false, right: false };
+
+  function reset() {
+    score = 0; alt = 0; bonus = 0;
+    player = { x: W/2, y: H - 140, vx: 0, vy: -14, w: 54, h: 64, face: 1, shield: 0 };
+    plats = [{ x: W/2 - 55, y: H - 70, w: 110, type: 'solid', vx: 0 }];
+    stars = []; drones = []; particles = [];
+    for (let y = H - 150; y > -200; y -= 72) spawnPlat(y);
+    running = true;
+    document.getElementById('startOv').classList.add('hidden');
+    document.getElementById('overOv').classList.add('hidden');
+  }
+
+  function spawnPlat(y) {
+    const r = Math.random();
+    const type = r < 0.16 ? 'boost' : (r < 0.36 ? 'move' : 'solid');
+    const w = type === 'boost' ? 86 : 96;
+    const x = 16 + Math.random() * (W - w - 32);
+    plats.push({ x, y, w, type, vx: type === 'move' ? (Math.random() < 0.5 ? 2.1 : -2.1) : 0 });
+    if (Math.random() < 0.35) stars.push({ x: x + w/2, y: y - 28, taken: false });
+    if (alt > 120 && Math.random() < 0.11) drones.push({ x: 40 + Math.random()*(W-80), y: y - 54, vx: (Math.random()<0.5?1.7:-1.7), alive: true });
+  }
+
+  function burst(x, y, col, n=12) {
+    for (let i=0;i<n;i++) particles.push({ x, y, vx:(Math.random()-0.5)*7, vy:(Math.random()-0.5)*7, life:28, col });
+  }
+
+  function saveScore(sc) {
+    if (sc > best) { best = sc; localStorage.setItem('ggk_lucky_best', String(best)); document.getElementById('uiBest').textContent = best; }
+    fetch('/api/scores', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ game_id:'lucky-sky-jump', score: sc, hero:'Baby God Lucky #7' }) })
+      .then(r => r.ok ? (document.getElementById('scoreSaveTxt').textContent = '🏆 High score posted to Chicago Leaderboard!') : '')
+      .catch(() => {});
+  }
+
+  function endGame() {
+    running = false;
+    beep(180, 0.35, 'sawtooth', 0.14);
+    document.getElementById('finalTxt').textContent = `SCORE: ${score.toLocaleString()} • ALTITUDE: ${alt}m`;
+    document.getElementById('scoreSaveTxt').textContent = '';
+    document.getElementById('overOv').classList.remove('hidden');
+    saveScore(score);
+  }
+
+  function update() {
+    if (!running) return;
+    if (keys.left) { player.vx -= 0.95; player.face = -1; }
+    if (keys.right) { player.vx += 0.95; player.face = 1; }
+    player.vx *= 0.86;
+    player.x += player.vx;
+    if (player.x < -25) player.x = W + 20;
+    if (player.x > W + 25) player.x = -20;
+
+    player.vy += 0.44;
+    player.y += player.vy;
+    if (player.shield > 0) player.shield--;
+
+    // Platform collisions (falling only)
+    if (player.vy > 0) {
+      for (const p of plats) {
+        if (player.x + 18 > p.x && player.x - 18 < p.x + p.w && player.y + 28 >= p.y && player.y + 28 <= p.y + 18) {
+          if (p.type === 'boost') {
+            player.vy = -21; player.shield = 45;
+            beep(660, 0.2, 'sine', 0.15);
+            burst(player.x, p.y, '#ffd54f', 18);
+          } else {
+            player.vy = -13.5;
+            beep(380, 0.08, 'triangle', 0.1);
+            burst(player.x, p.y, '#34d399', 6);
+          }
+          break;
+        }
+      }
+    }
+
+    // Move platforms & drones
+    for (const p of plats) {
+      if (p.vx) { p.x += p.vx; if (p.x < 8 || p.x + p.w > W - 8) p.vx *= -1; }
+    }
+    for (const d of drones) {
+      if (!d.alive) continue;
+      d.x += d.vx; if (d.x < 24 || d.x > W - 24) d.vx *= -1;
+      const dx = player.x - d.x, dy = player.y - d.y;
+      if (Math.hypot(dx, dy) < 34) {
+        if (player.vy > 0 || player.shield > 0) {
+          d.alive = false; player.vy = -16; bonus += 150;
+          beep(520, 0.16, 'square', 0.12);
+          burst(d.x, d.y, '#c084fc', 16);
+        } else {
+          endGame(); return;
+        }
+      }
+    }
+
+    // Collect Lucky 7 Stars
+    for (const st of stars) {
+      if (!st.taken && Math.hypot(player.x - st.x, player.y - st.y) < 32) {
+        st.taken = true; bonus += 77;
+        beep(820, 0.12, 'sine', 0.13);
+        burst(st.x, st.y, '#ffd54f', 10);
+      }
+    }
+
+    // Scroll camera upward
+    if (player.y < H * 0.42) {
+      const diff = H * 0.42 - player.y;
+      player.y = H * 0.42;
+      alt += Math.floor(diff * 0.25);
+      for (const p of plats) p.y += diff;
+      for (const st of stars) st.y += diff;
+      for (const d of drones) d.y += diff;
+      for (const pt of particles) pt.y += diff;
+    }
+
+    plats = plats.filter(p => p.y < H + 40);
+    stars = stars.filter(s => !s.taken && s.y < H + 40);
+    drones = drones.filter(d => d.alive && d.y < H + 40);
+    let topY = plats.reduce((m, p) => Math.min(m, p.y), H);
+    while (topY > -80) { topY -= 68 + Math.random() * 14; spawnPlat(topY); }
+
+    for (const pt of particles) { pt.x += pt.vx; pt.y += pt.vy; pt.life--; }
+    particles = particles.filter(p => p.life > 0);
+
+    score = alt * 5 + bonus;
+    document.getElementById('uiScore').textContent = score.toLocaleString();
+    document.getElementById('uiAlt').textContent = alt;
+
+    if (player.y > H + 70) endGame();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Chicago night skyline silhouette in lower background
+    ctx.fillStyle = 'rgba(0,240,255,0.08)';
+    const skyOff = Math.min(260, alt * 0.5);
+    const bldgs = [[20,160,44],[70,220,52],[132,310,60],[200,190,48],[258,260,55],[322,200,50],[380,290,56],[442,150,36]];
+    for (const [bx, bh, bw] of bldgs) ctx.fillRect(bx, H - bh + skyOff, bw, bh);
+
+    // Stars bg
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i=0;i<24;i++) ctx.fillRect((i*73)%W, ((i*119 + alt*2)%H), 2, 2);
+
+    // Platforms
+    for (const p of plats) {
+      ctx.fillStyle = p.type === 'boost' ? '#ffd54f' : (p.type === 'move' ? '#00f0ff' : '#10b981');
+      ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 14, 7); ctx.fill();
+      if (p.type === 'boost') {
+        ctx.fillStyle = '#050814'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('⚡ SUPER 7', p.x + p.w/2, p.y + 11);
+      }
+    }
+
+    // Golden 7 Stars
+    for (const st of stars) {
+      ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.arc(st.x, st.y, 13, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#050814'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('7', st.x, st.y + 5);
+    }
+
+    // Drones
+    for (const d of drones) {
+      if (droneImg.complete) ctx.drawImage(droneImg, d.x - 24, d.y - 24, 48, 48);
+      else { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(d.x, d.y, 18, 0, Math.PI*2); ctx.fill(); }
+    }
+
+    // Particles
+    for (const pt of particles) { ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 4, 4); }
+
+    // Player (Lucky #7)
+    if (player) {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      if (player.shield > 0) {
+        ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI*2); ctx.stroke();
+      }
+      ctx.scale(player.face, 1);
+      if (heroImg.complete) ctx.drawImage(heroImg, -30, -34, 60, 68);
+      else { ctx.fillStyle = '#10b981'; ctx.fillRect(-20, -24, 40, 48); }
+      ctx.restore();
+    }
+  }
+
+  function loop() { update(); draw(); requestAnimationFrame(loop); }
+  loop();
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  });
+  const bindTouch = (id, k) => {
+    const b = document.getElementById(id);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; });
+    b.addEventListener('pointerup', () => keys[k] = false);
+    b.addEventListener('pointerleave', () => keys[k] = false);
+    b.addEventListener('pointercancel', () => keys[k] = false);
+  };
+  bindTouch('btnLeft', 'left'); bindTouch('btnRight', 'right');
+  cv.addEventListener('pointermove', e => {
+    if (!running || e.buttons === 0) return;
+    const rect = cv.getBoundingClientRect();
+    const tx = (e.clientX - rect.left) / rect.width * W;
+    player.vx = (tx - player.x) * 0.16;
+  });
+  document.getElementById('btnPlay').onclick = reset;
+  document.getElementById('btnRetry').onclick = reset;
+})();
+</script>
+</body>
+</html>
