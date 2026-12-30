@@ -790,5 +790,19 @@
 <script src="data3d.js"></script>
 <script src="world3d.js"></script>
 <script src="game3d.js"></script>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+  (function(){
+    const playBtn = document.getElementById('btnPlay') || document.getElementById('btnQuickPlay');
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        if (window.GGKVoice) {
+          GGKVoice.sfx('start');
+          GGKVoice.say('Chicago Sky Hero 3D! Take to the skies over Willis Tower and defeat Lord Umbra!', 'announcer', true);
+        }
+      });
+    }
+  })();
+</script>
 </body>
 </html>

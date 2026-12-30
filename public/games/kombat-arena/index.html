@@ -676,5 +676,20 @@
     bindMultiTouch('bSpec',    () => window.fightInput.p1.special = true);
     bindMultiTouch('bRage',    () => window.fightInput.p1.rage = true);
   </script>
+  <script src="/assets/js/ggk-voice-sfx.js"></script>
+  <script>
+    (function(){
+      const origLaunch = window.launchFight;
+      if (typeof origLaunch === 'function') {
+        window.launchFight = function() {
+          if (window.GGKVoice) {
+            GGKVoice.sfx('start');
+            GGKVoice.say('Welcome to Gods, Goddesses and Kings Kombat Arena! Fighters ready — FIGHT!', 'announcer', true);
+          }
+          return origLaunch.apply(this, arguments);
+        };
+      }
+    })();
+  </script>
 </body>
 </html>

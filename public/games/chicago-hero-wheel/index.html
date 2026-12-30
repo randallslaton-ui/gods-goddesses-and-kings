@@ -33,6 +33,7 @@
 <div class="log" id="log">Tap SPIN to unleash the powers of all 6 Chicago Family Heroes!</div>
 <button class="btn" id="btnAgain" style="display:none;margin-top:10px;background:linear-gradient(135deg,#00f0ff,#3b82f6)">🔄 PLAY 10 MORE SPINS</button>
 
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const SLICES = [
@@ -94,11 +95,15 @@
       document.getElementById('uScore').textContent = score.toLocaleString();
       document.getElementById('uMult').textContent = mult;
       document.getElementById('log').textContent = `${sl.msg} (${delta>=0?'+':''}${delta} pts!)`;
-      tickSfx(sl.pts > 0 ? 880 : 180);
+      if (window.GGKVoice) {
+        GGKVoice.sfx(sl.pts > 0 ? 'powerup' : 'hit');
+        GGKVoice.say(sl.msg, sl.pts < 0 ? 'boss' : 'announcer', true);
+      }
       if (spins > 0) { document.getElementById('btnSpin').disabled = false; }
       else {
         document.getElementById('btnAgain').style.display = 'inline-block';
         document.getElementById('log').textContent = `🏆 GAME OVER! Final Cosmic Score: ${score.toLocaleString()} — Saved to Leaderboard!`;
+        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`Wheel complete! Final cosmic score ${score} points!`, 'announcer', true); }
         fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:'chicago-hero-wheel',score,hero:'Chicago Squad'})}).catch(()=>{});
       }
     }

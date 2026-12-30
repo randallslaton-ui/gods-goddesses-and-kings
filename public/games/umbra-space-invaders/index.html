@@ -43,6 +43,7 @@
     <button class="btn" id="btnRetry">🔄 DEFEND AGAIN</button>
   </div>
 </div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -69,16 +70,18 @@
     spawnWave(); running=true;
     document.getElementById('startOv').classList.add('hidden');
     document.getElementById('overOv').classList.add('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Alert! Lord Umbra shadow fleet detected over Lake Michigan! Fire at will!', 'announcer', true); }
   }
 
   function fireNova() {
     if (!running || novaCd > 0) return;
-    novaCd = 260; sfx(240, 0.3, 'sawtooth', 0.14);
+    novaCd = 260; if (window.GGKVoice) { GGKVoice.sfx('explosion'); GGKVoice.say('Starlight Nova Blast!', 'hero', true); }
     for (let i=-3;i<=3;i++) pShots.push({ x:px+i*18, y:H-82, vx:i*0.9, vy:-10, big:true });
   }
 
   function endGame() {
     running=false;
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Fleet defense complete! Wave ${wave} reached with ${score} points!`, 'announcer', true); }
     document.getElementById('finTxt').textContent = `SCORE: ${score.toLocaleString()} • REACHED WAVE ${wave}`;
     document.getElementById('overOv').classList.remove('hidden');
     fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:'umbra-space-invaders',score,hero:'The Goddess TT'})}).catch(()=>{});

@@ -44,6 +44,7 @@
     <button class="btn" id="btnRetry">🔄 PLAY AGAIN</button>
   </div>
 </div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -78,6 +79,7 @@
     running = true;
     document.getElementById('startOv').classList.add('hidden');
     document.getElementById('overOv').classList.add('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Baby God Lucky Number Seven! Bounce to the stars over Chicago!', 'announcer', true); }
   }
 
   function spawnPlat(y) {
@@ -103,7 +105,7 @@
 
   function endGame() {
     running = false;
-    beep(180, 0.35, 'sawtooth', 0.14);
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Awesome leap, Lucky Seven! ${score} points!`, 'announcer', true); }
     document.getElementById('finalTxt').textContent = `SCORE: ${score.toLocaleString()} • ALTITUDE: ${alt}m`;
     document.getElementById('scoreSaveTxt').textContent = '';
     document.getElementById('overOv').classList.remove('hidden');

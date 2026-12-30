@@ -51,6 +51,7 @@
   <p id="winTxt" style="margin:6px 0 10px;color:#ffd54f;font-weight:800"></p>
   <button class="btn" id="btnPlayAgain">🎮 Play Again</button>
 </div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const DECK = [
@@ -102,12 +103,14 @@
     second = el; moves++; lock = true;
     if (first.dataset.id === second.dataset.id) {
       streak++; score += 150 * streak; matched++;
+      if (window.GGKVoice) { GGKVoice.sfx('coin'); if (streak >= 3) GGKVoice.say(`${streak} in a row! Unstoppable memory!`, 'announcer'); }
       first.classList.add('matched'); second.classList.add('matched');
       first = second = null; lock = false; updateHud();
       if (matched === pairCount) {
         clearInterval(timer);
         const timeBonus = Math.max(0, (pairCount * 15 - secs) * 20);
         score += timeBonus; updateHud();
+        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`Chicago Memory Champion! Score ${score} points!`, 'announcer', true); }
         document.getElementById('winTxt').textContent = `Score: ${score.toLocaleString()} (${moves} moves in ${secs}s)!`;
         document.getElementById('winBox').style.display = 'block';
         fetch('/api/scores', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ game_id:'hero-memory-match', score, hero:'Chicago Squad' }) }).catch(() => {});

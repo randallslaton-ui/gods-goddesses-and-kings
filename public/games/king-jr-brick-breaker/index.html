@@ -37,6 +37,7 @@
     <button class="btn" id="btnRetry">🔄 PLAY AGAIN</button>
   </div>
 </div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -66,10 +67,12 @@
     makeBricks(); spawnBall(); running=true;
     document.getElementById('startOv').classList.add('hidden');
     document.getElementById('overOv').classList.add('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('The King Junior enters the Shadow Fortress! Smash every brick!', 'announcer', true); }
   }
 
   function endGame() {
     running=false;
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Fortress run complete! Final score ${score}!`, 'announcer', true); }
     document.getElementById('finTxt').textContent = `FINAL SCORE: ${score.toLocaleString()} • STAGE ${lvl}`;
     document.getElementById('overOv').classList.remove('hidden');
     fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:'king-jr-brick-breaker',score,hero:'The King Jr.'})}).catch(()=>{});

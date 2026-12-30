@@ -40,6 +40,7 @@
     <button class="btn" id="btnRetry">🔄 FLY AGAIN</button>
   </div>
 </div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -66,6 +67,7 @@
     running = true;
     document.getElementById('startOv').classList.add('hidden');
     document.getElementById('overOv').classList.add('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Rakesha, Goddess of Wind and Wings! Take flight over Lake Michigan!', 'announcer', true); }
   }
 
   function flap() {
@@ -79,12 +81,12 @@
     if (!running || rakesha.burstCd > 0) return;
     rakesha.burstCd = 180;
     waves.push({ x: rakesha.x + 28, y: rakesha.y, r: 22 });
-    tone(720, 0.22, 'sawtooth', 0.12);
+    if (window.GGKVoice) { GGKVoice.sfx('nitro'); GGKVoice.say('Prism Wind Burst!', 'hero'); }
   }
 
   function endGame() {
     running = false;
-    tone(160, 0.3, 'sawtooth', 0.12);
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Prism flight complete! ${score} points!`, 'announcer', true); }
     document.getElementById('finalTxt').textContent = `SCORE: ${score.toLocaleString()} • PRISM CRYSTALS: ${crys}`;
     document.getElementById('saveTxt').textContent = '';
     document.getElementById('overOv').classList.remove('hidden');

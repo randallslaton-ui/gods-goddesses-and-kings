@@ -52,6 +52,7 @@
 <div class="dock" id="dock"></div>
 
 <script src="/assets/vendor/three.min.js"></script>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const HERO_TYPES = [
@@ -251,7 +252,8 @@
           tw.range *= 1.09;
           tw.vis.mesh.scale.setScalar(1 + (tw.lvl - 1) * 0.14);
           spawn3DSparks(tw.x, 2.2, tw.z, 0xffd54f, 16);
-          beep(780, 0.12, 'sine', 0.12); updateUI();
+          if (window.GGKVoice) { GGKVoice.sfx('powerup'); GGKVoice.say(`${tw.type.name} upgraded to level ${tw.lvl}!`, 'announcer'); }
+          updateUI();
         }
         return;
       }
@@ -263,7 +265,8 @@
     const vis = make3DTower(selectedType, pt.x, pt.z);
     towers.push({ x: pt.x, z: pt.z, type: selectedType, dmg: selectedType.dmg, range: selectedType.range, cd: 0, lvl: 1, vis });
     spawn3DSparks(pt.x, 1.5, pt.z, selectedType.hex, 14);
-    beep(620, 0.09, 'triangle', 0.12); updateUI();
+    if (window.GGKVoice) { GGKVoice.sfx('powerup'); GGKVoice.say(`${selectedType.name} deployed!`, 'hero'); }
+    updateUI();
   });
 
   function startWave() {
@@ -284,7 +287,14 @@
     if (wave === 5 || wave === 10) {
       spawnQueue.push({ hp: wave===10?3200:1200, speed: 2.7, reward: 200, sc: 2.4, hex: 0xef4444, boss: true });
     }
-    spawnTimer = 0.2; beep(440, 0.12, 'square', 0.1); updateUI();
+    spawnTimer = 0.2;
+    if (window.GGKVoice) {
+      GGKVoice.sfx('start');
+      if (wave === 10) GGKVoice.say('Final Wave! Lord Umbra Dreadnought is attacking the Chrome Bean! All heroes full power!', 'boss', true);
+      else if (wave === 5) GGKVoice.say('Warning! Wave five! General Obsidian approaches Millennium Park!', 'announcer', true);
+      else GGKVoice.say(`Wave ${wave} incoming! Defend Chicago!`, 'announcer', true);
+    }
+    updateUI();
   }
   document.getElementById('btnNextWave').onclick = startWave;
 
@@ -316,6 +326,10 @@
   function showEnd(won) {
     gameOver = true;
     const finalScore = score + coins * 5 + lives * 250;
+    if (window.GGKVoice) {
+      GGKVoice.sfx(won ? 'victory' : 'gameover');
+      GGKVoice.say(won ? 'Incredible victory! Millennium Park and the Chrome Bean are saved!' : 'The Chrome Bean was breached! Regroup and defend Chicago again!', 'announcer', true);
+    }
     document.getElementById('mTitle').textContent = won ? '🏆 CHICAGO SAVED! 3D VICTORY!' : '💥 CHROME BEAN BREACHED!';
     document.getElementById('mBody').textContent = `Waves Cleared: ${won ? 10 : wave - 1}/10 • Final Score: ${finalScore.toLocaleString()} PTS`;
     document.getElementById('mBtn').textContent = '🔁 PLAY AGAIN';

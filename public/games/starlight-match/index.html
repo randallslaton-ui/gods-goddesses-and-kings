@@ -63,6 +63,7 @@
   <button class="btn" id="btnReset" style="display:none">🔁 PLAY AGAIN</button>
 </div>
 
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const GEMS = [
@@ -180,6 +181,7 @@
       if (stage >= BOSSES.length) {
         score += moves * 400 + 5000;
         updateHUD();
+        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`All five villains defeated! The Goddess TT saves Chicago with ${score} points!`, 'announcer', true); }
         document.getElementById('log').textContent = `🏆 ALL 5 VILLAINS DEFEATED! GRAND CHAMPION (${score.toLocaleString()} PTS)!`;
         document.getElementById('btnReset').style.display = 'block';
         busy = false;
@@ -188,6 +190,7 @@
       } else {
         bossHp = BOSSES[stage].hp;
         moves += 12;
+        if (window.GGKVoice) { GGKVoice.sfx('powerup'); GGKVoice.say(`Boss defeated! Next up, ${BOSSES[stage].name}!`, 'announcer', true); }
         document.getElementById('log').textContent = `🎉 STAGE CLEARED! +12 MOVES! Next up: ${BOSSES[stage].name}!`;
         updateHUD();
       }

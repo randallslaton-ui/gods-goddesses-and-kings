@@ -51,6 +51,7 @@
 </div>
 
 <script src="/assets/vendor/three.min.js"></script>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
@@ -163,7 +164,7 @@
 
   function doSmash() {
     if (!running) return;
-    smashAnim = 14; sfx(420, 0.14, 'triangle', 0.14);
+    smashAnim = 14; if (window.GGKVoice) GGKVoice.sfx('hit');
     for (const e of enemies) {
       const dx = e.mesh.position.x - hero.position.x, dz = e.mesh.position.z - hero.position.z;
       const dist = Math.hypot(dx, dz);
@@ -186,7 +187,7 @@
     if (!running || novaCd > 0) return;
     novaCd = 240; waveAnim = 24;
     waveRing.visible = true; waveRing.position.set(hero.position.x, 0.7, hero.position.z); waveRing.scale.set(1,1,1);
-    sfx(220, 0.35, 'sawtooth', 0.16);
+    if (window.GGKVoice) { GGKVoice.sfx('explosion'); GGKVoice.say('Violet Star-Shield Nova!', 'hero', true); }
     for (const e of enemies) {
       const dx = e.mesh.position.x - hero.position.x, dz = e.mesh.position.z - hero.position.z;
       const dist = Math.hypot(dx, dz);
@@ -207,10 +208,12 @@
     for (let i=0;i<4;i++) spawnEnemy(false);
     document.getElementById('startOv').classList.add('hidden');
     document.getElementById('overOv').classList.add('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Super God Elias enters the Chicago Rooftop Arena! Knock those shadow bots off the roof!', 'announcer', true); }
   }
 
   function endGame() {
     running = false;
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Battle complete! ${kos} knockouts and ${score} points!`, 'announcer', true); }
     document.getElementById('finTxt').textContent = `SCORE: ${score.toLocaleString()} • WAVE ${wave} • ${kos} KOs`;
     document.getElementById('saveTxt').textContent = '';
     document.getElementById('overOv').classList.remove('hidden');

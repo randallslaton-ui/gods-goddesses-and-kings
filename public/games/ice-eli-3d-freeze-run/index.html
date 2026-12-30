@@ -49,6 +49,7 @@
 </div>
 
 <script src="/assets/vendor/three.min.js"></script>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
@@ -117,6 +118,7 @@
     eli.position.set(0, 0, 0);
     document.getElementById('startOv').classList.add('hidden');
     document.getElementById('overOv').classList.add('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Kid Ice God Eli! Cryo Speedway at maximum velocity! Go!', 'announcer', true); }
   }
 
   function fireCryo() {
@@ -124,11 +126,12 @@
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), iceGlow);
     m.position.set(eli.position.x, py + 1.4, -1.2);
     scene.add(m); bolts.push({ mesh: m });
-    sfx(960, 0.1, 'sawtooth', 0.1);
+    if (window.GGKVoice) GGKVoice.sfx('laser');
   }
 
   function endGame() {
-    running = false; sfx(140, 0.3, 'sawtooth', 0.14);
+    running = false;
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Cryo sprint finished! ${Math.floor(score)} points and ${orbs} ice orbs!`, 'announcer', true); }
     document.getElementById('finTxt').textContent = `SCORE: ${Math.floor(score).toLocaleString()} • 💎 ${orbs} ICE ORBS`;
     document.getElementById('saveTxt').textContent = '';
     document.getElementById('overOv').classList.remove('hidden');
