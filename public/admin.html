@@ -127,6 +127,10 @@
   function renderAll() {
     const s = data.stats;
     document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi" style="border-color:#22c55e"><div class="v" style="color:#86efac">🟢 ${s.online_now || 1}</div><div class="l">Online Right Now</div></div>
+      <div class="kpi"><div class="v" style="color:#00f0ff">${s.visits_today || 0}</div><div class="l">📅 Visits Today</div></div>
+      <div class="kpi"><div class="v">${s.visits_unique || 0}</div><div class="l">🧑 Unique Visitors</div></div>
+      <div class="kpi"><div class="v">${s.visits_total || 0}</div><div class="l">👀 Total Visits (📱${s.visits_mobile||0} / 💻${s.visits_pc||0})</div></div>
       <div class="kpi"><div class="v">${s.users}</div><div class="l">Registered Heroes</div></div>
       <div class="kpi"><div class="v">${s.vips}</div><div class="l">👑 VIP Members</div></div>
       <div class="kpi"><div class="v">${s.orders}</div><div class="l">🛍️ Merch Orders</div></div>

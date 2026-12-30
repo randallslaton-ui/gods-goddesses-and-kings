@@ -47,6 +47,11 @@
     const res = await api('/api/bootstrap');
     if (!res.ok) return;
     state = res.data;
+    const vp = document.getElementById('liveVisitorPill');
+    if (vp && state.visit_stats) {
+      const vs = state.visit_stats;
+      vp.textContent = `🟢 ${vs.online} Online Now • 👀 ${vs.total.toLocaleString()} Total Visits (${vs.unique.toLocaleString()} Unique Visitors)`;
+    }
     renderNav();
     renderEpisodes();
     renderGames();

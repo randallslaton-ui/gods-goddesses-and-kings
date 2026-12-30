@@ -608,6 +608,13 @@ def init_db():
         image_url TEXT NOT NULL,
         created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS visits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        visitor_key TEXT NOT NULL,
+        path TEXT NOT NULL,
+        device TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
     """)
     # Safe column migrations for existing DBs
     for col_sql in [
@@ -745,6 +752,42 @@ class GGKHandler(BaseHTTPRequestHandler):
         conn.close()
         return dict(row) if row else None
 
+    def record_visit(self, path):
+        try:
+            ua = (self.headers.get("User-Agent") or "").lower()
+            device = "Phone" if any(k in ua for k in ("mobile", "android", "iphone", "ipad")) else "PC"
+            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            ip = xff or (self.client_address[0] if self.client_address else "local")
+            vkey = hashlib.sha256(f"{ip}|{ua[:80]}".encode("utf-8")).hexdigest()[:16]
+            now = int(time.time())
+            conn = db_conn()
+            # Avoid double-counting rapid reloads within 15s from same device/path
+            recent = conn.execute(
+                "SELECT 1 FROM visits WHERE visitor_key=? AND path=? AND created_at > ?",
+                (vkey, path, now - 15),
+            ).fetchone()
+            if not recent:
+                conn.execute(
+                    "INSERT INTO visits (visitor_key, path, device, created_at) VALUES (?,?,?,?)",
+                    (vkey, path, device, now),
+                )
+                conn.commit()
+            conn.close()
+        except Exception:
+            pass
+
+    def get_visit_stats(self):
+        now = int(time.time())
+        conn = db_conn()
+        total = conn.execute("SELECT COUNT(*) FROM visits").fetchone()[0]
+        unique = conn.execute("SELECT COUNT(DISTINCT visitor_key) FROM visits").fetchone()[0]
+        today = conn.execute("SELECT COUNT(*) FROM visits WHERE created_at >= ?", (now - 86400,)).fetchone()[0]
+        online = conn.execute("SELECT COUNT(DISTINCT visitor_key) FROM visits WHERE created_at >= ?", (now - 300,)).fetchone()[0]
+        mobile = conn.execute("SELECT COUNT(*) FROM visits WHERE device='Phone'").fetchone()[0]
+        pc = conn.execute("SELECT COUNT(*) FROM visits WHERE device='PC'").fetchone()[0]
+        conn.close()
+        return {"total": total, "unique": unique, "today": today, "online": max(1, online), "mobile": mobile, "pc": pc}
+
     def is_admin(self):
         cookie_hdr = self.headers.get("Cookie", "")
         if not cookie_hdr:
@@ -857,8 +900,15 @@ class GGKHandler(BaseHTTPRequestHandler):
             m_cnt = conn.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0]
             h_cnt = conn.execute("SELECT COUNT(*) FROM custom_heroes").fetchone()[0]
             conn.close()
+            vstats = self.get_visit_stats()
             return self.send_json({
-                "stats": {"users": u_cnt, "vips": v_cnt, "orders": o_cnt, "order_revenue_cents": o_rev, "messages": m_cnt, "custom_heroes": h_cnt},
+                "stats": {
+                    "users": u_cnt, "vips": v_cnt, "orders": o_cnt, "order_revenue_cents": o_rev,
+                    "messages": m_cnt, "custom_heroes": h_cnt,
+                    "visits_total": vstats["total"], "visits_unique": vstats["unique"],
+                    "visits_today": vstats["today"], "online_now": vstats["online"],
+                    "visits_mobile": vstats["mobile"], "visits_pc": vstats["pc"],
+                },
                 "users": users,
                 "orders": orders,
                 "messages": msgs,
@@ -871,6 +921,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True, "stripe_enabled": bool(STRIPE_SECRET_KEY)})
 
         if path == "/api/bootstrap":
+            self.record_visit("/")
             user = self.get_current_user()
             vip = is_vip_tier(user["tier"]) if user else False
             eps = []
@@ -906,6 +957,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "channels": CHAT_CHANNELS,
                 "plans": list(MEMBERSHIP_PLANS.values()),
                 "vip_game_codes": vip_game_codes,
+                "visit_stats": self.get_visit_stats(),
             })
 
         if path == "/api/chat/history":
