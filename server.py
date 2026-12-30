@@ -638,6 +638,7 @@ def init_db():
         "ALTER TABLE users ADD COLUMN custom_avatar TEXT DEFAULT ''",
         "ALTER TABLE users ADD COLUMN hero_title TEXT DEFAULT ''",
         "ALTER TABLE users ADD COLUMN superpower TEXT DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''",
         "ALTER TABLE chat_messages ADD COLUMN custom_avatar TEXT DEFAULT ''",
         "ALTER TABLE visits ADD COLUMN referrer TEXT DEFAULT ''",
         "ALTER TABLE visits ADD COLUMN source TEXT DEFAULT 'Direct'",
@@ -766,7 +767,7 @@ class GGKHandler(BaseHTTPRequestHandler):
         token = c["ggk_session"].value
         conn = db_conn()
         row = conn.execute(
-            "SELECT u.id, u.username, u.email, u.hero_avatar, u.custom_avatar, u.hero_title, u.superpower, u.tier FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?",
+            "SELECT u.id, u.username, u.email, u.hero_avatar, u.custom_avatar, u.hero_title, u.superpower, u.bio, u.tier, u.created_at FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?",
             (token,),
         ).fetchone()
         conn.close()
@@ -1155,6 +1156,39 @@ class GGKHandler(BaseHTTPRequestHandler):
             conn.close()
             msgs = [dict(r) for r in reversed(rows)]
             return self.send_json({"channel": channel, "messages": msgs})
+
+        if path == "/api/profile/me":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in to view your profile"}, 401)
+            conn = db_conn()
+            scores = [dict(r) for r in conn.execute(
+                "SELECT game_id, MAX(score) as best_score, COUNT(*) as plays, MAX(created_at) as last_played FROM scores WHERE user_id = ? GROUP BY game_id ORDER BY best_score DESC",
+                (user["id"],),
+            ).fetchall()]
+            total_scores = conn.execute("SELECT COUNT(*) FROM scores WHERE user_id = ?", (user["id"],)).fetchone()[0]
+            heroes = [dict(r) for r in conn.execute(
+                "SELECT id, hero_name, power_theme, tagline, image_url, created_at FROM custom_heroes WHERE user_id = ? ORDER BY id DESC LIMIT 12",
+                (user["id"],),
+            ).fetchall()]
+            friends_cnt = conn.execute(
+                "SELECT COUNT(*) FROM friendships WHERE status='accepted' AND (requester_id=? OR addressee_id=?)",
+                (user["id"], user["id"]),
+            ).fetchone()[0]
+            orders = [dict(r) for r in conn.execute(
+                "SELECT order_code, total_cents, status, created_at FROM orders WHERE user_id = ? OR LOWER(customer_email) = LOWER(?) ORDER BY id DESC LIMIT 10",
+                (user["id"], user["email"]),
+            ).fetchall()]
+            conn.close()
+            return self.send_json({
+                "user": user,
+                "is_vip": is_vip_tier(user["tier"]),
+                "best_scores": scores,
+                "total_scores": total_scores,
+                "custom_heroes": heroes,
+                "friends_count": friends_cnt,
+                "orders": orders,
+            })
 
         if path == "/api/hero-studio/wall":
             conn = db_conn()
@@ -1555,6 +1589,32 @@ class GGKHandler(BaseHTTPRequestHandler):
                 {"ok": True},
                 extra_headers={"Set-Cookie": "ggk_session=; Path=/; HttpOnly; Max-Age=0"},
             )
+
+        if path == "/api/profile/update":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in first"}, 401)
+            hero_title = clean_text(data.get("hero_title", user.get("hero_title", "")), 40)
+            superpower = clean_text(data.get("superpower", user.get("superpower", "")), 36)
+            bio = clean_text(data.get("bio", user.get("bio", "")), 220)
+            av = str(data.get("hero_avatar", user.get("hero_avatar", "king")))
+            if av not in VALID_HERO_AVATARS:
+                av = user.get("hero_avatar", "king")
+            use_family = bool(data.get("use_family_avatar", False))
+            conn = db_conn()
+            if use_family:
+                conn.execute(
+                    "UPDATE users SET hero_title=?, superpower=?, bio=?, hero_avatar=?, custom_avatar='' WHERE id=?",
+                    (hero_title, superpower, bio, av, user["id"]),
+                )
+            else:
+                conn.execute(
+                    "UPDATE users SET hero_title=?, superpower=?, bio=?, hero_avatar=? WHERE id=?",
+                    (hero_title, superpower, bio, av, user["id"]),
+                )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
 
         if path == "/api/auth/avatar":
             user = self.get_current_user()

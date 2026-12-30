@@ -73,6 +73,83 @@
     loadLeaderboard();
   }
 
+  async function doLogout() {
+    if (dmSse) { try { dmSse.close(); } catch (e) {} dmSse = null; }
+    activeDmFriend = null;
+    await api('/api/auth/logout', { method: 'POST' });
+    const pm = document.getElementById('profileModal');
+    if (pm) pm.classList.add('hidden');
+    bootstrap();
+  }
+
+  let profPickedAv = 'king';
+  let profSwitchFamily = false;
+
+  async function openProfileModal() {
+    const pm = document.getElementById('profileModal');
+    if (!pm) return;
+    pm.classList.remove('hidden');
+    document.getElementById('profMsg').textContent = '';
+    const r = await api('/api/profile/me');
+    if (!r.ok) { pm.classList.add('hidden'); openAuth('login'); return; }
+    const d = r.data;
+    const u = d.user;
+    profPickedAv = u.hero_avatar || 'king';
+    profSwitchFamily = false;
+    const av = u.custom_avatar || (state.heroes[u.hero_avatar] || state.heroes.king).img;
+    const joined = u.created_at ? new Date(u.created_at * 1000).toLocaleDateString() : 'Today';
+    document.getElementById('profileHeader').innerHTML = `
+      <img src="${av}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;object-position:top;border:3px solid ${d.is_vip ? '#ffd54f' : '#00f0ff'}">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <b style="font-size:18px;color:#ffd54f">${escapeHtml(u.username)}</b>
+          ${tierBadge(u.tier)}
+        </div>
+        <div style="font-size:12px;color:#00f0ff">${escapeHtml(u.hero_title || 'Chicago Superhero Member')}</div>
+        <div style="font-size:11px;color:#94a3b8">${escapeHtml(u.email)} • Member since ${escapeHtml(joined)}</div>
+      </div>
+    `;
+    const topScore = (d.best_scores && d.best_scores.length) ? d.best_scores[0].best_score : 0;
+    document.getElementById('profileStats').innerHTML = `
+      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#ffd54f;font-size:16px">${Number(topScore).toLocaleString()}</b><div style="font-size:10px;color:#94a3b8">TOP SCORE</div></div>
+      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#00f0ff;font-size:16px">${d.total_scores || 0}</b><div style="font-size:10px;color:#94a3b8">GAMES</div></div>
+      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#c084fc;font-size:16px">${d.friends_count || 0}</b><div style="font-size:10px;color:#94a3b8">FRIENDS</div></div>
+      <div style="background:#111a36;border-radius:10px;padding:8px"><b style="color:#86efac;font-size:16px">${(d.custom_heroes || []).length}</b><div style="font-size:10px;color:#94a3b8">HERO CARDS</div></div>
+    `;
+    document.getElementById('profTitle').value = u.hero_title || '';
+    document.getElementById('profPower').value = u.superpower || '';
+    document.getElementById('profBio').value = u.bio || '';
+
+    const avBox = document.getElementById('profAvPick');
+    avBox.innerHTML = '';
+    Object.entries(state.heroes).forEach(([k, h]) => {
+      const btn = document.createElement('div');
+      btn.className = 'av-opt' + (!u.custom_avatar && profPickedAv === k ? ' sel' : '');
+      btn.innerHTML = `<img src="${h.img}" alt="${h.name}"><span>${h.name}</span>`;
+      btn.onclick = () => {
+        profPickedAv = k;
+        profSwitchFamily = true;
+        avBox.querySelectorAll('.av-opt').forEach(x => x.classList.remove('sel'));
+        btn.classList.add('sel');
+      };
+      avBox.appendChild(btn);
+    });
+
+    const sb = document.getElementById('profileScoresBox');
+    const gameNames = {};
+    (state.games || []).forEach(g => gameNames[g.id] = g.title);
+    sb.innerHTML = `<b style="color:#ffd54f;font-size:13px;display:block;margin-bottom:6px">🏆 My Personal High Scores</b>` +
+      ((d.best_scores && d.best_scores.length)
+        ? d.best_scores.map(sc => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(148,163,184,.12)"><span>${escapeHtml(gameNames[sc.game_id] || sc.game_id)} (${sc.plays}x)</span><b style="color:#00f0ff">${Number(sc.best_score).toLocaleString()}</b></div>`).join('')
+        : '<div style="font-size:12px;color:#94a3b8">Play any of the 5 games while logged in to save your personal best scores here!</div>');
+
+    const hb = document.getElementById('profileHeroesBox');
+    hb.innerHTML = `<b style="color:#ffd54f;font-size:13px;display:block;margin-bottom:6px">🦸 My Saved Superhero Cards</b>` +
+      ((d.custom_heroes && d.custom_heroes.length)
+        ? `<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">` + d.custom_heroes.map(ch => `<div style="min-width:92px;text-align:center"><img src="${ch.image_url}" style="width:86px;height:110px;object-fit:cover;border-radius:10px;border:2px solid #00f0ff"><div style="font-size:10px;font-weight:800;color:#ffd54f;margin-top:2px">${escapeHtml(ch.hero_name)}</div></div>`).join('') + `</div>`
+        : '<div style="font-size:12px;color:#94a3b8">No custom superhero card yet — tap <b>📸 Upload Custom Photo</b> above to forge yours!</div>');
+  }
+
   function renderNav() {
     const nav = document.getElementById('navUser');
     const badge = document.getElementById('vipStatusBadge');
@@ -80,17 +157,22 @@
       const av = state.user.custom_avatar || (state.heroes[state.user.hero_avatar] || state.heroes.king).img;
       const heroLabel = state.user.hero_title ? ` <span style="font-size:11px;color:#00f0ff">(${escapeHtml(state.user.hero_title)})</span>` : '';
       nav.innerHTML = `
-        <img src="${av}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid ${state.is_vip ? '#ffd54f' : '#00f0ff'}">
-        <span style="font-weight:800;font-size:13px">${escapeHtml(state.user.username)}${heroLabel}</span>
-        ${tierBadge(state.user.tier)}
-        <button class="btn sm ghost" id="btnLogout">Sign Out</button>
+        <button class="btn sm ghost" id="btnOpenProfile" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-color:rgba(0,240,255,.45)">
+          <img src="${av}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid ${state.is_vip ? '#ffd54f' : '#00f0ff'}">
+          <span style="font-weight:800;font-size:13px">${escapeHtml(state.user.username)}${heroLabel}</span>
+          ${tierBadge(state.user.tier)}
+          <span style="font-size:11px;color:#ffd54f">👤 Profile</span>
+        </button>
+        <button class="btn sm ghost" id="btnLogout" style="border-color:rgba(239,68,68,.55);color:#fda4af">🚪 Log Out</button>
       `;
-      document.getElementById('btnLogout').onclick = async () => {
-        await api('/api/auth/logout', { method: 'POST' });
-        bootstrap();
-      };
+      document.getElementById('btnOpenProfile').onclick = openProfileModal;
+      document.getElementById('btnLogout').onclick = doLogout;
     } else {
-      nav.innerHTML = `<button class="btn sm cyan" id="btnOpenAuth">🦸 Sign In / Join Free</button>`;
+      nav.innerHTML = `
+        <button class="btn sm ghost" id="btnOpenLogin">🔑 Log In</button>
+        <button class="btn sm cyan" id="btnOpenAuth">🦸 Join Free</button>
+      `;
+      document.getElementById('btnOpenLogin').onclick = () => openAuth('login');
       document.getElementById('btnOpenAuth').onclick = () => openAuth('register');
     }
 
@@ -1159,6 +1241,42 @@
       pwaBtn.style.display = 'none';
     };
   }
+
+  // --- PLAYER PROFILE MODAL EVENTS ---
+  const btnCloseProf = document.getElementById('btnCloseProfile');
+  if (btnCloseProf) btnCloseProf.onclick = () => document.getElementById('profileModal').classList.add('hidden');
+  const btnProfLogout = document.getElementById('btnProfileLogout');
+  if (btnProfLogout) btnProfLogout.onclick = doLogout;
+  const btnProfForge = document.getElementById('btnProfileToForge');
+  if (btnProfForge) btnProfForge.onclick = () => {
+    document.getElementById('profileModal').classList.add('hidden');
+    location.hash = '#hero-studio';
+  };
+  const btnSaveProf = document.getElementById('btnSaveProfile');
+  if (btnSaveProf) btnSaveProf.onclick = async () => {
+    const msg = document.getElementById('profMsg');
+    msg.style.color = '#00f0ff';
+    msg.textContent = 'Saving profile...';
+    const r = await api('/api/profile/update', {
+      method: 'POST',
+      body: JSON.stringify({
+        hero_title: document.getElementById('profTitle').value.trim(),
+        superpower: document.getElementById('profPower').value.trim(),
+        bio: document.getElementById('profBio').value.trim(),
+        hero_avatar: profPickedAv,
+        use_family_avatar: profSwitchFamily,
+      }),
+    });
+    if (r.ok) {
+      msg.style.color = '#86efac';
+      msg.textContent = '✅ Profile updated!';
+      await bootstrap();
+      openProfileModal();
+    } else {
+      msg.style.color = '#fda4af';
+      msg.textContent = r.data.error || 'Could not update profile';
+    }
+  };
 
   bootstrap();
 })();
