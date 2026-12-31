@@ -158,10 +158,10 @@ EPISODES = [
         "thumb": "/assets/heroes/ice_eli.jpg",
     },
     {
-        "ep": 5, "season": 1, "title": "The Shadow Fortress (3D Edition Coming Soon!)", "free": False,
-        "duration": "3:00", "accent": "#981C38", "badge": "ROYAL VIP",
-        "synopsis": "Lord Umbra invades downtown Chicago with Relic #4 and steals the Crown—until The King Jr. unlocks his True Royal Awakening alongside The Goddess TT!",
-        "thumb": "/assets/heroes/goddess_tt.jpg",
+        "ep": 5, "season": 1, "title": "The Shadow Fortress (3D Edition!)", "free": False,
+        "duration": "2:59", "accent": "#981C38", "badge": "NEW 3D EDITION • VIP",
+        "synopsis": "NOW IN 3D! Lord Umbra invades downtown Chicago with Relic #4 and steals the Crown—until The King Jr. unlocks his True Royal Awakening alongside The Goddess TT & all six heroes!",
+        "thumb": "/assets/ep5_3d_thumb.jpg",
     },
     {
         "ep": 6, "season": 1, "title": "The Five Relics Unite — Season 1 Finale", "free": False,
