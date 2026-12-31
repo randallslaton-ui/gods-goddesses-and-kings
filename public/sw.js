@@ -1,5 +1,5 @@
 // Lightweight PWA Service Worker for Installable Phone App experience
-const CACHE_NAME = 'ggk-chicago-hq-v2';
+const CACHE_NAME = 'ggk-chicago-hq-v5';
 const CORE = ['/', '/styles.css', '/app.js', '/manifest.json', '/admin-manifest.json'];
 
 self.addEventListener('install', ev => {

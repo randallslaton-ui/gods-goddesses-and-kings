@@ -987,6 +987,10 @@ def init_db():
         created_at INTEGER NOT NULL,
         UNIQUE(user_id, mission_id, day_key)
     );
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+        token TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL
+    );
     """)
     # Safe column migrations for existing DBs
     for col_sql in [
@@ -1584,16 +1588,36 @@ class GGKHandler(BaseHTTPRequestHandler):
         conn.close()
         return {"total": total, "unique": unique, "today": today, "online": max(1, online), "mobile": mobile, "pc": pc}
 
-    def is_admin(self):
+    def _extract_admin_token(self):
+        hdr_tok = (self.headers.get("X-Admin-Token") or "").strip()
+        if hdr_tok:
+            return hdr_tok
         cookie_hdr = self.headers.get("Cookie", "")
         if not cookie_hdr:
-            return False
+            return ""
         c = http.cookies.SimpleCookie()
         try:
             c.load(cookie_hdr)
         except Exception:
+            return ""
+        return c["ggk_admin"].value.strip() if "ggk_admin" in c else ""
+
+    def is_admin(self):
+        tok = self._extract_admin_token()
+        if not tok:
             return False
-        return ("ggk_admin" in c) and (c["ggk_admin"].value in ADMIN_TOKENS)
+        if tok in ADMIN_TOKENS:
+            return True
+        try:
+            conn = db_conn()
+            row = conn.execute("SELECT 1 FROM admin_sessions WHERE token = ?", (tok,)).fetchone()
+            conn.close()
+            if row:
+                ADMIN_TOKENS.add(tok)
+                return True
+        except Exception:
+            pass
+        return False
 
     def serve_file(self, full_path, support_range=False):
         if not os.path.isfile(full_path):
@@ -2574,12 +2598,29 @@ class GGKHandler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Invalid Founder PIN."}, 401)
             tok = secrets.token_urlsafe(32)
             ADMIN_TOKENS.add(tok)
+            try:
+                conn = db_conn()
+                conn.execute("INSERT OR REPLACE INTO admin_sessions (token, created_at) VALUES (?,?)", (tok, int(time.time())))
+                conn.commit()
+                conn.close()
+            except Exception:
+                pass
             return self.send_json(
-                {"ok": True},
+                {"ok": True, "token": tok},
                 extra_headers={"Set-Cookie": f"ggk_admin={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000"},
             )
 
         if path == "/api/admin/logout":
+            tok = self._extract_admin_token()
+            if tok:
+                ADMIN_TOKENS.discard(tok)
+                try:
+                    conn = db_conn()
+                    conn.execute("DELETE FROM admin_sessions WHERE token = ?", (tok,))
+                    conn.commit()
+                    conn.close()
+                except Exception:
+                    pass
             return self.send_json({"ok": True}, extra_headers={"Set-Cookie": "ggk_admin=; Path=/; HttpOnly; Max-Age=0"})
 
         if path == "/api/admin/retry-printful":
