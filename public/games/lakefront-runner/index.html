@@ -203,13 +203,32 @@
   });
 
   const hg = document.getElementById('heroGrid');
-  HEROES.forEach((h, i) => {
-    const c = document.createElement('div');
-    c.className = 'hcard' + (i === 0 ? ' sel' : '');
-    c.innerHTML = `<img src="${h.img}" alt="${h.name}"><div style="font-weight:900;color:#ffd54f;font-size:12px;margin-top:3px">${h.name}</div><div style="font-size:10.5px;color:#00f0ff">${h.car}</div>`;
-    c.onclick = () => { chosen = h; hg.querySelectorAll('.hcard').forEach(x => x.classList.remove('sel')); c.classList.add('sel'); rebuildPlayerCar(); rebuildHeroAvatar(); };
-    hg.appendChild(c);
-  });
+  function renderHeroCards() {
+    hg.innerHTML = '';
+    HEROES.forEach((h) => {
+      const c = document.createElement('div');
+      c.className = 'hcard' + (chosen.id === h.id ? ' sel' : '');
+      c.innerHTML = `<img src="${h.img}" alt="${h.name}"><div style="font-weight:900;color:#ffd54f;font-size:12px;margin-top:3px">${h.name}</div><div style="font-size:10.5px;color:#00f0ff">${h.car}</div>${h.isFan ? '<div style="font-size:9px;color:#4ade80;font-weight:900;margin-top:2px">🌐 GLOBAL ROSTER</div>' : ''}`;
+      c.onclick = () => { chosen = h; renderHeroCards(); rebuildPlayerCar(); rebuildHeroAvatar(); };
+      hg.appendChild(c);
+    });
+  }
+  renderHeroCards();
+
+  // Auto-load Global Community Superheroes from Photo Forge into the playable Racing Roster!
+  fetch('/api/global-roster').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !Array.isArray(d.heroes) || !d.heroes.length) return;
+    const themeCols = { golden:[0xf59e0b,0xffd54f], starlight:[0x9333ea,0xe2e8f0], prism:[0x06b6d4,0xec4899], cryo:[0x2563eb,0x00f0ff], violet:[0x7c3aed,0xc084fc], emerald:[0x10b981,0xffd54f] };
+    d.heroes.slice(0, 10).forEach(fh => {
+      const key = Object.keys(themeCols).find(k => (fh.power_theme || '').toLowerCase().includes(k)) || 'golden';
+      const [col, neon] = themeCols[key];
+      const fid = 'fan_' + fh.id;
+      const entry = { id: fid, name: fh.hero_name, car: (fh.power_theme || 'Custom GT').slice(0, 18), img: fh.image_url, col, neon, top: 256, isFan: true };
+      HEROES.push(entry);
+      if (!use2D && texLoader) { const tx = texLoader.load(entry.img); tx.encoding = THREE.sRGBEncoding; heroTex[fid] = tx; }
+    });
+    renderHeroCards();
+  }).catch(() => {});
 
   // --- THREE.JS SETUP WITH SAFE 2D FALLBACK ---
   let renderer = null, use2D = false, ctx2d = null, cvs2d = null;

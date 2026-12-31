@@ -409,13 +409,15 @@
       cb.appendChild(c);
     });
 
-    // Heroes Mod
+    // Heroes Mod + Global Game Roster + Movie Casting Pool
     const hb = document.getElementById('tabHeroes');
-    hb.innerHTML = `<h3 style="color:#ffd54f;margin-bottom:8px">🦸 Community Superhero Wall Moderation</h3>` +
+    const movieCount = (data.custom_heroes || []).filter(x => x.movie_opt_in).length;
+    hb.innerHTML = `<h3 style="color:#ffd54f;margin-bottom:4px">🦸 Global Game Roster &amp; 🎬 Movie Casting Pool</h3>
+      <div style="font-size:12px;color:#00f0ff;margin-bottom:10px">Total Fan Heroes: <b>${data.custom_heroes.length}</b> • 🎬 Movie Casting Entries: <b style="color:#ffd54f">${movieCount}</b></div>` +
       (data.custom_heroes.length ? '' : '<div class="card" style="color:#94a3b8">No custom fan heroes uploaded yet.</div>');
     data.custom_heroes.forEach(h => {
       const c = document.createElement('div'); c.className = 'card';
-      c.innerHTML = `<div class="row"><div style="display:flex;gap:10px;align-items:center"><img src="${h.image_url}" style="width:46px;height:60px;object-fit:cover;border-radius:8px"><div><b style="color:#ffd54f">${esc(h.hero_name)}</b><div style="font-size:12px;color:#94a3b8">By ${esc(h.username)} • ${esc(h.power_theme)}</div></div></div><button class="btn sm red del-h">🗑 Remove</button></div>`;
+      c.innerHTML = `<div class="row"><div style="display:flex;gap:10px;align-items:center"><img src="${h.image_url}" style="width:48px;height:62px;object-fit:cover;border-radius:8px;border:1.5px solid ${h.movie_opt_in ? '#ffd54f' : '#334155'}"><div><b style="color:#ffd54f">${esc(h.hero_name)}</b><div style="font-size:12px;color:#94a3b8">By ${esc(h.username)} • ${esc(h.power_theme)}</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${h.in_game_roster ? '<span class="pill paid">🎮 Global Game Roster</span>' : ''}${h.movie_opt_in ? '<span class="pill" style="background:#78350f;color:#fde047;border:1px solid #ffd54f">🎬 MOVIE CASTING OPT-IN</span>' : ''}${h.consent_accepted ? '<span class="pill" style="background:#064e3b;color:#86efac">✅ Privacy Consent Logged</span>' : ''}</div>${h.movie_role_note ? `<div style="font-size:11.5px;color:#86efac;margin-top:4px">💬 Pitch: "${esc(h.movie_role_note)}"</div>` : ''}</div></div><button class="btn sm red del-h">🗑 Remove</button></div>`;
       c.querySelector('.del-h').onclick = async () => { await api('/api/admin/delete-hero', { method:'POST', body:JSON.stringify({ id:h.id }) }); loadDash(); };
       hb.appendChild(c);
     });

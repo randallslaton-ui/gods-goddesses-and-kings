@@ -65,13 +65,28 @@
   ];
   let selHero = HEROES[0];
   const hp = document.getElementById('heroPick');
-  HEROES.forEach((h, i) => {
-    const b = document.createElement('button');
-    b.className = 'hopt' + (i===0?' sel':'');
-    b.textContent = h.name;
-    b.onclick = () => { selHero = h; hp.querySelectorAll('.hopt').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); buildAvatar(); };
-    hp.appendChild(b);
-  });
+  function renderHeroPick() {
+    hp.innerHTML = '';
+    HEROES.forEach((h) => {
+      const b = document.createElement('button');
+      b.className = 'hopt' + (selHero.name === h.name ? ' sel' : '');
+      b.textContent = h.isFan ? '🌐 ' + h.name : h.name;
+      b.onclick = () => { selHero = h; renderHeroPick(); buildAvatar(); };
+      hp.appendChild(b);
+    });
+  }
+  renderHeroPick();
+
+  // Auto-load Global Community Superheroes from Photo Forge into Mega Obby 3D!
+  fetch('/api/global-roster').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !Array.isArray(d.heroes) || !d.heroes.length) return;
+    const cols = { golden:[0xf59e0b,0xffd54f], starlight:[0x7e22ce,0xe2e8f0], prism:[0x06b6d4,0xec4899], cryo:[0x2563eb,0x00f0ff], violet:[0x6d28d9,0xc084fc], emerald:[0x10b981,0xffd54f] };
+    d.heroes.slice(0, 10).forEach(fh => {
+      const key = Object.keys(cols).find(k => (fh.power_theme || '').toLowerCase().includes(k)) || 'golden';
+      HEROES.push({ name: fh.hero_name, torso: cols[key][0], accent: cols[key][1], legs: 0x0f172a, isFan: true });
+    });
+    renderHeroPick();
+  }).catch(() => {});
 
   const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));

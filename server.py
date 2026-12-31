@@ -201,12 +201,12 @@ GAMES = [
     },
     {
         "id": "bean-defense",
-        "title": "Chicago Raid Rush 3D: Millennium Park TD",
-        "genre": "RAID RUSH–STYLE 3D Card-Draft & Road-Maze TD",
-        "badge": "RAID RUSH 3D",
+        "title": "Chicago Tower Blitz 3D: Millennium Park TD",
+        "genre": "3D Card-Draft & Road-Maze Tower Defense",
+        "badge": "TOWER BLITZ 3D",
         "url": "/games/bean-defense/",
         "thumb": "/assets/heroes/lucky7.jpg",
-        "desc": "REBUILT RAID RUSH STYLE! Bright 3D modular island grid, extendable road tiles, 3-Card Roguelike Draft between waves, chunky rotating 3D hero turrets with ★-★★★★ merging, Air Drones & Orbital Airstrike!",
+        "desc": "Build & extend your own 3D road maze, draft 3 Power Cards after every wave, deploy & merge rotating 3D hero turrets (★ to ★★★★), battle Air Drones & call Orbital Airstrikes!",
     },
     {
         "id": "starlight-match",
@@ -786,6 +786,11 @@ def init_db():
         "ALTER TABLE visits ADD COLUMN referrer TEXT DEFAULT ''",
         "ALTER TABLE visits ADD COLUMN source TEXT DEFAULT 'Direct'",
         "ALTER TABLE visits ADD COLUMN keyword TEXT DEFAULT ''",
+        "ALTER TABLE custom_heroes ADD COLUMN in_game_roster INTEGER DEFAULT 1",
+        "ALTER TABLE custom_heroes ADD COLUMN movie_opt_in INTEGER DEFAULT 0",
+        "ALTER TABLE custom_heroes ADD COLUMN movie_role_note TEXT DEFAULT ''",
+        "ALTER TABLE custom_heroes ADD COLUMN consent_accepted INTEGER DEFAULT 0",
+        "ALTER TABLE custom_heroes ADD COLUMN consent_at INTEGER DEFAULT 0",
     ]:
         try:
             cur.execute(col_sql)
@@ -1388,7 +1393,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                    LEFT JOIN users r ON d.receiver_id = r.id
                    ORDER BY d.id DESC LIMIT 120"""
             ).fetchall()]
-            heroes = [dict(r) for r in conn.execute("SELECT id, username, hero_name, power_theme, image_url, created_at FROM custom_heroes ORDER BY id DESC LIMIT 50").fetchall()]
+            heroes = [dict(r) for r in conn.execute("SELECT id, username, hero_name, power_theme, tagline, image_url, COALESCE(in_game_roster, 1) as in_game_roster, COALESCE(movie_opt_in, 0) as movie_opt_in, COALESCE(movie_role_note, '') as movie_role_note, COALESCE(consent_accepted, 0) as consent_accepted, COALESCE(consent_at, 0) as consent_at, created_at FROM custom_heroes ORDER BY id DESC LIMIT 60").fetchall()]
             recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, COALESCE(referrer,'') as referrer, COALESCE(NULLIF(source,''),'Direct') as source, COALESCE(keyword,'') as keyword, created_at FROM visits ORDER BY id DESC LIMIT 60").fetchall()]
             traffic_sources = [dict(r) for r in conn.execute("SELECT COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt FROM visits GROUP BY COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 20").fetchall()]
             referring_websites = [dict(r) for r in conn.execute("SELECT CASE WHEN referrer IS NULL OR referrer = '' THEN 'Direct (Typed URL / Bookmark / App)' ELSE referrer END as website, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits GROUP BY website, source ORDER BY cnt DESC LIMIT 25").fetchall()]
@@ -1585,7 +1590,15 @@ class GGKHandler(BaseHTTPRequestHandler):
         if path == "/api/hero-studio/wall":
             conn = db_conn()
             rows = conn.execute(
-                "SELECT ch.id, ch.user_id, ch.username, ch.hero_name, ch.power_theme, ch.tagline, ch.image_url, ch.created_at, COALESCE(u.tier, 'free') as tier FROM custom_heroes ch LEFT JOIN users u ON ch.user_id = u.id ORDER BY ch.id DESC LIMIT 18"
+                "SELECT ch.id, ch.user_id, ch.username, ch.hero_name, ch.power_theme, ch.tagline, ch.image_url, COALESCE(ch.in_game_roster, 1) as in_game_roster, COALESCE(ch.movie_opt_in, 0) as movie_opt_in, COALESCE(ch.movie_role_note, '') as movie_role_note, ch.created_at, COALESCE(u.tier, 'free') as tier FROM custom_heroes ch LEFT JOIN users u ON ch.user_id = u.id ORDER BY ch.id DESC LIMIT 24"
+            ).fetchall()
+            conn.close()
+            return self.send_json({"heroes": [dict(r) for r in rows]})
+
+        if path == "/api/global-roster":
+            conn = db_conn()
+            rows = conn.execute(
+                "SELECT id, username, hero_name, power_theme, tagline, image_url, COALESCE(movie_opt_in, 0) as movie_opt_in, created_at FROM custom_heroes WHERE COALESCE(in_game_roster, 1) = 1 ORDER BY id DESC LIMIT 24"
             ).fetchall()
             conn.close()
             return self.send_json({"heroes": [dict(r) for r in rows]})
@@ -2183,6 +2196,12 @@ class GGKHandler(BaseHTTPRequestHandler):
             hero_name = clean_text(data.get("hero_name", ""), 32)
             power_theme = clean_text(data.get("power_theme", "Golden Sovereign"), 32)
             tagline = clean_text(data.get("tagline", "Protector of Chicago"), 60)
+            in_game_roster = 1 if data.get("in_game_roster", True) else 0
+            movie_opt_in = 1 if data.get("movie_opt_in", False) else 0
+            movie_role_note = clean_text(data.get("movie_role_note", ""), 120)
+            consent_accepted = 1 if data.get("consent_accepted", False) else 0
+            if not consent_accepted:
+                return self.send_json({"error": "Privacy Policy & Likeness Consent is required before saving your Superhero to the roster."}, 400)
             img_b64 = str(data.get("image_data", ""))
             if len(hero_name) < 2:
                 return self.send_json({"error": "Enter your custom Superhero Name (2+ characters)!"}, 400)
@@ -2209,12 +2228,19 @@ class GGKHandler(BaseHTTPRequestHandler):
                 (img_url, hero_name, power_theme, user["id"]),
             )
             conn.execute(
-                "INSERT INTO custom_heroes (user_id, username, hero_name, power_theme, tagline, image_url, created_at) VALUES (?,?,?,?,?,?,?)",
-                (user["id"], user["username"], hero_name, power_theme, tagline, img_url, now),
+                "INSERT INTO custom_heroes (user_id, username, hero_name, power_theme, tagline, image_url, in_game_roster, movie_opt_in, movie_role_note, consent_accepted, consent_at, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (user["id"], user["username"], hero_name, power_theme, tagline, img_url, in_game_roster, movie_opt_in, movie_role_note, consent_accepted, now, now),
             )
             conn.commit()
             conn.close()
-            return self.send_json({"ok": True, "image_url": img_url, "hero_name": hero_name, "power_theme": power_theme})
+            return self.send_json({
+                "ok": True,
+                "image_url": img_url,
+                "hero_name": hero_name,
+                "power_theme": power_theme,
+                "in_game_roster": bool(in_game_roster),
+                "movie_opt_in": bool(movie_opt_in),
+            })
 
         if path == "/api/friends/request":
             user = self.get_current_user()

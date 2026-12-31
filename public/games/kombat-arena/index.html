@@ -645,6 +645,38 @@
       });
     }
 
+    // Auto-load Global Community Superheroes from Photo Forge into Kombat Arena's Playable Roster!
+    fetch('/api/global-roster').then(r => r.ok ? r.json() : null).then(d => {
+      if (!d || !Array.isArray(d.heroes) || !d.heroes.length || !Array.isArray(window.FIGHTERS)) return;
+      const themes = {
+        golden: ['#F59E0B','#FDE047','#FEF08A','kingWave'],
+        starlight: ['#9333EA','#E879F9','#F5D0FE','starBeam'],
+        prism: ['#06B6D4','#EC4899','#A5F3FC','cycloneLaunch'],
+        cryo: ['#2563EB','#38BDF8','#BAE6FD','iceFreeze'],
+        violet: ['#7C3AED','#C084FC','#DDD6FE','meteorBlast'],
+        emerald: ['#10B981','#FDE047','#A7F3D0','luckySeven'],
+      };
+      d.heroes.slice(0, 8).forEach(fh => {
+        const fid = 'fan_' + fh.id;
+        if (window.FIGHTERS.some(x => x.id === fid)) return;
+        const k = Object.keys(themes).find(t => (fh.power_theme || '').toLowerCase().includes(t)) || 'golden';
+        const [primary, secondary, aura, specialType] = themes[k];
+        window.FIGHTERS.push({
+          id: fid,
+          name: fh.hero_name.toUpperCase().slice(0, 18),
+          team: 'HERO',
+          img: fh.image_url,
+          primary, secondary, trim: '#FDE047', aura,
+          scale: 1.0, weight: 1.0, speed: 6.2, power: 1.06, maxHp: 1050,
+          hasCape: true, hasWings: k === 'prism',
+          specialName: (fh.power_theme || 'HERO BLAST').toUpperCase(),
+          rageName: `${fh.hero_name.toUpperCase()} FINALE`,
+          specialType
+        });
+      });
+      if (window.fightState && window.fightState.screen === 'select') renderSelectUI();
+    }).catch(() => {});
+
     // True Simultaneous 2-Thumb Multi-Touch Pointer Controls (iPhone, Android, iPad, Mouse!)
     function bindMultiTouch(id, fnDown, fnUp) {
       const el = document.getElementById(id);

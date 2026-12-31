@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Chicago Raid Rush 3D — Millennium Park Tower Defense</title>
+<title>Chicago Tower Blitz 3D — Millennium Park Tower Defense</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
   html,body{width:100%;height:100%;overflow:hidden;background:#38bdf8;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
@@ -159,8 +159,8 @@
 <!-- START / VICTORY / DEFEAT OVERLAY -->
 <div class="overlay" id="modal">
   <div class="box">
-    <div style="font-size:11px;color:#38bdf8;font-weight:900;letter-spacing:2px;margin-bottom:4px">RAID RUSH–STYLE 3D CARD-DRAFT TOWER DEFENSE</div>
-    <h2 style="color:#fde047;font-size:26px;margin-bottom:8px" id="mTitle">🏰 CHICAGO RAID RUSH 3D!</h2>
+    <div style="font-size:11px;color:#38bdf8;font-weight:900;letter-spacing:2px;margin-bottom:4px">CARD-DRAFT &amp; ROAD-MAZE 3D TOWER DEFENSE</div>
+    <h2 style="color:#fde047;font-size:26px;margin-bottom:8px" id="mTitle">🏰 CHICAGO TOWER BLITZ 3D!</h2>
     <p style="font-size:13.5px;color:#e2e8f0;line-height:1.55" id="mBody">
       Build &amp; extend your own <b>3D road maze</b>, draft <b>3-Card Powerups</b> after every wave, deploy &amp; <b>MERGE</b> chunky 3D Chicago Hero Turrets (<b style="color:#fde047">★ → ★★★★</b>), and defend the <b>Chrome Bean Citadel</b> against Ground Bots, Air Drones &amp; Raid Bosses!
     </p>
@@ -168,14 +168,14 @@
       <b>💡 Tip:</b> Tap any green grass tile to place a turret • Tap an existing turret to <b>MERGE / UPGRADE ★</b> • Use <b>🛣️ Road Cards</b> to stretch the path!
     </div>
     <div id="mSave" style="font-size:12px;color:#86efac;margin-top:8px"></div>
-    <button class="btn-big" id="mBtn">⚔️ START RAID RUSH DEFENSE!</button>
+    <button class="btn-big" id="mBtn">⚔️ START TOWER BLITZ DEFENSE!</button>
   </div>
 </div>
 
 <!-- 3-CARD ROGUELIKE DRAFT OVERLAY -->
 <div class="overlay hidden" id="draftModal">
   <div class="draft-wrap">
-    <div class="draft-title" id="draftTitle">🎴 CHOOSE YOUR RAID CARD!</div>
+    <div class="draft-title" id="draftTitle">🎴 CHOOSE YOUR POWER CARD!</div>
     <div class="draft-sub" id="draftSub">Pick 1 of 3 tactical cards to expand your road, power up your squad, or deploy a free hero turret!</div>
     <div class="draft-grid" id="draftGrid"></div>
   </div>
@@ -526,6 +526,32 @@
   }
   renderDock();
 
+  // Auto-load Global Community Superheroes from Photo Forge into the playable Raid Rush 3D Turret Deck!
+  fetch('/api/global-roster').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !Array.isArray(d.heroes) || !d.heroes.length) return;
+    const styleMap = [
+      ['cryo', 'frost', 0x2563eb, 0x7dd3fc, '#7dd3fc'],
+      ['prism', 'laser', 0x06b6d4, 0xec4899, '#22d3ee'],
+      ['starlight', 'tesla', 0x9333ea, 0xe879f9, '#e879f9'],
+      ['violet', 'mortar', 0x7c3aed, 0xfbbf24, '#c084fc'],
+      ['emerald', 'aura', 0x10b981, 0xfde047, '#34d399'],
+    ];
+    d.heroes.slice(0, 8).forEach(fh => {
+      const low = (fh.power_theme || '').toLowerCase();
+      const hit = styleMap.find(([k]) => low.includes(k));
+      const style = hit ? hit[1] : 'vulcan', hex = hit ? hit[2] : 0xf59e0b, accent = hit ? hit[3] : 0xfde047, color = hit ? hit[4] : '#fde047';
+      const fid = 'fan_' + fh.id;
+      const t = texLoader.load(fh.image_url); t.encoding = THREE.sRGBEncoding; portTex[fid] = t;
+      HERO_TYPES.push({
+        id: fid, name: fh.hero_name.slice(0, 14), role: '🌐 Fan Hero', style, cost: 90,
+        range: 9.2, dmg: 30, rate: 0.44, splash: style === 'mortar' ? 3.5 : (style === 'vulcan' ? 2.2 : 0),
+        chain: style === 'tesla' ? 3 : 0, slow: style === 'frost' ? 0.48 : 0, buff: style === 'aura' ? 1.3 : 0,
+        hex, accent, color, img: fh.image_url
+      });
+    });
+    renderDock();
+  }).catch(() => {});
+
   // --- CHUNKY STYLIZED 3D RAID RUSH TURRET MODELS ---
   function make3DTower(h, c, r) {
     const w = gridToWorld(c, r);
@@ -815,7 +841,7 @@
     const rest = pool.slice(1).sort(() => Math.random() - 0.5);
     while (chosenCards.length < 3 && rest.length) chosenCards.push(rest.shift());
 
-    document.getElementById('draftTitle').textContent = `🎴 WAVE ${wave} CLEARED! PICK A RAID CARD`;
+    document.getElementById('draftTitle').textContent = `🎴 WAVE ${wave} CLEARED! PICK A POWER CARD`;
     chosenCards.forEach(card => {
       const el = document.createElement('div');
       el.className = 'dcard ' + card.cls;
@@ -870,7 +896,7 @@
       GGKVoice.sfx('start');
       if (wave === 10) GGKVoice.say('Final Raid Wave! Lord Umbra Mega-Mech approaches the Chrome Bean Citadel!', 'boss', true);
       else if (wave === 5) GGKVoice.say('Boss Wave Five! General Obsidian attacks Millennium Park!', 'announcer', true);
-      else GGKVoice.say(`Wave ${wave}! Raid Rush defense engage!`, 'announcer', true);
+      else GGKVoice.say(`Wave ${wave}! Tower Blitz defense engage!`, 'announcer', true);
     }
     updateUI();
   }
@@ -915,13 +941,13 @@
     const finalScore = score + coins * 5 + lives * 300;
     if (window.GGKVoice) {
       GGKVoice.sfx(won ? 'victory' : 'gameover');
-      GGKVoice.say(won ? 'Raid Rush Victory! The Chrome Bean Citadel stands proud over Chicago!' : 'Citadel breached! Draft a stronger maze and try again!', 'announcer', true);
+      GGKVoice.say(won ? 'Tower Blitz Victory! The Chrome Bean Citadel stands proud over Chicago!' : 'Citadel breached! Draft a stronger maze and try again!', 'announcer', true);
     }
-    document.getElementById('mTitle').textContent = won ? '🏆 RAID RUSH VICTORY!' : '💥 CITADEL BREACHED!';
+    document.getElementById('mTitle').textContent = won ? '🏆 TOWER BLITZ VICTORY!' : '💥 CITADEL BREACHED!';
     document.getElementById('mBody').textContent = `Waves Cleared: ${won ? 10 : wave - 1}/10 • Final Score: ${finalScore.toLocaleString()} PTS • Road Tiles Built: ${roadCells.length}`;
-    document.getElementById('mBtn').textContent = '🔁 PLAY RAID AGAIN';
+    document.getElementById('mBtn').textContent = '🔁 PLAY AGAIN';
     document.getElementById('modal').classList.remove('hidden');
-    fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: 'bean-defense', score: Math.floor(finalScore), hero: 'Chicago Raid Squad' }) })
+    fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: 'bean-defense', score: Math.floor(finalScore), hero: 'Chicago Tower Blitz Squad' }) })
       .then(r => r.ok ? (document.getElementById('mSave').textContent = '★ Score saved to Chicago Leaderboard!') : '').catch(() => {});
   }
 
@@ -938,7 +964,7 @@
       waveRunning = false; gameOver = false; roadPlaceMode = false;
       resetInitialRoad(); renderDock(); updateUI();
     }
-    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Chicago Raid Rush 3D! Place your hero turrets and hit Battle!', 'announcer', true); }
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Chicago Tower Blitz 3D! Place your hero turrets and hit Battle!', 'announcer', true); }
   };
 
   // --- MAIN 60FPS ANIMATION LOOP ---

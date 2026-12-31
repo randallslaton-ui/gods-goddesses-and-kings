@@ -769,6 +769,12 @@
     });
   };
 
+  const movieOptCb = document.getElementById('forgeMovieOptIn');
+  const movieNoteInp = document.getElementById('forgeMovieNote');
+  if (movieOptCb && movieNoteInp) {
+    movieOptCb.onchange = () => movieNoteInp.classList.toggle('hidden', !movieOptCb.checked);
+  }
+
   document.getElementById('btnSaveHeroProfile').onclick = async () => {
     const msg = document.getElementById('forgeMsg');
     if (!state.user) {
@@ -780,6 +786,15 @@
     drawHeroCard();
     const dataUrl = document.getElementById('heroCanvas').toDataURL('image/jpeg', 0.88);
     const th = POWER_THEMES[forgePower] || POWER_THEMES.golden;
+    const inGameRoster = !!(document.getElementById('forgeGameRoster') && document.getElementById('forgeGameRoster').checked);
+    const movieOptIn = !!(movieOptCb && movieOptCb.checked);
+    const movieRoleNote = movieNoteInp ? movieNoteInp.value.trim() : '';
+    const consentOk = !!(document.getElementById('forgeConsent') && document.getElementById('forgeConsent').checked);
+    if (!consentOk) {
+      msg.style.color = '#fda4af';
+      msg.textContent = '⚠️ Please check the Privacy Policy & Likeness Consent box above before saving your Superhero!';
+      return;
+    }
     const res = await api('/api/hero-studio/save', {
       method: 'POST',
       body: JSON.stringify({
@@ -787,11 +802,18 @@
         power_theme: th.label,
         tagline: document.getElementById('forgeTagline').value.trim(),
         image_data: dataUrl,
+        in_game_roster: inGameRoster,
+        movie_opt_in: movieOptIn,
+        movie_role_note: movieRoleNote,
+        consent_accepted: true,
       })
     });
     if (res.ok) {
       msg.style.color = '#86efac';
-      msg.textContent = `🎉 Saved "${res.data.hero_name}"! Your custom Superhero photo is now LIVE in your profile, Live Chat, Friend DMs & the Hero Wall!`;
+      const extras = [];
+      if (res.data.in_game_roster) extras.push('🎮 LIVE in the Global Playable Game Roster');
+      if (res.data.movie_opt_in) extras.push('🎬 Entered into the Official Movie Casting Pool');
+      msg.textContent = `🎉 Saved "${res.data.hero_name}"! ${extras.length ? extras.join(' + ') + '!' : 'Your Superhero Card is live on the Hero Wall!'}`;
       bootstrap();
     } else {
       msg.style.color = '#fda4af';
@@ -820,6 +842,10 @@
           <b style="color:#ffd54f;font-size:13px">${escapeHtml(h.hero_name)}</b>
           <div style="font-size:11px;color:#00f0ff">${escapeHtml(h.username)} ${tierBadge(h.tier)}</div>
           <div style="font-size:10px;color:#94a3b8">${escapeHtml(h.power_theme)}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
+            ${h.in_game_roster ? '<span style="font-size:9px;font-weight:900;background:rgba(0,240,255,.18);border:1px solid #00f0ff;color:#00f0ff;padding:2px 6px;border-radius:99px">🎮 IN GAMES</span>' : ''}
+            ${h.movie_opt_in ? '<span style="font-size:9px;font-weight:900;background:rgba(255,213,79,.22);border:1px solid #ffd54f;color:#ffd54f;padding:2px 6px;border-radius:99px">🎬 MOVIE CASTING</span>' : ''}
+          </div>
           ${(!isMe && h.user_id) ? '<button class="btn sm cyan add-wall-fr" style="justify-content:center;margin-top:4px">+ Add Friend</button>' : ''}
         </div>
       `;
@@ -1237,7 +1263,7 @@
 
   document.getElementById('btnHeroShare').onclick = () => openShareModal({
     title: 'Share Gods, Goddesses & Kings',
-    text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 17 FREE Chicago superhero games (Need for Speed Hot Pursuit, Raid Rush 3D, Retail Tycoon 2 3D & more)! #GodsGoddessesAndKings #Chicago',
+    text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 17 FREE Chicago superhero games (Lake Shore Hot Pursuit, Chicago Tower Blitz 3D, Retail Tycoon 3D & more)! #GodsGoddessesAndKings #Chicago',
     url: getShareBaseUrl()
   });
   document.getElementById('btnShareEp').onclick = () => {

@@ -375,8 +375,25 @@
           </div>
         </div>
 
+        <div style="background:rgba(15,23,42,.85);border:1.5px solid rgba(255,213,79,.48);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;margin-top:4px">
+          <b style="color:#ffd54f;font-size:13px">🌍 GLOBAL ROSTER &amp; MOVIE CASTING OPTIONS</b>
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#e2e8f0;cursor:pointer;line-height:1.4">
+            <input id="forgeGameRoster" type="checkbox" checked style="margin-top:3px;width:16px;height:16px;accent-color:#00f0ff">
+            <span><b style="color:#00f0ff">🎮 Add Me to the Global Playable Game Roster!</b><br><span style="font-size:11px;color:#94a3b8">Players worldwide can choose YOUR Superhero across ALL 17 games!</span></span>
+          </label>
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#e2e8f0;cursor:pointer;line-height:1.4">
+            <input id="forgeMovieOptIn" type="checkbox" style="margin-top:3px;width:16px;height:16px;accent-color:#ffd54f">
+            <span><b style="color:#ffd54f">🎬 Enter Me for Future Movies &amp; Animated Episodes!</b><br><span style="font-size:11px;color:#94a3b8">Submit your Superhero to the official Gods, Goddesses &amp; Kings Movie Casting Pool for cameo &amp; guest-hero roles!</span></span>
+          </label>
+          <input id="forgeMovieNote" class="input hidden" maxlength="120" placeholder="Optional Movie Role Pitch (e.g. Lakefront Speedster cameo in Episode 7!)" style="font-size:12px">
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#fecaca;cursor:pointer;line-height:1.4;border-top:1px solid rgba(148,163,184,.22);padding-top:8px;margin-top:2px">
+            <input id="forgeConsent" type="checkbox" style="margin-top:3px;width:16px;height:16px;accent-color:#22c55e">
+            <span><b style="color:#86efac">✅ Required Privacy Policy &amp; Likeness Consent:</b> I agree to the <a href="/privacy#hero-consent" target="_blank" style="color:#00f0ff;text-decoration:underline;font-weight:900">Privacy Policy</a> and consent to my uploaded photo &amp; Superhero name appearing in the Community Hero Wall, Global Playable Game Roster, and (if checked) the Movie Casting Pool. <i>(If under 18, a parent/guardian consents on my behalf. You may request removal anytime.)</i></span>
+          </label>
+        </div>
+
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-          <button class="btn" id="btnSaveHeroProfile" style="flex:1;justify-content:center">⚡ Save as My Superhero Profile</button>
+          <button class="btn" id="btnSaveHeroProfile" style="flex:1;justify-content:center">⚡ Save &amp; Join Global Roster</button>
           <button class="btn cyan" id="btnDownloadHeroCard">⬇ Download Card</button>
           <button class="btn purple" id="btnShareHeroCard">📣 Share Hero</button>
         </div>

@@ -179,6 +179,12 @@
     mp.defer = true;
     (document.head || document.documentElement).appendChild(mp);
   }
+  if (!window.GGKGlobalRoster && !document.querySelector('script[src*="ggk-global-roster.js"]')) {
+    const gr = document.createElement('script');
+    gr.src = '/assets/js/ggk-global-roster.js';
+    gr.defer = true;
+    (document.head || document.documentElement).appendChild(gr);
+  }
 
   window.GGKVoice = { say, sfx, isEnabled: () => enabled };
 })();
