@@ -46,9 +46,34 @@
   <h2 style="color:#ffd54f;margin-bottom:10px">📱 Free HD Phone &amp; Desktop Wallpapers</h2>
   <div class="dl-grid" id="wallGrid"></div>
 
-  <h2 style="color:#34d399;margin-bottom:10px">🖍️ Printable Kids Superhero Coloring Sheets</h2>
-  <p style="color:#94a3b8;font-size:13px;margin-bottom:12px">Tap <b>⬇ Download Coloring Sheet</b> to generate a clean black-and-white printable PNG with the hero's name for crayons &amp; markers!</p>
+  <h2 style="color:#34d399;margin-bottom:10px">🖍️ Ultra-Light Dotted Kids Coloring &amp; Tracing Sheets</h2>
+  <p style="color:#94a3b8;font-size:13px;margin-bottom:12px">98% pure white paper with gentle dotted tracing outlines (barely any black ink!) — perfect for crayons, colored pencils &amp; home printers!</p>
   <div class="dl-grid" id="colorGrid"></div>
+
+  <h2 style="color:#c084fc;margin-bottom:10px">🧩 Kids Superhero Puzzles Zone (Play Live &amp; Print!)</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-bottom:28px">
+    <!-- Interactive 3x3 Hero Picture Puzzle -->
+    <div style="background:#0b1126;border:2px solid rgba(192,132,252,.5);border-radius:16px;padding:16px;text-align:center">
+      <b style="color:#ffd54f;font-size:16px;display:block;margin-bottom:6px">🧩 Play Live: 3×3 Hero Picture Puzzle</b>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Pick a hero &amp; tap any tile next to the empty space to slide it into place!</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px" id="puzHeroPick"></div>
+      <div id="puzBoard" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:258px;height:258px;margin:0 auto 10px;background:#050814;padding:4px;border-radius:12px;border:2px solid #00f0ff"></div>
+      <div id="puzMsg" style="font-size:13px;font-weight:900;color:#86efac;min-height:20px;margin-bottom:6px"></div>
+      <button class="btn sm cyan" id="btnPuzShuffle">🔄 Shuffle Puzzle</button>
+    </div>
+
+    <!-- Printable White-Paper Kids Activity Puzzles -->
+    <div style="background:#0b1126;border:2px solid rgba(52,211,153,.45);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:space-between">
+      <div>
+        <b style="color:#ffd54f;font-size:16px;display:block;margin-bottom:4px">🖨️ Printable White-Paper Kids Puzzles</b>
+        <p style="font-size:12px;color:#94a3b8;line-height:1.5">100% pure white printable PNG sheets (zero dark backgrounds!) — tap any puzzle to save &amp; print for kids:</p>
+      </div>
+      <button class="btn sm" id="btnDlWordSearch" style="background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;justify-content:center">🔤 Download Superhero Word Search</button>
+      <button class="btn sm" id="btnDlConnectDots" style="background:linear-gradient(135deg,#34d399,#00f0ff);color:#050814;justify-content:center">🔢 Download Connect-the-Dots (Crown of Stars)</button>
+      <button class="btn sm" id="btnDlMaze" style="background:linear-gradient(135deg,#c084fc,#ec4899);color:#fff;justify-content:center">🗺️ Download Lucky #7 Chicago Maze</button>
+      <div style="font-size:11px;color:#86efac;text-align:center">✨ Ink-saving pure white pages made for crayons &amp; pencils!</div>
+    </div>
+  </div>
 </main>
 
 <footer>
@@ -150,17 +175,18 @@ function buildLightColoringCanvas(im, cw, ch, withHeader, title) {
       ) / 10;
     }
   }
-  // Ultra-light, crisp coloring-book line art on 100% pure white paper!
+  // Ultra-light dotted/stippled tracing outline on 98% pure white paper (barely any black ink!)
   for (let y = 1; y < ah - 1; y++) {
     for (let x = 1; x < aw - 1; x++) {
       const idx = y * aw + x;
       const gx = -sm[idx - aw - 1] + sm[idx - aw + 1] - 2 * sm[idx - 1] + 2 * sm[idx + 1] - sm[idx + aw - 1] + sm[idx + aw + 1];
       const gy = -sm[idx - aw - 1] - 2 * sm[idx - aw] - sm[idx - aw + 1] + sm[idx + aw - 1] + 2 * sm[idx + aw] + sm[idx + aw + 1];
       const mag = Math.hypot(gx, gy);
-      // High threshold (95+) keeps page 95%+ pure white with light, clean pencil-gray lines!
+      // Dotted pattern: only draw soft light-gray tracing dots on strong main contours (mag > 118)
+      const isDot = ((x + y) % 5 < 2) && (x % 2 === 0 || y % 2 === 0);
       let val = 255;
-      if (mag > 92) {
-        val = Math.max(95, Math.round(255 - (mag - 92) * 1.45));
+      if (mag > 118 && isDot) {
+        val = 158; // Soft pencil-gray dots — barely any black!
       }
       d[idx * 4] = d[idx * 4 + 1] = d[idx * 4 + 2] = val;
       d[idx * 4 + 3] = 255;
@@ -174,13 +200,15 @@ function buildLightColoringCanvas(im, cw, ch, withHeader, title) {
   ctx.drawImage(tmp, padX, padTop);
 
   if (withHeader) {
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.strokeRect(26, 26, cw - 52, ch - 52);
-    ctx.fillStyle = '#334155'; ctx.font = '900 34px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('GODS, GODDESSES & KINGS — COLORING PAGE', cw / 2, 82);
-    ctx.font = '700 26px sans-serif'; ctx.fillStyle = '#475569';
+    ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.strokeRect(26, 26, cw - 52, ch - 52);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#64748b'; ctx.font = '900 32px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('GODS, GODDESSES & KINGS — TRACE & COLOR', cw / 2, 82);
+    ctx.font = '700 25px sans-serif'; ctx.fillStyle = '#94a3b8';
     ctx.fillText(title.toUpperCase(), cw / 2, 124);
-    ctx.font = '700 19px sans-serif'; ctx.fillStyle = '#64748b';
-    ctx.fillText('Official Fan Coloring Sheet • godsgoddessesandkings.com', cw / 2, ch - 36);
+    ctx.font = '700 18px sans-serif'; ctx.fillStyle = '#94a3b8';
+    ctx.fillText('Official Kids Dotted Coloring Sheet • godsgoddessesandkings.com', cw / 2, ch - 36);
   }
   return cv;
 }
@@ -188,7 +216,7 @@ function buildLightColoringCanvas(im, cw, ch, withHeader, title) {
 COLOR_HEROES.forEach(h => {
   const card = document.createElement('div');
   card.className = 'dcard color-sheet';
-  card.innerHTML = `<div class="prev-slot" style="height:210px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px">Drawing light outline...</div><b style="color:#86efac;font-size:13px">${h.name} Coloring Page</b><button class="btn sm" style="background:linear-gradient(135deg,#34d399,#00f0ff);color:#050814;justify-content:center">🖍️ Download Light Coloring Sheet</button>`;
+  card.innerHTML = `<div class="prev-slot" style="height:210px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px">Drawing light dots...</div><b style="color:#86efac;font-size:13px">${h.name} Dotted Sheet</b><button class="btn sm" style="background:linear-gradient(135deg,#34d399,#00f0ff);color:#050814;justify-content:center">🖍️ Download Dotted Coloring Sheet</button>`;
   const im = new Image(); im.crossOrigin = 'anonymous';
   im.onload = () => {
     const prev = buildLightColoringCanvas(im, 340, 380, false, h.name);
@@ -199,12 +227,184 @@ COLOR_HEROES.forEach(h => {
   card.querySelector('button').onclick = () => {
     const full = buildLightColoringCanvas(im, 900, 1150, true, h.name);
     const a = document.createElement('a');
-    a.download = h.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_light_coloring_sheet.png';
+    a.download = h.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_dotted_coloring_sheet.png';
     a.href = full.toDataURL('image/png');
     a.click();
   };
   cg.appendChild(card);
 });
+
+// --- INTERACTIVE 3x3 KIDS HERO PICTURE PUZZLE ---
+let puzHero = COLOR_HEROES[0], puzTiles = [0,1,2,3,4,5,6,7,8], puzMoves = 0;
+const pPick = document.getElementById('puzHeroPick');
+COLOR_HEROES.forEach((h, i) => {
+  const b = document.createElement('button');
+  b.className = 'btn sm ' + (i === 0 ? 'cyan' : 'ghost');
+  b.style.fontSize = '11px'; b.textContent = h.name.split(' ')[0];
+  b.onclick = () => {
+    puzHero = h;
+    pPick.querySelectorAll('button').forEach(x => x.className = 'btn sm ghost');
+    b.className = 'btn sm cyan';
+    shufflePuz();
+  };
+  pPick.appendChild(b);
+});
+
+function renderPuz() {
+  const bd = document.getElementById('puzBoard');
+  bd.innerHTML = '';
+  puzTiles.forEach((val, idx) => {
+    const cell = document.createElement('div');
+    cell.style.cssText = 'width:80px;height:80px;border-radius:8px;cursor:pointer;position:relative;overflow:hidden;border:1px solid rgba(0,240,255,.45)';
+    if (val === 8) {
+      cell.style.background = '#090e24';
+      cell.style.borderStyle = 'dashed';
+    } else {
+      const r = Math.floor(val / 3), c = val % 3;
+      cell.style.backgroundImage = `url(${puzHero.img})`;
+      cell.style.backgroundSize = '240px 240px';
+      cell.style.backgroundPosition = `${-c * 80}px ${-r * 80}px`;
+      cell.innerHTML = `<span style="position:absolute;top:2px;left:4px;font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000">${val + 1}</span>`;
+    }
+    cell.onclick = () => {
+      const emptyIdx = puzTiles.indexOf(8);
+      const r1 = Math.floor(idx/3), c1 = idx%3, r2 = Math.floor(emptyIdx/3), c2 = emptyIdx%3;
+      if (Math.abs(r1-r2) + Math.abs(c1-c2) === 1) {
+        [puzTiles[idx], puzTiles[emptyIdx]] = [puzTiles[emptyIdx], puzTiles[idx]];
+        puzMoves++;
+        renderPuz();
+        if (puzTiles.every((v, i) => v === i)) {
+          playFx('victory');
+          document.getElementById('puzMsg').textContent = `🎉 PUZZLE SOLVED in ${puzMoves} moves!!`;
+        } else {
+          document.getElementById('puzMsg').textContent = `Moves: ${puzMoves}`;
+        }
+      }
+    };
+    bd.appendChild(cell);
+  });
+}
+
+function shufflePuz() {
+  puzTiles = [0,1,2,3,4,5,6,7,8]; puzMoves = 0;
+  // Do 24 valid random moves so the puzzle is ALWAYS 100% solvable for kids!
+  let empty = 8;
+  for (let i = 0; i < 24; i++) {
+    const r = Math.floor(empty/3), c = empty%3, nbrs = [];
+    if (r>0) nbrs.push(empty-3); if (r<2) nbrs.push(empty+3);
+    if (c>0) nbrs.push(empty-1); if (c<2) nbrs.push(empty+1);
+    const pick = nbrs[Math.floor(Math.random()*nbrs.length)];
+    [puzTiles[empty], puzTiles[pick]] = [puzTiles[pick], puzTiles[empty]];
+    empty = pick;
+  }
+  document.getElementById('puzMsg').textContent = 'Slide the tiles to build the hero!';
+  renderPuz();
+}
+document.getElementById('btnPuzShuffle').onclick = shufflePuz;
+shufflePuz();
+
+// --- PRINTABLE PURE-WHITE KIDS PUZZLE SHEETS ---
+function saveCanvas(cv, fname) {
+  const a = document.createElement('a'); a.download = fname; a.href = cv.toDataURL('image/png'); a.click();
+}
+
+document.getElementById('btnDlWordSearch').onclick = () => {
+  const cv = document.createElement('canvas'); cv.width = 900; cv.height = 1150;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,900,1150);
+  ctx.setLineDash([10,8]); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.strokeRect(28,28,844,1094); ctx.setLineDash([]);
+  ctx.fillStyle = '#334155'; ctx.font = '900 34px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('CHICAGO SUPERHERO WORD SEARCH', 450, 88);
+  ctx.font = '700 20px sans-serif'; ctx.fillStyle = '#64748b';
+  ctx.fillText('Circle all 10 hidden hero words below!', 450, 126);
+  const grid = [
+    'C H I C A G O K L P',
+    'R A K E S H A I U M',
+    'O G O D D E S S C N',
+    'W B E A N S T A R Q',
+    'N E L I A S H E R O',
+    'V T U R B O E L I X',
+    'L U C K Y S E V E N',
+    'K I N G J R W I N G',
+    'S K Y H E R O C A P',
+    'S T A R L I G H T Z'
+  ];
+  ctx.font = '700 36px monospace'; ctx.fillStyle = '#334155';
+  grid.forEach((row, r) => {
+    row.split(' ').forEach((ch, c) => {
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(100 + c*70, 168 + r*68, 66, 62);
+      ctx.fillText(ch, 133 + c*70, 211 + r*68);
+    });
+  });
+  ctx.font = '800 24px sans-serif'; ctx.fillStyle = '#475569';
+  ctx.fillText('WORD BANK:', 450, 905);
+  ctx.font = '700 22px sans-serif'; ctx.fillStyle = '#64748b';
+  ctx.fillText('CHICAGO   •   KINGJR   •   RAKESHA   •   GODDESS   •   ELI', 450, 955);
+  ctx.fillText('ELIAS   •   LUCKYSEVEN   •   STARLIGHT   •   HERO   •   BEAN', 450, 998);
+  ctx.font = '700 18px sans-serif'; ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Gods, Goddesses & Kings • godsgoddessesandkings.com', 450, 1085);
+  saveCanvas(cv, 'chicago_superhero_word_search.png');
+};
+
+document.getElementById('btnDlConnectDots').onclick = () => {
+  const cv = document.createElement('canvas'); cv.width = 900; cv.height = 1150;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,900,1150);
+  ctx.setLineDash([10,8]); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.strokeRect(28,28,844,1094); ctx.setLineDash([]);
+  ctx.fillStyle = '#334155'; ctx.font = '900 34px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('CONNECT THE DOTS: LUCKY #7 STAR CROWN!', 450, 88);
+  ctx.font = '700 20px sans-serif'; ctx.fillStyle = '#64748b';
+  ctx.fillText('Connect numbers 1 to 15 with a crayon, then color your Hero Star Crown!', 450, 126);
+  const pts = [
+    [450,210],[515,365],[685,380],[555,485],[595,650],[450,555],[305,650],[345,485],[215,380],[385,365],
+    [260,760],[355,890],[450,820],[545,890],[640,760]
+  ];
+  // Ultra-faint dotted hint guide
+  ctx.setLineDash([4,10]); ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+  ctx.beginPath(); pts.slice(0,10).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); pts.slice(10).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke();
+  ctx.setLineDash([]);
+  pts.forEach(([x,y], i) => {
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.fill();
+    ctx.font = '800 24px sans-serif'; ctx.fillStyle = '#334155';
+    ctx.fillText(String(i+1), x + 22, y + 6);
+  });
+  ctx.font = '900 58px sans-serif'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+  ctx.strokeText('7', 450, 480);
+  ctx.font = '700 18px sans-serif'; ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Gods, Goddesses & Kings • godsgoddessesandkings.com', 450, 1085);
+  saveCanvas(cv, 'lucky7_connect_the_dots.png');
+};
+
+document.getElementById('btnDlMaze').onclick = () => {
+  const cv = document.createElement('canvas'); cv.width = 900; cv.height = 1150;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,900,1150);
+  ctx.setLineDash([10,8]); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.strokeRect(28,28,844,1094); ctx.setLineDash([]);
+  ctx.fillStyle = '#334155'; ctx.font = '900 34px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('CHICAGO SKY-HERO MAZE ADVENTURE!', 450, 88);
+  ctx.font = '700 20px sans-serif'; ctx.fillStyle = '#64748b';
+  ctx.fillText('Help Baby God Lucky #7 fly from START to Chicago\'s Chrome Bean!', 450, 126);
+  // Clean pure-white printable kids maze with soft gray walls
+  const ox = 110, oy = 185, cs = 85, cols = 8, rows = 9;
+  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.strokeRect(ox, oy, cols*cs, rows*cs);
+  // Clear entrance & exit gaps
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(ox+8, oy-6, cs-16, 14); ctx.fillRect(ox+(cols-1)*cs+8, oy+rows*cs-6, cs-16, 14);
+  const segs = [
+    [1,0,1,2],[2,1,5,1],[5,0,5,2],[6,1,8,1],[0,2,2,2],[3,1,3,4],[4,2,6,2],[7,2,7,5],
+    [1,3,3,3],[4,3,4,6],[5,3,7,3],[2,4,2,7],[5,4,6,4],[0,5,2,5],[3,5,5,5],[6,5,6,8],
+    [1,6,3,6],[4,6,6,6],[7,6,8,6],[0,7,1,7],[3,7,5,7],[1,8,4,8],[5,7,5,9],[7,7,7,9]
+  ];
+  segs.forEach(([x1,y1,x2,y2]) => { ctx.beginPath(); ctx.moveTo(ox+x1*cs, oy+y1*cs); ctx.lineTo(ox+x2*cs, oy+y2*cs); ctx.stroke(); });
+  ctx.fillStyle = '#475569'; ctx.font = '900 22px sans-serif';
+  ctx.fillText('START (LUCKY #7)', ox + cs*0.5, oy - 16);
+  ctx.fillText('FINISH (CHROME BEAN!)', ox + (cols-0.7)*cs, oy + rows*cs + 36);
+  ctx.font = '700 18px sans-serif'; ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Gods, Goddesses & Kings • godsgoddessesandkings.com', 450, 1085);
+  saveCanvas(cv, 'chicago_sky_hero_maze.png');
+};
 </script>
 </body>
 </html>
