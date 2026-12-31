@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#050814">
 <title>Free Fan Downloads, Coloring Sheets &amp; Hero Soundboard — Gods, Goddesses &amp; Kings</title>
 <meta name="description" content="Download free Gods, Goddesses &amp; Kings HD superhero wallpapers, printable kids coloring sheets of all 6 Chicago family heroes, and play the interactive Hero Soundboard!">
-<link rel="canonical" href="https://gods-goddesses-and-kings.onrender.com/downloads">
+<link rel="canonical" href="https://godsgoddessesandkings.com/downloads">
 <link rel="stylesheet" href="/styles.css">
 <style>
   .dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:28px}
@@ -153,7 +153,7 @@ function downloadColoringSheet(title, src) {
     }
     tctx.putImageData(idata, 0, 0);
     ctx.drawImage(tmp, 70, 165);
-    ctx.font = '700 20px sans-serif'; ctx.fillText('Official Fan Coloring Sheet • gods-goddesses-and-kings.onrender.com', 450, 1085);
+    ctx.font = '700 20px sans-serif'; ctx.fillText('Official Fan Coloring Sheet • godsgoddessesandkings.com', 450, 1085);
     const a = document.createElement('a');
     a.download = title.toLowerCase().replace(/[^a-z0-9]+/g,'_') + '_coloring_sheet.png';
     a.href = cv.toDataURL('image/png');

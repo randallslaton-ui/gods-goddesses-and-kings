@@ -56,7 +56,7 @@ if os.path.exists(env_path):
 PORT = int(os.environ.get("PORT", "8080"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 SITE_URL = os.environ.get("SITE_URL", f"http://localhost:{PORT}").rstrip("/")
-PUBLIC_CANONICAL_URL = os.environ.get("SITE_URL", "https://gods-goddesses-and-kings.onrender.com").rstrip("/")
+PUBLIC_CANONICAL_URL = os.environ.get("SITE_URL", "https://godsgoddessesandkings.com").rstrip("/")
 INDEXNOW_KEY = "ggkchicago2026indexnow7777"
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip()
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "7777").strip()
@@ -979,7 +979,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             try:
                 p = urllib.parse.urlparse(ref)
                 host = (p.hostname or "").lower()
-                if not host or "gods-goddesses-and-kings.onrender.com" in host or host in ("localhost", "127.0.0.1"):
+                if not host or "godsgoddessesandkings.com" in host or "gods-goddesses-and-kings.onrender.com" in host or host in ("localhost", "127.0.0.1"):
                     source = "Direct"
                 elif "google." in host:
                     source = "Google Search"
