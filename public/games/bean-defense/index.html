@@ -143,6 +143,7 @@
     <div class="rr-prog"><div class="rr-prog-fill" id="uiProg"></div></div>
   </div>
   <div class="rr-actions">
+    <button class="rr-btn" id="btnBuyRoad" style="background:linear-gradient(180deg,#fbbf24,#d97706);border:2px solid #fef08a">🛣️ BUY ROAD (FREE)</button>
     <button class="rr-btn speed" id="btnSpeed">⏩ 1x</button>
     <button class="rr-btn strike" id="btnStrike">☄️ AIRSTRIKE</button>
     <button class="rr-btn wave" id="btnNextWave">▶ BATTLE!</button>
@@ -529,7 +530,7 @@
   let globalDmgMult = 1.0, globalRateMult = 1.0;
   let speedMult = 1;
   let strikeCd = 0;
-  let towers = [], enemies = [], shots = [], sparks = [], rings = [];
+  let towers = [], enemies = [], shots = [], sparks = [], rings = [], beams = [];
   let spawnQueue = [], spawnTimer = 0, waveTotal = 1, waveClearedCount = 0;
   let waveRunning = false, gameOver = false, started = false;
 
@@ -555,17 +556,11 @@
   const dock = document.getElementById('dock');
   function renderDock() {
     dock.innerHTML = '';
-    // Road Tile Builder Card first!
+    // Road Tile Builder Card first! (Buy anytime — even mid-battle!)
     const rb = document.createElement('button');
     rb.className = 'card-slot road-card' + (roadPlaceMode ? ' active' : '');
-    rb.innerHTML = `<div style="font-size:26px;line-height:38px">🛣️</div><div class="n">Road Tile</div><div class="r">Extend Maze</div><div class="c">${freeRoadTokens > 0 ? 'FREE ×' + freeRoadTokens : '🪙 45'}</div>`;
-    rb.onclick = () => {
-      if (waveRunning) { spawnFloat(portalGrp.position, 'Extend Road between waves!', '#fde047'); return; }
-      roadPlaceMode = !roadPlaceMode;
-      document.getElementById('placeBanner').classList.toggle('show', roadPlaceMode);
-      rebuildRoadVisuals();
-      renderDock();
-    };
+    rb.innerHTML = `<div style="font-size:26px;line-height:38px">🛣️</div><div class="n">${roadPlaceMode ? 'Placing Road' : 'Buy Road'}</div><div class="r">Extend Maze</div><div class="c">${freeRoadTokens > 0 ? 'FREE ×' + freeRoadTokens : '🪙 45'}</div>`;
+    rb.onclick = () => toggleRoadMode();
     dock.appendChild(rb);
 
     HERO_TYPES.forEach(h => {
@@ -610,57 +605,141 @@
     renderDock();
   }).catch(() => {});
 
-  // --- CHUNKY STYLIZED 3D RAID RUSH TURRET MODELS ---
+  function toggleRoadMode() {
+    roadPlaceMode = !roadPlaceMode;
+    const banner = document.getElementById('placeBanner');
+    banner.textContent = freeRoadTokens > 0
+      ? `🛣️ Tap any glowing BLUE tile to place a FREE Road Tile (${freeRoadTokens} left)!`
+      : '🛣️ BUY ROAD MODE (🪙 45 each): Tap glowing BLUE tiles to extend your maze! Tap again when done.';
+    banner.classList.toggle('show', roadPlaceMode);
+    rebuildRoadVisuals();
+    renderDock();
+    updateUI();
+  }
+  document.getElementById('btnBuyRoad').onclick = toggleRoadMode;
+
+  // --- ULTRA-DETAILED MULTI-PART 3D WEAPON TURRET MODELS ---
   function make3DTower(h, c, r) {
     const w = gridToWorld(c, r);
     const g = new THREE.Group();
 
-    // Chunky Octagonal Fortress Base Pad
+    // Heavy Reinforced Octagonal Fortress Pedestal with Corner Armor Struts
     const pad = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.18, 1.38, 0.55, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.45 })
+      new THREE.CylinderGeometry(1.22, 1.44, 0.56, 8),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.55 })
     );
     pad.position.y = 0.42; pad.castShadow = true; pad.receiveShadow = true; g.add(pad);
 
     const trim = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.06, 1.18, 0.25, 8),
-      new THREE.MeshStandardMaterial({ color: h.hex, roughness: 0.35, metalness: 0.35 })
+      new THREE.CylinderGeometry(1.08, 1.22, 0.28, 8),
+      new THREE.MeshStandardMaterial({ color: h.hex, roughness: 0.3, metalness: 0.45 })
     );
-    trim.position.y = 0.78; trim.castShadow = true; g.add(trim);
+    trim.position.y = 0.8; trim.castShadow = true; g.add(trim);
 
-    // Rotating Turret Head Assembly
+    // 4 Corner Stabilizer Feet around Pedestal
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.7 });
+    [0, Math.PI/2, Math.PI, Math.PI*1.5].forEach(ang => {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.48), darkMat);
+      foot.position.set(Math.cos(ang)*1.24, 0.36, Math.sin(ang)*1.24);
+      foot.rotation.y = -ang; g.add(foot);
+    });
+
+    // Rotating Detailed Weapon Assembly
     const head = new THREE.Group();
-    head.position.y = 1.25;
-    const bodyMat = new THREE.MeshStandardMaterial({ color: h.hex, roughness: 0.3, metalness: 0.4 });
-    const accMat = new THREE.MeshStandardMaterial({ color: h.accent, emissive: h.accent, emissiveIntensity: 0.65, roughness: 0.2 });
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.2 });
+    head.position.y = 1.28;
+    const bodyMat = new THREE.MeshStandardMaterial({ color: h.hex, roughness: 0.28, metalness: 0.5 });
+    const accMat = new THREE.MeshStandardMaterial({ color: h.accent, emissive: h.accent, emissiveIntensity: 0.85, roughness: 0.18 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.16 });
+    const gunMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.25 });
+    const spinParts = [];
+    let muzzleFlash = null;
 
     if (h.style === 'vulcan') {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 1.25), bodyMat); box.castShadow = true; head.add(box);
-      [-0.28, 0.28].forEach(bx => {
-        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.45, 8), steelMat);
-        bar.rotation.x = Math.PI / 2; bar.position.set(bx, 0.08, 0.95); head.add(bar);
+      // Twin 3-Barrel Rotary Gatling Miniguns + Side Ammo Drums + Radar Fin!
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.82, 1.35), bodyMat); chassis.castShadow = true; head.add(chassis);
+      const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.24, 0.95), darkMat); topCap.position.set(0, 0.52, -0.1); head.add(topCap);
+      const radar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.45), accMat); radar.position.set(0, 0.8, -0.35); head.add(radar);
+      [-0.78, 0.78].forEach(sx => {
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.45, 12), gunMat);
+        drum.rotation.z = Math.PI / 2; drum.position.set(sx, -0.05, -0.1); head.add(drum);
       });
+      [-0.36, 0.36].forEach(bx => {
+        const cluster = new THREE.Group();
+        cluster.position.set(bx, 0.06, 0.92);
+        for (let bi = 0; bi < 3; bi++) {
+          const ba = (bi / 3) * Math.PI * 2;
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.55, 8), steelMat);
+          b.rotation.x = Math.PI / 2; b.position.set(Math.cos(ba)*0.11, Math.sin(ba)*0.11, 0); cluster.add(b);
+        }
+        const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 10), accMat);
+        clamp.rotation.x = Math.PI / 2; clamp.position.z = 0.48; cluster.add(clamp);
+        head.add(cluster); spinParts.push(cluster);
+      });
+      muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 }));
+      muzzleFlash.rotation.x = Math.PI / 2; muzzleFlash.position.set(0, 0.06, 2.05); muzzleFlash.visible = false; head.add(muzzleFlash);
     } else if (h.style === 'laser') {
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.75, 6), bodyMat); spire.position.y = 0.35; spire.castShadow = true; head.add(spire);
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), accMat); gem.position.y = 1.35; head.add(gem);
-    } else if (h.style === 'tesla') {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 1.35, 10), bodyMat); pole.position.y = 0.25; head.add(pole);
-      [0.45, 0.8].forEach(ry => {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.09, 8, 18), accMat); ring.rotation.x = Math.PI / 2; ring.position.y = ry; head.add(ring);
+      // Prism Twin-Crystal Wing Spire + Orbiting Focus Lenses!
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.62, 1.85, 6), bodyMat); core.position.y = 0.45; core.castShadow = true; head.add(core);
+      [-0.62, 0.62].forEach(wx => {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.25, 0.65), accMat);
+        fin.position.set(wx, 0.65, -0.08); fin.rotation.z = wx > 0 ? -0.25 : 0.25; head.add(fin);
       });
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), accMat); orb.position.y = 1.25; head.add(orb);
+      const orbitGrp = new THREE.Group(); orbitGrp.position.y = 1.15;
+      [0, Math.PI].forEach(a => {
+        const lens = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), accMat);
+        lens.position.set(Math.cos(a)*0.68, 0, Math.sin(a)*0.68); orbitGrp.add(lens);
+      });
+      head.add(orbitGrp); spinParts.push(orbitGrp);
+      const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.46), accMat); tip.position.y = 1.65; head.add(tip);
+    } else if (h.style === 'tesla') {
+      // 3-Tiered Starlight Tesla Induction Coil + 4 Grounding Rods + Plasma Dome!
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.44, 1.7, 10), darkMat); pole.position.y = 0.42; head.add(pole);
+      [0.35, 0.72, 1.08].forEach((ry, idx) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62 - idx*0.09, 0.085, 8, 20), accMat);
+        ring.rotation.x = Math.PI / 2; ring.position.y = ry; head.add(ring);
+      });
+      [0, Math.PI/2, Math.PI, Math.PI*1.5].forEach(a => {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 6), steelMat);
+        rod.position.set(Math.cos(a)*0.72, 0.35, Math.sin(a)*0.72); head.add(rod);
+      });
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 14), accMat); orb.position.y = 1.55; head.add(orb);
+      spinParts.push(orb);
     } else if (h.style === 'frost') {
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.95, 10), bodyMat); tank.castShadow = true; head.add(tank);
-      const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.2, 1.2, 8), accMat);
-      noz.rotation.x = Math.PI / 2; noz.position.set(0, 0.1, 0.85); head.add(noz);
+      // Twin Pressurized Cryo Liquid-Nitrogen Tanks + Armored Frost Cannon + Spinning Fan Nozzle!
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 1.25), bodyMat); body.castShadow = true; head.add(body);
+      [-0.45, 0.45].forEach(tx => {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.05, 12), accMat);
+        tank.position.set(tx, 0.32, -0.45); head.add(tank);
+      });
+      const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.28, 1.3, 8), steelMat);
+      shroud.rotation.x = Math.PI / 2; shroud.position.set(0, 0.08, 0.95); head.add(shroud);
+      const fan = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 0.1), accMat);
+      fan.position.set(0, 0.08, 1.62); head.add(fan); spinParts.push(fan);
     } else if (h.style === 'mortar') {
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.82, 0.7, 10), bodyMat); head.add(drum);
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.52, 1.45, 12), steelMat);
-      tube.rotation.x = 0.55; tube.position.set(0, 0.65, 0.35); tube.castShadow = true; head.add(tube);
+      // Heavy Siege Meteor Artillery Carriage + Banded Cannon + Side Warhead Shell Rack!
+      const carriage = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.65, 1.3), darkMat); head.add(carriage);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 1.75, 14), gunMat);
+      tube.rotation.x = 0.58; tube.position.set(0, 0.78, 0.36); tube.castShadow = true; head.add(tube);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.09, 8, 18), accMat);
+      band.rotation.x = Math.PI / 2 + 0.58; band.position.set(0, 1.15, 0.62); head.add(band);
+      // 3 Golden Meteor Shells in side rack
+      [-0.3, 0, 0.3].forEach(sz => {
+        const sh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 8), accMat);
+        sh.position.set(0.76, 0.35, sz); head.add(sh);
+      });
+      muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 }));
+      muzzleFlash.position.set(0, 1.55, 0.95); muzzleFlash.visible = false; head.add(muzzleFlash);
     } else {
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.2, 8), bodyMat); ped.position.y = 0.15; head.add(ped);
-      const crown = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.14, 8, 16), accMat); crown.rotation.x = Math.PI / 2; crown.position.y = 1.05; head.add(crown);
+      // Lucky #7 Emerald Support Spire + Spinning Crown + 2 Orbiting 3D Combat Drones!
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.68, 1.4, 8), bodyMat); ped.position.y = 0.25; head.add(ped);
+      const crown = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.14, 8, 18), accMat);
+      crown.rotation.x = Math.PI / 2; crown.position.y = 1.18; head.add(crown);
+      const droneGrp = new THREE.Group(); droneGrp.position.y = 1.55;
+      [0, Math.PI].forEach(a => {
+        const dr = new THREE.Mesh(new THREE.OctahedronGeometry(0.26), accMat);
+        dr.position.set(Math.cos(a)*1.05, 0, Math.sin(a)*1.05); droneGrp.add(dr);
+      });
+      head.add(droneGrp); spinParts.push(droneGrp);
     }
     g.add(head);
 
@@ -669,14 +748,13 @@
       new THREE.CircleGeometry(0.58, 20),
       new THREE.MeshBasicMaterial({ map: portTex[h.id] })
     );
-    badge.position.set(0, 0.88, 1.26); badge.rotation.x = -0.35; g.add(badge);
+    badge.position.set(0, 0.88, 1.32); badge.rotation.x = -0.35; g.add(badge);
 
     // Golden Upgrade Star Orbs floating above turret
     const stars = new THREE.Group();
-    stars.position.y = 2.85;
+    stars.position.y = 3.25;
     g.add(stars);
 
-    // Subtle soft white range ring (briefly bright on placement/upgrade!)
     const rng = new THREE.Mesh(
       new THREE.RingGeometry(h.range - 0.16, h.range, 40),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
@@ -685,7 +763,7 @@
 
     g.position.set(w.x, 0, w.z);
     scene.add(g);
-    const vis = { mesh: g, head, stars, rng, recoil: 0 };
+    const vis = { mesh: g, head, stars, rng, recoil: 0, spinParts, muzzleFlash };
     syncTowerStars(vis, 1);
     return vis;
   }
@@ -765,6 +843,19 @@
     rings.push({ m, age: 0, maxR });
   }
 
+  function spawnBeam(x1, y1, z1, x2, y2, z2, hex, life = 0.16) {
+    const pts = [
+      new THREE.Vector3(x1, y1, z1),
+      new THREE.Vector3((x1 + x2) / 2 + (Math.random() - 0.5) * 0.6, (y1 + y2) / 2 + 0.35, (z1 + z2) / 2 + (Math.random() - 0.5) * 0.6),
+      new THREE.Vector3(x2, y2, z2)
+    ];
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.95 });
+    const line = new THREE.Line(geo, mat);
+    scene.add(line);
+    beams.push({ line, life, maxLife: life });
+  }
+
   // --- GRID CLICK: PLACE ROAD / DEPLOY TOWER / MERGE-UPGRADE TOWER ---
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown', e => {
@@ -780,20 +871,27 @@
     if (!inBounds(cell.c, cell.r)) return;
     const w = gridToWorld(cell.c, cell.r);
 
-    // 1. Road Extension Mode!
+    // 1. Road Extension / Buy Road Mode! (Works between waves AND mid-battle!)
     if (roadPlaceMode) {
       const valid = getValidRoadExtensions().some(p => p.c === cell.c && p.r === cell.r);
-      if (!valid) { spawnFloat(new THREE.Vector3(w.x, 1.5, w.z), 'Pick a glowing BLUE tile!', '#fda4af'); return; }
+      if (!valid) { spawnFloat(new THREE.Vector3(w.x, 1.5, w.z), 'Tap a glowing BLUE tile!', '#fda4af'); return; }
       if (freeRoadTokens > 0) freeRoadTokens--;
       else if (coins >= 45) coins -= 45;
-      else { spawnFloat(new THREE.Vector3(w.x, 1.5, w.z), 'Need 45 Gold!', '#fda4af'); return; }
+      else { spawnFloat(new THREE.Vector3(w.x, 1.5, w.z), 'Need 🪙 45 Gold to Buy Road!', '#fda4af'); return; }
 
       roadCells.unshift({ c: cell.c, r: cell.r });
-      if (freeRoadTokens <= 0) roadPlaceMode = false;
-      document.getElementById('placeBanner').classList.toggle('show', roadPlaceMode);
+      // Safely shift active enemies' waypoint index so buying road mid-wave never glitches!
+      enemies.forEach(en => { en.wp++; });
+      // Keep Road Mode open if player still has free tokens or enough gold to keep building!
+      if (freeRoadTokens <= 0 && coins < 45) roadPlaceMode = false;
+      const banner = document.getElementById('placeBanner');
+      banner.textContent = freeRoadTokens > 0
+        ? `🛣️ Tap any glowing BLUE tile to place a FREE Road Tile (${freeRoadTokens} left)!`
+        : '🛣️ BUY ROAD MODE (🪙 45 each): Tap glowing BLUE tiles to extend your maze! Tap again when done.';
+      banner.classList.toggle('show', roadPlaceMode);
       rebuildRoadVisuals();
       spawnSparks(w.x, 0.8, w.z, 0xfde047, 14);
-      spawnFloat(new THREE.Vector3(w.x, 1.8, w.z), '🛣️ ROAD EXTENDED!', '#4ade80');
+      spawnFloat(new THREE.Vector3(w.x, 1.8, w.z), '🛣️ ROAD BOUGHT!', '#4ade80');
       if (window.GGKVoice) { GGKVoice.sfx('powerup'); GGKVoice.say('Road extended! Longer maze!', 'hero'); }
       renderDock(); updateUI();
       return;
@@ -991,6 +1089,11 @@
     const sb = document.getElementById('btnStrike');
     sb.disabled = !waveRunning || strikeCd > 0;
     sb.textContent = strikeCd > 0 ? `☄️ ${Math.ceil(strikeCd)}s` : '☄️ AIRSTRIKE';
+    const rbTop = document.getElementById('btnBuyRoad');
+    if (rbTop) {
+      rbTop.textContent = roadPlaceMode ? '✓ DONE ROAD' : (freeRoadTokens > 0 ? `🛣️ ROAD (FREE ×${freeRoadTokens})` : '🛣️ BUY ROAD (🪙45)');
+      rbTop.style.outline = roadPlaceMode ? '2.5px solid #4ade80' : 'none';
+    }
     baseHpFg.scale.x = Math.max(0.01, lives / maxLives);
   }
 
@@ -1080,10 +1183,22 @@
         e.barFg.scale.x = Math.max(0.01, e.hp / e.maxHp);
       }
 
-      // Turret aiming, spinning, recoil & firing
+      // Turret aiming, spinning barrels/lenses/drones, recoil & firing
       for (const tw of towers) {
         tw.vis.stars.rotation.y += rawDt * 2.2;
-        if (tw.vis.recoil > 0) { tw.vis.recoil = Math.max(0, tw.vis.recoil - rawDt * 5); tw.vis.head.position.y = 1.25 - tw.vis.recoil * 0.16; }
+        if (tw.vis.spinParts) {
+          tw.vis.spinParts.forEach(sp => {
+            if (tw.type.style === 'vulcan' || tw.type.style === 'frost') sp.rotation.z += rawDt * (tw.vis.recoil > 0.1 ? 18 : 3.5);
+            else sp.rotation.y += rawDt * 2.6;
+          });
+        }
+        if (tw.vis.recoil > 0) {
+          tw.vis.recoil = Math.max(0, tw.vis.recoil - rawDt * 5.5);
+          tw.vis.head.position.y = 1.28 - tw.vis.recoil * 0.14;
+          if (tw.vis.muzzleFlash) tw.vis.muzzleFlash.visible = tw.vis.recoil > 0.55;
+        } else if (tw.vis.muzzleFlash) {
+          tw.vis.muzzleFlash.visible = false;
+        }
 
         // Lucky #7 aura buff check
         let auraBoost = 1.0;
@@ -1101,15 +1216,23 @@
             tw.cd = tw.type.rate * globalRateMult;
             tw.vis.head.rotation.y = Math.atan2(best.x - tw.x, best.z - tw.z);
             tw.vis.recoil = 1;
-            const sm = new THREE.Mesh(
-              new THREE.SphereGeometry(tw.type.style === 'mortar' ? 0.48 : 0.3, 8, 8),
-              new THREE.MeshBasicMaterial({ color: tw.type.accent })
-            );
-            sm.position.set(tw.x, 2.1, tw.z); scene.add(sm);
+            const dmgVal = Math.floor(tw.dmg * globalDmgMult * (best.air && tw.type.antiAir ? tw.type.antiAir : 1));
+            // Instant 3D Laser Beam (Rakesha) & Crackling Electric Arc (Goddess TT)!
+            if (tw.type.style === 'laser') {
+              spawnBeam(tw.x, 2.85, tw.z, best.x, best.air ? 2.6 : 1.4, best.z, tw.type.accent, 0.14);
+            } else if (tw.type.style === 'tesla') {
+              spawnBeam(tw.x, 2.8, tw.z, best.x, best.air ? 2.6 : 1.4, best.z, 0xe879f9, 0.2);
+            }
+            const projGeo = tw.type.style === 'mortar'
+              ? new THREE.DodecahedronGeometry(0.46)
+              : tw.type.style === 'frost'
+              ? new THREE.OctahedronGeometry(0.36)
+              : new THREE.SphereGeometry(0.28, 8, 8);
+            const sm = new THREE.Mesh(projGeo, new THREE.MeshBasicMaterial({ color: tw.type.accent }));
+            sm.position.set(tw.x, 2.2, tw.z); scene.add(sm);
             shots.push({
               mesh: sm, sx: tw.x, sz: tw.z, x: tw.x, z: tw.z, t: 0,
-              target: best, dmg: Math.floor(tw.dmg * globalDmgMult * (best.air && tw.type.antiAir ? tw.type.antiAir : 1)),
-              type: tw.type
+              target: best, dmg: dmgVal, type: tw.type
             });
             if (window.GGKVoice && Math.random() < 0.25) GGKVoice.sfx('laser');
           }
@@ -1132,6 +1255,7 @@
             for (const other of enemies) {
               if (other !== s.target && chained < s.type.chain - 1 && Math.hypot(other.x - s.target.x, other.z - s.target.z) <= 5.5) {
                 other.hp -= Math.floor(s.dmg * 0.72);
+                spawnBeam(s.target.x, 1.5, s.target.z, other.x, 1.5, other.z, 0xe879f9, 0.22);
                 spawnSparks(other.x, 1.4, other.z, 0xe879f9, 5);
                 chained++;
               }
@@ -1196,6 +1320,12 @@
         rg.m.scale.set(s, s, 1);
         rg.m.material.opacity = Math.max(0, 0.85 * (1 - rg.age));
         if (rg.age >= 1) { scene.remove(rg.m); rings.splice(i, 1); }
+      }
+      for (let i = beams.length - 1; i >= 0; i--) {
+        const bm = beams[i];
+        bm.life -= rawDt;
+        bm.line.material.opacity = Math.max(0, bm.life / bm.maxLife);
+        if (bm.life <= 0) { scene.remove(bm.line); bm.line.geometry.dispose(); beams.splice(i, 1); }
       }
     }
 
