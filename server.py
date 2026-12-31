@@ -1244,6 +1244,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 ("/news", "daily", "0.9"),
                 ("/rss.xml", "daily", "0.7"),
                 ("/downloads", "weekly", "0.8"),
+                ("/casino", "weekly", "0.8"),
                 ("/games/sky-hero-3d/", "weekly", "0.9"),
                 ("/games/lakefront-runner/", "weekly", "0.9"),
                 ("/games/kombat-arena/", "weekly", "0.9"),
@@ -1338,6 +1339,10 @@ class GGKHandler(BaseHTTPRequestHandler):
         if path in ("/downloads", "/wallpapers", "/coloring"):
             self.record_visit("/downloads", qs=qs)
             return self.serve_file(os.path.join(PUBLIC_DIR, "downloads.html"))
+
+        if path in ("/casino", "/casino-lounge", "/slots", "/blackjack", "/roulette", "/poker"):
+            self.record_visit("/casino", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "casino.html"))
 
         if path == "/admin":
             fpath = os.path.join(PUBLIC_DIR, "admin.html")

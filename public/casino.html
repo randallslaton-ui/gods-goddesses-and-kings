@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chicago Superhero Casino Lounge — Free Virtual-Chip Slots, Blackjack, Roulette &amp; Video Poker</title>
+<meta name="description" content="Play free virtual-chip Chicago Superhero Casino games on Gods, Goddesses &amp; Kings: 5-Reel Superhero Jackpot Slots, VIP Blackjack 21, Grand Lakefront Roulette &amp; Royal Flush Video Poker. 100% free virtual chips — no real money wagered!">
+<link rel="canonical" href="https://godsgoddessesandkings.com/casino">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  body{background:radial-gradient(circle at top,#1f0d33 0%,#080616 55%,#04030b 100%);color:#fff;min-height:100vh}
+  .cas-wrap{max-width:1120px;margin:0 auto;padding:18px 14px 64px}
+  .cas-hero{
+    background:radial-gradient(circle at top right,rgba(255,213,79,.22),transparent 55%),linear-gradient(135deg,#1b0b2e,#0f172a);
+    border:2.5px solid #ffd54f;border-radius:22px;padding:22px 18px;text-align:center;
+    box-shadow:0 12px 36px rgba(0,0,0,.55),0 0 28px rgba(255,213,79,.2);margin-bottom:18px;
+  }
+  .cas-hero h1{font-size:clamp(24px,4.5vw,40px);color:#ffd54f;text-shadow:0 3px 0 #78350f,0 0 20px rgba(255,213,79,.45);margin-bottom:6px}
+  .cas-hero p{color:#e2e8f0;font-size:14px;max-width:720px;margin:0 auto 12px}
+  .bank-bar{
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;
+    background:rgba(5,8,20,.88);border:2px solid rgba(255,213,79,.55);border-radius:16px;
+    padding:10px 16px;margin-bottom:16px;
+  }
+  .chip-total{font-size:24px;font-weight:900;color:#fde047;font-family:Consolas,monospace}
+  .cas-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:18px}
+  .ctab{
+    background:linear-gradient(180deg,#1e1b4b,#0f172a);border:2px solid rgba(148,163,184,.35);
+    border-radius:16px;padding:12px;cursor:pointer;color:#fff;font-weight:900;font-size:14px;
+    display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,border-color .12s;
+  }
+  .ctab.active{
+    background:linear-gradient(135deg,#92400e,#d97706);border-color:#fde047;color:#050814;
+    box-shadow:0 0 22px rgba(250,204,21,.45);transform:translateY(-2px);
+  }
+  .panel{display:none;background:linear-gradient(180deg,#0f172a,#070b18);border:2.5px solid rgba(255,213,79,.55);border-radius:22px;padding:20px;box-shadow:0 14px 36px rgba(0,0,0,.6)}
+  .panel.active{display:block}
+  .felt{
+    background:radial-gradient(circle at center,#15803d 0%,#065f46 58%,#064e3b 100%);
+    border:5px solid #92400e;border-radius:20px;padding:18px;box-shadow:inset 0 0 40px rgba(0,0,0,.55);
+  }
+  .msg-banner{
+    text-align:center;font-weight:900;font-size:16px;color:#fde047;min-height:26px;margin:10px 0;
+    text-shadow:0 2px 0 #000;
+  }
+
+  /* SLOTS */
+  .slot-cab{
+    background:linear-gradient(180deg,#3b0764,#1e1b4b);border:4px solid #ffd54f;border-radius:20px;
+    padding:18px;max-width:760px;margin:0 auto;box-shadow:0 0 32px rgba(236,72,153,.35);
+  }
+  .reels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+  .reel{
+    background:linear-gradient(180deg,#020617,#0f172a 20%,#1e293b 50%,#0f172a 80%,#020617);
+    border:2.5px solid #00f0ff;border-radius:14px;height:112px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px;overflow:hidden;position:relative;
+  }
+  .reel.win{border-color:#fde047;box-shadow:0 0 22px rgba(250,204,21,.9);animation:slotPulse .35s infinite alternate}
+  @keyframes slotPulse{from{transform:scale(1)}to{transform:scale(1.04)}}
+  .reel img{width:62px;height:62px;border-radius:12px;object-fit:cover;object-position:top;border:2px solid #fde047}
+  .reel .sym-lbl{font-size:10px;font-weight:900;color:#fde047;letter-spacing:.4px}
+  .paytable{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;font-size:11.5px;color:#cbd5e1}
+  .paytable span{background:rgba(0,0,0,.4);border:1px solid rgba(255,213,79,.35);border-radius:8px;padding:4px 8px}
+
+  /* CARDS (Blackjack & Video Poker) */
+  .hand{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:118px;align-items:center;margin:8px 0}
+  .card{
+    width:78px;height:112px;border-radius:12px;background:#fff;color:#0f172a;
+    border:2.5px solid #cbd5e1;display:flex;flex-direction:column;justify-content:space-between;
+    padding:7px;font-weight:900;font-size:18px;box-shadow:0 6px 14px rgba(0,0,0,.45);
+    position:relative;cursor:default;transition:transform .12s,border-color .12s;
+  }
+  .card.red{color:#dc2626}
+  .card.back{background:repeating-linear-gradient(45deg,#1e1b4b,#1e1b4b 8px,#3b0764 8px,#3b0764 16px);border-color:#fde047;color:#fde047;align-items:center;justify-content:center;font-size:28px}
+  .card.holdable{cursor:pointer}
+  .card.held{transform:translateY(-10px);border-color:#fde047;box-shadow:0 0 18px rgba(250,204,21,.8)}
+  .hold-tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#fde047;color:#050814;font-size:10px;font-weight:900;padding:2px 8px;border-radius:99px}
+  .suit-mid{font-size:30px;text-align:center;line-height:1}
+
+  /* ROULETTE */
+  .roul-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;align-items:center}
+  .roul-wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .bet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .rbet{
+    padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,.35);color:#fff;
+    font-weight:900;font-size:12.5px;cursor:pointer;background:rgba(15,23,42,.75);
+  }
+  .rbet.red{background:#b91c1c}
+  .rbet.blk{background:#111827}
+  .rbet.grn{background:#15803d}
+  .rbet.sel{border-color:#fde047;box-shadow:0 0 16px rgba(250,204,21,.85);transform:scale(1.03)}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:12px 0}
+  .cbtn{
+    border:none;border-radius:12px;padding:10px 18px;font-weight:900;font-size:14px;cursor:pointer;
+    background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;box-shadow:0 4px 0 #78350f;
+  }
+  .cbtn:active{transform:translateY(2px)}
+  .cbtn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .cbtn.green{background:linear-gradient(135deg,#4ade80,#16a34a)}
+  .cbtn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .cbtn.ghost{background:#1e293b;color:#fff;border:1.5px solid #475569;box-shadow:none}
+  .cbtn:disabled{opacity:.45;cursor:not-allowed}
+
+  .chip-sel{
+    width:52px;height:52px;border-radius:50%;border:3px dashed #fff;font-weight:900;font-size:12px;
+    cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.45);
+  }
+  .chip-sel.active{border-color:#fde047;transform:scale(1.12);box-shadow:0 0 16px rgba(250,204,21,.85)}
+
+  .legal-note{
+    margin-top:18px;text-align:center;font-size:12px;color:#94a3b8;
+    background:rgba(15,23,42,.75);border:1px solid rgba(148,163,184,.25);border-radius:12px;padding:10px 14px;
+  }
+
+  /* 21+ Age Verification Gate Modal */
+  .age-gate{
+    position:fixed;inset:0;z-index:99999;background:rgba(4,3,12,.96);backdrop-filter:blur(12px);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+  }
+  .age-gate.hidden{display:none}
+  .age-card{
+    background:linear-gradient(180deg,#1e1136,#0b0f22);border:3px solid #ffd54f;border-radius:24px;
+    padding:28px 22px;max-width:460px;width:100%;text-align:center;
+    box-shadow:0 20px 55px rgba(0,0,0,.8),0 0 36px rgba(255,213,79,.28);
+  }
+  .age-badge{
+    display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;
+    background:linear-gradient(135deg,#dc2626,#991b1b);border:3px solid #fde047;
+    font-size:26px;font-weight:900;color:#fff;margin-bottom:12px;box-shadow:0 0 22px rgba(220,38,38,.55);
+  }
+  .dob-row{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:8px;margin:14px 0}
+  .dob-sel{
+    background:#0f172a;border:2px solid rgba(255,213,79,.5);color:#fff;border-radius:10px;
+    padding:10px 8px;font-weight:800;font-size:14px;
+  }
+  .age-err{color:#fda4af;font-size:13px;font-weight:800;min-height:20px;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<!-- MANDATORY 21+ AGE VERIFICATION GATE -->
+<div class="age-gate" id="ageGate21">
+  <div class="age-card">
+    <div class="age-badge">21+</div>
+    <h2 style="color:#ffd54f;font-size:24px;margin-bottom:6px">AGE VERIFICATION REQUIRED</h2>
+    <p style="color:#cbd5e1;font-size:13.5px;line-height:1.5">
+      You must be at least <b>21 years of age</b> to enter the <b>Chicago Superhero Casino Lounge</b>.<br>
+      <span style="color:#94a3b8;font-size:12px">(100% Free-to-Play Virtual Chips • No Real Money Wagered)</span>
+    </p>
+    <div style="font-size:12px;color:#fde047;font-weight:800;margin-top:12px">ENTER YOUR DATE OF BIRTH:</div>
+    <div class="dob-row">
+      <select class="dob-sel" id="dobMonth" aria-label="Birth Month">
+        <option value="">Month</option>
+        <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+        <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+        <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+        <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+      </select>
+      <select class="dob-sel" id="dobDay" aria-label="Birth Day"><option value="">Day</option></select>
+      <select class="dob-sel" id="dobYear" aria-label="Birth Year"><option value="">Year</option></select>
+    </div>
+    <div class="age-err" id="ageErr"></div>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <button class="cbtn" id="btnVerify21" style="width:100%;font-size:15px;padding:13px">✅ I AM 21+ — ENTER CASINO LOUNGE</button>
+      <a href="/#arcade" class="cbtn ghost" style="width:100%;text-decoration:none;font-size:13px;padding:10px">⬅ I Am Under 21 — Back to All-Ages Arcade</a>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <a href="/" class="brand">
+    <img src="/assets/heroes/king.jpg" alt="GGK">
+    <span>GODS, GODDESSES &amp; KINGS</span>
+  </a>
+  <div class="nav-links">
+    <a href="/">🏠 Home</a>
+    <a href="/#arcade">🎮 17 Games</a>
+    <a href="/casino" style="color:#ffd54f;font-weight:900">🎰 Casino Lounge</a>
+    <a href="/#episodes">🎬 Episodes</a>
+    <a href="/#merch">🛍️ Merch</a>
+    <a href="/directions">📖 Directions</a>
+  </div>
+  <a href="/" class="btn sm cyan" style="text-decoration:none">⬅ Back to Hub</a>
+</nav>
+
+<main class="cas-wrap">
+  <section class="cas-hero">
+    <div class="hero-pill" style="border-color:#ffd54f;color:#ffd54f">100% FREE VIRTUAL HERO CHIPS • NO REAL MONEY WAGERED</div>
+    <h1>🎰 CHICAGO SUPERHERO CASINO LOUNGE</h1>
+    <p>Step inside the Neon Lakefront VIP Lounge! Spin the 5-Reel Superhero Jackpot Slots, beat the dealer in VIP Blackjack 21, test your luck on Grand Lakefront Roulette, and chase a Royal Flush in Video Poker — all with <b>FREE Virtual Hero Chips</b>!</p>
+  </section>
+
+  <!-- SHARED VIRTUAL CHIP BANKROLL -->
+  <div class="bank-bar">
+    <div>
+      <div style="font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:1px">YOUR VIRTUAL HERO CHIPS</div>
+      <div class="chip-total">🪙 <span id="uiChips">5,000</span></div>
+    </div>
+    <button class="cbtn green" id="btnRefill">🎁 Free +2,500 Chip Refill</button>
+    <button class="cbtn cyan" id="btnPostScore">🏆 Save Chip High Score</button>
+    <a href="/games/chicago-hero-wheel/" class="cbtn ghost" style="text-decoration:none">🎡 Bonus Relic Wheel</a>
+  </div>
+
+  <!-- 4 CASINO GAME TABS -->
+  <div class="cas-tabs">
+    <button class="ctab active" data-tab="slots">🎰 5-Reel Hero Slots</button>
+    <button class="ctab" data-tab="blackjack">🃏 VIP Blackjack 21</button>
+    <button class="ctab" data-tab="roulette">🎡 Lakefront Roulette</button>
+    <button class="ctab" data-tab="poker">♠️ Royal Flush Poker</button>
+  </div>
+
+  <!-- ==================== 1. 5-REEL SUPERHERO SLOTS ==================== -->
+  <section class="panel active" id="tab-slots">
+    <div class="slot-cab">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div style="font-weight:900;color:#fde047;font-size:18px">🎰 CHICAGO HERO JACKPOT 777</div>
+        <div style="font-size:12px;color:#00f0ff;font-weight:900">MEGA JACKPOT: 50× BET!</div>
+      </div>
+      <div class="reels" id="slotReels"></div>
+      <div class="msg-banner" id="slotMsg">Pick your bet and pull SPIN! Match 3, 4, or 5 Heroes — Lucky #7 is WILD!</div>
+      <div class="chip-row">
+        <span style="font-size:12px;color:#94a3b8;font-weight:800">BET:</span>
+        <button class="chip-sel active" data-sbet="25" style="background:#2563eb">25</button>
+        <button class="chip-sel" data-sbet="50" style="background:#7c3aed">50</button>
+        <button class="chip-sel" data-sbet="100" style="background:#dc2626">100</button>
+        <button class="chip-sel" data-sbet="250" style="background:#d97706">250</button>
+        <button class="chip-sel" data-sbet="500" style="background:#059669">500</button>
+      </div>
+      <div class="chip-row">
+        <button class="cbtn" id="btnSlotSpin" style="font-size:18px;padding:13px 34px">🎰 SPIN REELS!</button>
+        <button class="cbtn cyan" id="btnSlotMax">🔥 MAX BET (500)</button>
+      </div>
+      <div class="paytable">
+        <span>🍀 5× Lucky #7 = <b>50× MEGA!</b></span>
+        <span>👑 5× King Jr. = <b>25×</b></span>
+        <span>⭐ 4 Matching = <b>10×</b></span>
+        <span>🦋 3 Matching = <b>3×</b></span>
+        <span>✨ 2× Lucky #7 Wilds = <b>2×</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. VIP BLACKJACK 21 ==================== -->
+  <section class="panel" id="tab-blackjack">
+    <div class="felt">
+      <div style="text-align:center;font-weight:900;color:#fde047;letter-spacing:1px;font-size:13px">DEALER HAND (<span id="bjDealerVal">0</span>)</div>
+      <div class="hand" id="bjDealerHand"></div>
+      <div class="msg-banner" id="bjMsg">Choose a chip bet and click DEAL! Blackjack pays 3:2!</div>
+      <div style="text-align:center;font-weight:900;color:#00f0ff;letter-spacing:1px;font-size:13px">YOUR HAND (<span id="bjPlayerVal">0</span>)</div>
+      <div class="hand" id="bjPlayerHand"></div>
+      <div class="chip-row">
+        <span style="font-size:12px;color:#d1fae5;font-weight:800">WAGER:</span>
+        <button class="chip-sel active" data-bjbet="50" style="background:#2563eb">50</button>
+        <button class="chip-sel" data-bjbet="100" style="background:#dc2626">100</button>
+        <button class="chip-sel" data-bjbet="250" style="background:#7c3aed">250</button>
+        <button class="chip-sel" data-bjbet="500" style="background:#d97706">500</button>
+      </div>
+      <div class="chip-row">
+        <button class="cbtn" id="btnBjDeal">🃏 DEAL HAND</button>
+        <button class="cbtn green" id="btnBjHit" disabled>➕ HIT</button>
+        <button class="cbtn red" id="btnBjStand" disabled>✋ STAND</button>
+        <button class="cbtn cyan" id="btnBjDouble" disabled>⚡ DOUBLE DOWN</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. GRAND LAKEFRONT ROULETTE ==================== -->
+  <section class="panel" id="tab-roulette">
+    <div class="felt">
+      <div class="roul-layout">
+        <div class="roul-wheel-wrap">
+          <canvas id="roulCv" width="300" height="300" style="border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.6);background:#0f172a"></canvas>
+          <div style="font-size:14px;font-weight:900;color:#fde047" id="roulResult">🎡 Ready to Spin!</div>
+        </div>
+        <div>
+          <div style="font-weight:900;color:#fde047;font-size:16px;margin-bottom:6px">PICK YOUR ROULETTE BET</div>
+          <div class="bet-grid" id="roulBets">
+            <button class="rbet red sel" data-rb="red">🔴 RED (2×)</button>
+            <button class="rbet blk" data-rb="black">⚫ BLACK (2×)</button>
+            <button class="rbet grn" data-rb="zero">🟢 0 ZERO (36×)</button>
+            <button class="rbet" data-rb="even">EVEN (2×)</button>
+            <button class="rbet" data-rb="odd">ODD (2×)</button>
+            <button class="rbet" data-rb="lucky7" style="background:#b45309">🍀 LUCKY #7 (36×)</button>
+            <button class="rbet" data-rb="low">1 – 18 (2×)</button>
+            <button class="rbet" data-rb="high">19 – 36 (2×)</button>
+            <button class="rbet" data-rb="doz1">1st 12 (3×)</button>
+            <button class="rbet" data-rb="doz2">2nd 12 (3×)</button>
+            <button class="rbet" data-rb="doz3">3rd 12 (3×)</button>
+            <button class="rbet" data-rb="num23" style="background:#1d4ed8">🏀 #23 CHI (36×)</button>
+          </div>
+          <div class="chip-row">
+            <span style="font-size:12px;color:#d1fae5;font-weight:800">BET:</span>
+            <button class="chip-sel active" data-rbet="50" style="background:#2563eb">50</button>
+            <button class="chip-sel" data-rbet="100" style="background:#dc2626">100</button>
+            <button class="chip-sel" data-rbet="250" style="background:#7c3aed">250</button>
+            <button class="chip-sel" data-rbet="500" style="background:#d97706">500</button>
+          </div>
+          <div class="msg-banner" id="roulMsg">Place your virtual chips and spin the Lakefront Wheel!</div>
+          <div style="text-align:center">
+            <button class="cbtn" id="btnRoulSpin" style="font-size:17px;padding:12px 30px">🎡 SPIN ROULETTE WHEEL!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. ROYAL FLUSH VIDEO POKER ==================== -->
+  <section class="panel" id="tab-poker">
+    <div class="slot-cab" style="max-width:820px;border-color:#00f0ff">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <div style="font-weight:900;color:#00f0ff;font-size:18px">♠️ CHICAGO ROYAL FLUSH VIDEO POKER</div>
+        <div style="font-size:12px;color:#fde047;font-weight:800">JACKS OR BETTER • CLICK CARDS TO HOLD</div>
+      </div>
+      <div class="paytable" style="margin-bottom:10px">
+        <span>👑 Royal Flush <b>250×</b></span>
+        <span>🔥 Straight Flush <b>50×</b></span>
+        <span>💎 4 of a Kind <b>25×</b></span>
+        <span>🏠 Full House <b>9×</b></span>
+        <span>♠️ Flush <b>6×</b></span>
+        <span>📈 Straight <b>4×</b></span>
+        <span>⚡ 3 of a Kind <b>3×</b></span>
+        <span>✌️ 2 Pair <b>2×</b></span>
+        <span>🃏 Jacks+ <b>1×</b></span>
+      </div>
+      <div class="hand" id="pkHand"></div>
+      <div class="msg-banner" id="pkMsg">Click DEAL to draw 5 cards, tap cards you want to HOLD, then click DRAW!</div>
+      <div class="chip-row">
+        <span style="font-size:12px;color:#94a3b8;font-weight:800">BET:</span>
+        <button class="chip-sel active" data-pbet="25" style="background:#2563eb">25</button>
+        <button class="chip-sel" data-pbet="50" style="background:#7c3aed">50</button>
+        <button class="chip-sel" data-pbet="100" style="background:#dc2626">100</button>
+        <button class="chip-sel" data-pbet="250" style="background:#d97706">250</button>
+      </div>
+      <div class="chip-row">
+        <button class="cbtn" id="btnPkAction" style="font-size:17px;padding:12px 32px">🃏 DEAL 5 CARDS</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="legal-note">
+    <b>🎮 Entertainment Only — 100% Free-to-Play Social Arcade Casino:</b> All chips in the Chicago Superhero Casino Lounge are free virtual entertainment points with zero real-money wagering, zero real-money prizes, and unlimited free chip refills anytime!
+  </div>
+</main>
+
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+(() => {
+  // --- MANDATORY 21+ AGE VERIFICATION GATE ---
+  const gate = document.getElementById('ageGate21');
+  const mSel = document.getElementById('dobMonth');
+  const dSel = document.getElementById('dobDay');
+  const ySel = document.getElementById('dobYear');
+  for (let d = 1; d <= 31; d++) {
+    const o = document.createElement('option'); o.value = String(d); o.textContent = String(d); dSel.appendChild(o);
+  }
+  const curYear = new Date().getFullYear();
+  for (let y = curYear; y >= 1920; y--) {
+    const o = document.createElement('option'); o.value = String(y); o.textContent = String(y); ySel.appendChild(o);
+  }
+  if (sessionStorage.getItem('ggk_casino_21_ok') === '1') {
+    gate.classList.add('hidden');
+  }
+  document.getElementById('btnVerify21').onclick = () => {
+    const m = parseInt(mSel.value, 10), d = parseInt(dSel.value, 10), y = parseInt(ySel.value, 10);
+    const err = document.getElementById('ageErr');
+    if (!m || !d || !y) {
+      err.textContent = 'Please select your Month, Day, and Year of birth.';
+      return;
+    }
+    const now = new Date();
+    let age = now.getFullYear() - y;
+    const mDiff = (now.getMonth() + 1) - m;
+    if (mDiff < 0 || (mDiff === 0 && now.getDate() < d)) age--;
+    if (age < 21) {
+      err.textContent = '🔞 Sorry! You must be 21 or older to enter the Casino Lounge. Redirecting to All-Ages Arcade...';
+      if (window.GGKVoice) GGKVoice.sfx('hit');
+      setTimeout(() => { window.location.href = '/#arcade'; }, 1600);
+      return;
+    }
+    sessionStorage.setItem('ggk_casino_21_ok', '1');
+    gate.classList.add('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say('Welcome to the 21 and up Chicago Superhero Casino Lounge! Free virtual chips are ready!', 'announcer', true); }
+  };
+
+  // --- SHARED VIRTUAL CHIP BANKROLL ---
+  let chips = parseInt(localStorage.getItem('ggk_casino_chips') || '5000', 10);
+  if (isNaN(chips) || chips < 0) chips = 5000;
+
+  function setChips(val) {
+    chips = Math.max(0, Math.floor(val));
+    localStorage.setItem('ggk_casino_chips', String(chips));
+    document.getElementById('uiChips').textContent = chips.toLocaleString();
+  }
+  setChips(chips);
+
+  document.getElementById('btnRefill').onclick = () => {
+    setChips(chips + 2500);
+    if (window.GGKVoice) { GGKVoice.sfx('coin'); GGKVoice.say('2,500 free Hero Chips added to your stack!', 'hero'); }
+  };
+  document.getElementById('btnPostScore').onclick = () => {
+    fetch('/api/scores', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ game_id: 'chicago-hero-wheel', score: chips, hero: 'Chicago High Roller' })
+    }).then(r => {
+      if (window.GGKVoice) GGKVoice.sfx('victory');
+      alert(r.ok ? `🏆 Saved ${chips.toLocaleString()} Virtual Chips to the Chicago Leaderboard!` : 'Sign in free on the homepage to post to the leaderboard!');
+    }).catch(() => {});
+  };
+
+  // --- TAB SWITCHING + HASH DEEP LINKS (#slots, #blackjack, #roulette, #poker) ---
+  function openTab(name) {
+    document.querySelectorAll('.ctab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  }
+  document.querySelectorAll('.ctab').forEach(b => { b.onclick = () => openTab(b.dataset.tab); });
+  const initHash = (location.hash || '').replace('#', '').toLowerCase();
+  if (['slots', 'blackjack', 'roulette', 'poker'].includes(initHash)) openTab(initHash);
+
+  // =========================================================================
+  // 1. 5-REEL SUPERHERO JACKPOT SLOTS
+  // =========================================================================
+  const SLOT_SYMS = [
+    { id: 'lucky7', name: 'LUCKY #7 WILD', img: '/assets/heroes/lucky7.jpg', mult5: 50 },
+    { id: 'king', name: 'KING JR.', img: '/assets/heroes/king.jpg', mult5: 25 },
+    { id: 'rakesha', name: 'RAKESHA', img: '/assets/heroes/rakesha.jpg', mult5: 18 },
+    { id: 'tt', name: 'GODDESS TT', img: '/assets/heroes/goddess_tt.jpg', mult5: 18 },
+    { id: 'eli', name: 'ICE ELI', img: '/assets/heroes/ice_eli.jpg', mult5: 15 },
+    { id: 'elias', name: 'SUPER ELIAS', img: '/assets/heroes/super_elias.jpg', mult5: 15 }
+  ];
+  let slotBet = 25, slotSpinning = false;
+  const reelWrap = document.getElementById('slotReels');
+  const reelEls = [];
+  for (let i = 0; i < 5; i++) {
+    const r = document.createElement('div');
+    r.className = 'reel';
+    const s = SLOT_SYMS[i % SLOT_SYMS.length];
+    r.innerHTML = `<img src="${s.img}" alt="${s.name}"><div class="sym-lbl">${s.name}</div>`;
+    reelWrap.appendChild(r);
+    reelEls.push(r);
+  }
+  document.querySelectorAll('[data-sbet]').forEach(b => {
+    b.onclick = () => {
+      slotBet = parseInt(b.dataset.sbet, 10);
+      document.querySelectorAll('[data-sbet]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    };
+  });
+
+  function spinSlots(betOverride) {
+    if (slotSpinning) return;
+    const bet = betOverride || slotBet;
+    if (chips < bet) { document.getElementById('slotMsg').textContent = 'Not enough chips — tap 🎁 Free +2,500 Chip Refill above!'; return; }
+    setChips(chips - bet);
+    slotSpinning = true;
+    reelEls.forEach(r => r.classList.remove('win'));
+    document.getElementById('slotMsg').textContent = '🎰 Reels spinning...';
+    if (window.GGKVoice) GGKVoice.sfx('start');
+
+    const finalPick = Array.from({ length: 5 }, () => SLOT_SYMS[Math.floor(Math.random() * SLOT_SYMS.length)]);
+    let step = 0;
+    const iv = setInterval(() => {
+      step++;
+      for (let i = 0; i < 5; i++) {
+        const sym = step >= 10 + i * 3 ? finalPick[i] : SLOT_SYMS[Math.floor(Math.random() * SLOT_SYMS.length)];
+        reelEls[i].innerHTML = `<img src="${sym.img}" alt="${sym.name}"><div class="sym-lbl">${sym.name}</div>`;
+      }
+      if (step >= 24) {
+        clearInterval(iv);
+        slotSpinning = false;
+        // Score matches (Lucky #7 counts as WILD!)
+        const counts = {};
+        let wilds = 0;
+        finalPick.forEach(s => { if (s.id === 'lucky7') wilds++; else counts[s.id] = (counts[s.id] || 0) + 1; });
+        let bestSym = SLOT_SYMS[0], bestCount = wilds;
+        for (const sym of SLOT_SYMS.slice(1)) {
+          const total = (counts[sym.id] || 0) + wilds;
+          if (total > bestCount) { bestCount = total; bestSym = sym; }
+        }
+        let mult = 0, label = '';
+        if (wilds === 5) { mult = 50; label = '🍀 MEGA LUCKY #7 JACKPOT!! 50×!'; }
+        else if (bestCount === 5) { mult = bestSym.mult5; label = `🏆 5 OF A KIND ${bestSym.name}! ${mult}×!`; }
+        else if (bestCount === 4) { mult = 10; label = `🔥 4 MATCHING ${bestSym.name}! 10×!`; }
+        else if (bestCount === 3) { mult = 3; label = `✨ 3 MATCHING ${bestSym.name}! 3×!`; }
+        else if (wilds >= 2) { mult = 2; label = '🍀 DOUBLE LUCKY #7 WILDS! 2×!'; }
+
+        if (mult > 0) {
+          const winAmt = bet * mult;
+          setChips(chips + winAmt);
+          reelEls.forEach((el, idx) => {
+            if (finalPick[idx].id === bestSym.id || finalPick[idx].id === 'lucky7') el.classList.add('win');
+          });
+          document.getElementById('slotMsg').textContent = `${label} +🪙${winAmt.toLocaleString()} CHIPS!`;
+          if (window.GGKVoice) {
+            GGKVoice.sfx(mult >= 10 ? 'victory' : 'coin');
+            if (mult >= 10) GGKVoice.say(`Jackpot! You won ${winAmt} Hero Chips!`, 'announcer', true);
+          }
+        } else {
+          document.getElementById('slotMsg').textContent = 'So close! Spin again for Chicago Jackpot glory!';
+        }
+      }
+    }, 55);
+  }
+  document.getElementById('btnSlotSpin').onclick = () => spinSlots();
+  document.getElementById('btnSlotMax').onclick = () => {
+    slotBet = 500;
+    document.querySelectorAll('[data-sbet]').forEach(x => x.classList.toggle('active', x.dataset.sbet === '500'));
+    spinSlots(500);
+  };
+
+  // =========================================================================
+  // SHARED 52-CARD DECK HELPER (Blackjack & Video Poker)
+  // =========================================================================
+  const SUITS = ['♠', '♥', '♦', '♣'];
+  const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  function makeDeck() {
+    const d = [];
+    for (const s of SUITS) for (let i = 0; i < RANKS.length; i++) d.push({ s, r: RANKS[i], num: i + 1, red: s === '♥' || s === '♦' });
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+  }
+  function cardHtml(c, hidden = false, held = false, holdable = false, idx = 0) {
+    if (hidden) return `<div class="card back">👑</div>`;
+    return `<div class="card ${c.red ? 'red' : ''} ${holdable ? 'holdable' : ''} ${held ? 'held' : ''}" data-cidx="${idx}">
+      ${held ? '<div class="hold-tag">HELD</div>' : ''}
+      <div>${c.r}${c.s}</div>
+      <div class="suit-mid">${c.s}</div>
+      <div style="text-align:right">${c.r}${c.s}</div>
+    </div>`;
+  }
+
+  // =========================================================================
+  // 2. VIP BLACKJACK 21
+  // =========================================================================
+  let bjDeck = [], bjPlayer = [], bjDealer = [], bjBet = 50, bjActive = false;
+  document.querySelectorAll('[data-bjbet]').forEach(b => {
+    b.onclick = () => {
+      if (bjActive) return;
+      bjBet = parseInt(b.dataset.bjbet, 10);
+      document.querySelectorAll('[data-bjbet]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    };
+  });
+  function bjScore(hand) {
+    let sum = 0, aces = 0;
+    for (const c of hand) {
+      if (c.r === 'A') { aces++; sum += 11; }
+      else if (['K', 'Q', 'J'].includes(c.r)) sum += 10;
+      else sum += parseInt(c.r, 10);
+    }
+    while (sum > 21 && aces > 0) { sum -= 10; aces--; }
+    return sum;
+  }
+  function renderBj(hideDealer = true) {
+    document.getElementById('bjDealerHand').innerHTML = bjDealer.map((c, i) => cardHtml(c, hideDealer && i === 1)).join('');
+    document.getElementById('bjPlayerHand').innerHTML = bjPlayer.map(c => cardHtml(c)).join('');
+    document.getElementById('bjPlayerVal').textContent = bjScore(bjPlayer);
+    document.getElementById('bjDealerVal').textContent = hideDealer && bjDealer.length ? bjScore([bjDealer[0]]) + ' + ?' : bjScore(bjDealer);
+    document.getElementById('btnBjDeal').disabled = bjActive;
+    document.getElementById('btnBjHit').disabled = !bjActive;
+    document.getElementById('btnBjStand').disabled = !bjActive;
+    document.getElementById('btnBjDouble').disabled = !bjActive || bjPlayer.length !== 2 || chips < bjBet;
+  }
+  function endBj(msg, payout) {
+    bjActive = false;
+    if (payout > 0) setChips(chips + payout);
+    document.getElementById('bjMsg').textContent = msg;
+    renderBj(false);
+    if (window.GGKVoice) GGKVoice.sfx(payout > bjBet ? 'victory' : payout === bjBet ? 'coin' : 'gameover');
+  }
+  document.getElementById('btnBjDeal').onclick = () => {
+    if (chips < bjBet) { document.getElementById('bjMsg').textContent = 'Not enough chips — tap 🎁 Free +2,500 Chip Refill!'; return; }
+    setChips(chips - bjBet);
+    bjDeck = makeDeck();
+    bjPlayer = [bjDeck.pop(), bjDeck.pop()];
+    bjDealer = [bjDeck.pop(), bjDeck.pop()];
+    bjActive = true;
+    document.getElementById('bjMsg').textContent = 'Hit, Stand, or Double Down!';
+    renderBj(true);
+    if (window.GGKVoice) GGKVoice.sfx('coin');
+    if (bjScore(bjPlayer) === 21) {
+      const win = Math.floor(bjBet * 2.5);
+      endBj(`🃏 NATURAL BLACKJACK 21!! YOU WIN +🪙${win}!`, win);
+    }
+  };
+  document.getElementById('btnBjHit').onclick = () => {
+    if (!bjActive) return;
+    bjPlayer.push(bjDeck.pop());
+    if (window.GGKVoice) GGKVoice.sfx('coin');
+    const sc = bjScore(bjPlayer);
+    if (sc > 21) endBj(`💥 BUSTED AT ${sc}! Dealer wins.`, 0);
+    else if (sc === 21) document.getElementById('btnBjStand').click();
+    else renderBj(true);
+  };
+  document.getElementById('btnBjDouble').onclick = () => {
+    if (!bjActive || chips < bjBet) return;
+    setChips(chips - bjBet);
+    bjBet *= 2;
+    bjPlayer.push(bjDeck.pop());
+    const sc = bjScore(bjPlayer);
+    if (sc > 21) { endBj(`💥 DOUBLE DOWN BUST AT ${sc}!`, 0); bjBet /= 2; }
+    else { document.getElementById('btnBjStand').click(); bjBet /= 2; }
+  };
+  document.getElementById('btnBjStand').onclick = () => {
+    if (!bjActive) return;
+    while (bjScore(bjDealer) < 17) bjDealer.push(bjDeck.pop());
+    const ps = bjScore(bjPlayer), ds = bjScore(bjDealer);
+    if (ds > 21 || ps > ds) endBj(`🏆 YOU WIN ${ps} vs ${ds}! +🪙${bjBet * 2} CHIPS!`, bjBet * 2);
+    else if (ps === ds) endBj(`🤝 PUSH (${ps} vs ${ds})! Bet returned.`, bjBet);
+    else endBj(`Dealer wins ${ds} vs ${ps}. Deal again!`, 0);
+  };
+
+  // =========================================================================
+  // 3. GRAND LAKEFRONT ROULETTE (37-Slot European Wheel)
+  // =========================================================================
+  const ROUL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+  const RED_SET = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+  const rcv = document.getElementById('roulCv'), rctx = rcv.getContext('2d');
+  let roulAngle = 0, roulBetType = 'red', roulBet = 50, roulSpinning = false;
+
+  function drawRoulette(ang, ballAng, ballRad) {
+    const cx = 150, cy = 150, R = 142;
+    rctx.clearRect(0, 0, 300, 300);
+    const slice = (Math.PI * 2) / 37;
+    for (let i = 0; i < 37; i++) {
+      const n = ROUL_ORDER[i];
+      const a0 = ang + i * slice, a1 = a0 + slice;
+      rctx.beginPath(); rctx.moveTo(cx, cy); rctx.arc(cx, cy, R, a0, a1); rctx.closePath();
+      rctx.fillStyle = n === 0 ? '#16a34a' : RED_SET.has(n) ? '#dc2626' : '#111827';
+      rctx.fill();
+      rctx.strokeStyle = '#ffd54f'; rctx.lineWidth = 1; rctx.stroke();
+      rctx.save();
+      rctx.translate(cx, cy); rctx.rotate(a0 + slice / 2);
+      rctx.fillStyle = '#fff'; rctx.font = 'bold 9.5px sans-serif'; rctx.textAlign = 'right';
+      rctx.fillText(String(n), R - 7, 3);
+      rctx.restore();
+    }
+    // Inner brass hub
+    rctx.beginPath(); rctx.arc(cx, cy, 72, 0, Math.PI * 2);
+    rctx.fillStyle = '#1e1b4b'; rctx.fill();
+    rctx.strokeStyle = '#ffd54f'; rctx.lineWidth = 4; rctx.stroke();
+    rctx.fillStyle = '#ffd54f'; rctx.font = '900 13px sans-serif'; rctx.textAlign = 'center';
+    rctx.fillText('CHICAGO', cx, cy - 4); rctx.fillText('CASINO', cx, cy + 12);
+    // Ivory ball
+    if (ballRad > 0) {
+      const bx = cx + Math.cos(ballAng) * ballRad, by = cy + Math.sin(ballAng) * ballRad;
+      rctx.beginPath(); rctx.arc(bx, by, 7, 0, Math.PI * 2);
+      rctx.fillStyle = '#ffffff'; rctx.shadowColor = '#00f0ff'; rctx.shadowBlur = 10; rctx.fill();
+      rctx.shadowBlur = 0;
+    }
+  }
+  drawRoulette(0, -Math.PI / 2, 114);
+
+  document.querySelectorAll('[data-rb]').forEach(b => {
+    b.onclick = () => {
+      roulBetType = b.dataset.rb;
+      document.querySelectorAll('[data-rb]').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+    };
+  });
+  document.querySelectorAll('[data-rbet]').forEach(b => {
+    b.onclick = () => {
+      roulBet = parseInt(b.dataset.rbet, 10);
+      document.querySelectorAll('[data-rbet]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    };
+  });
+
+  document.getElementById('btnRoulSpin').onclick = () => {
+    if (roulSpinning) return;
+    if (chips < roulBet) { document.getElementById('roulMsg').textContent = 'Not enough chips — tap 🎁 Free +2,500 Chip Refill!'; return; }
+    setChips(chips - roulBet);
+    roulSpinning = true;
+    document.getElementById('roulMsg').textContent = '🎡 Ball is rolling...';
+    if (window.GGKVoice) GGKVoice.sfx('start');
+
+    const winIdx = Math.floor(Math.random() * 37);
+    const winNum = ROUL_ORDER[winIdx];
+    const slice = (Math.PI * 2) / 37;
+    let t = 0, dur = 110;
+    const startAng = roulAngle;
+    const targetAng = startAng + Math.PI * 6 + (Math.random() * 2);
+    const finalBallAng = targetAng + winIdx * slice + slice / 2;
+
+    function anim() {
+      t++;
+      const p = Math.min(1, t / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      roulAngle = startAng + (targetAng - startAng) * ease;
+      const bAng = finalBallAng - (1 - ease) * Math.PI * 10;
+      const bRad = 132 - ease * 32;
+      drawRoulette(roulAngle, bAng, bRad);
+      if (p < 1) { requestAnimationFrame(anim); return; }
+
+      roulSpinning = false;
+      const isRed = RED_SET.has(winNum), isBlk = winNum > 0 && !isRed;
+      const colTxt = winNum === 0 ? '🟢 GREEN 0' : isRed ? `🔴 RED ${winNum}` : `⚫ BLACK ${winNum}`;
+      document.getElementById('roulResult').textContent = `LANDED ON: ${colTxt}`;
+
+      let mult = 0;
+      if (roulBetType === 'red' && isRed) mult = 2;
+      else if (roulBetType === 'black' && isBlk) mult = 2;
+      else if (roulBetType === 'zero' && winNum === 0) mult = 36;
+      else if (roulBetType === 'even' && winNum > 0 && winNum % 2 === 0) mult = 2;
+      else if (roulBetType === 'odd' && winNum % 2 === 1) mult = 2;
+      else if (roulBetType === 'low' && winNum >= 1 && winNum <= 18) mult = 2;
+      else if (roulBetType === 'high' && winNum >= 19) mult = 2;
+      else if (roulBetType === 'doz1' && winNum >= 1 && winNum <= 12) mult = 3;
+      else if (roulBetType === 'doz2' && winNum >= 13 && winNum <= 24) mult = 3;
+      else if (roulBetType === 'doz3' && winNum >= 25) mult = 3;
+      else if (roulBetType === 'lucky7' && winNum === 7) mult = 36;
+      else if (roulBetType === 'num23' && winNum === 23) mult = 36;
+
+      if (mult > 0) {
+        const win = roulBet * mult;
+        setChips(chips + win);
+        document.getElementById('roulMsg').textContent = `🏆 WINNER! ${colTxt} PAYS ${mult}× (+🪙${win.toLocaleString()})!`;
+        if (window.GGKVoice) { GGKVoice.sfx(mult >= 3 ? 'victory' : 'coin'); if (mult >= 3) GGKVoice.say(`Big Roulette win! ${win} chips!`, 'announcer', true); }
+      } else {
+        document.getElementById('roulMsg').textContent = `Landed on ${colTxt}. Spin again!`;
+        if (window.GGKVoice) GGKVoice.sfx('hit');
+      }
+    }
+    requestAnimationFrame(anim);
+  };
+
+  // =========================================================================
+  // 4. ROYAL FLUSH VIDEO POKER (Jacks or Better)
+  // =========================================================================
+  let pkDeck = [], pkCards = [], pkHeld = [false,false,false,false,false], pkStage = 'deal', pkBet = 25;
+  document.querySelectorAll('[data-pbet]').forEach(b => {
+    b.onclick = () => {
+      if (pkStage === 'draw') return;
+      pkBet = parseInt(b.dataset.pbet, 10);
+      document.querySelectorAll('[data-pbet]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    };
+  });
+  function renderPoker() {
+    const el = document.getElementById('pkHand');
+    el.innerHTML = pkCards.map((c, i) => cardHtml(c, false, pkHeld[i], pkStage === 'draw', i)).join('');
+    if (pkStage === 'draw') {
+      el.querySelectorAll('.card').forEach(node => {
+        node.onclick = () => {
+          const i = parseInt(node.dataset.cidx, 10);
+          pkHeld[i] = !pkHeld[i];
+          if (window.GGKVoice) GGKVoice.sfx('coin');
+          renderPoker();
+        };
+      });
+    }
+  }
+  function evaluatePoker(hand) {
+    const vals = hand.map(c => c.num === 1 ? 14 : c.num).sort((a, b) => a - b);
+    const counts = {};
+    vals.forEach(v => counts[v] = (counts[v] || 0) + 1);
+    const freqs = Object.values(counts).sort((a, b) => b - a);
+    const flush = hand.every(c => c.s === hand[0].s);
+    const straight = (vals[4] - vals[0] === 4 && freqs[0] === 1) || (vals.join(',') === '2,3,4,5,14');
+    if (flush && straight && vals[0] === 10) return { name: '👑 ROYAL FLUSH!!', mult: 250 };
+    if (flush && straight) return { name: '🔥 STRAIGHT FLUSH!', mult: 50 };
+    if (freqs[0] === 4) return { name: '💎 FOUR OF A KIND!', mult: 25 };
+    if (freqs[0] === 3 && freqs[1] === 2) return { name: '🏠 FULL HOUSE!', mult: 9 };
+    if (flush) return { name: '♠️ FLUSH!', mult: 6 };
+    if (straight) return { name: '📈 STRAIGHT!', mult: 4 };
+    if (freqs[0] === 3) return { name: '⚡ THREE OF A KIND!', mult: 3 };
+    if (freqs[0] === 2 && freqs[1] === 2) return { name: '✌️ TWO PAIR!', mult: 2 };
+    const highPair = Object.entries(counts).some(([v, cnt]) => cnt === 2 && Number(v) >= 11);
+    if (highPair) return { name: '🃏 JACKS OR BETTER!', mult: 1 };
+    return { name: 'No Winning Hand', mult: 0 };
+  }
+  document.getElementById('btnPkAction').onclick = () => {
+    const btn = document.getElementById('btnPkAction');
+    if (pkStage === 'deal') {
+      if (chips < pkBet) { document.getElementById('pkMsg').textContent = 'Not enough chips — tap 🎁 Free +2,500 Chip Refill!'; return; }
+      setChips(chips - pkBet);
+      pkDeck = makeDeck();
+      pkCards = [pkDeck.pop(), pkDeck.pop(), pkDeck.pop(), pkDeck.pop(), pkDeck.pop()];
+      pkHeld = [false, false, false, false, false];
+      pkStage = 'draw';
+      btn.textContent = '⚡ DRAW REPLACEMENTS';
+      document.getElementById('pkMsg').textContent = 'Tap cards to HOLD them, then click DRAW!';
+      if (window.GGKVoice) GGKVoice.sfx('coin');
+      renderPoker();
+    } else {
+      for (let i = 0; i < 5; i++) if (!pkHeld[i]) pkCards[i] = pkDeck.pop();
+      pkStage = 'deal';
+      btn.textContent = '🃏 DEAL 5 CARDS';
+      renderPoker();
+      const res = evaluatePoker(pkCards);
+      if (res.mult > 0) {
+        const win = pkBet * res.mult;
+        setChips(chips + win);
+        document.getElementById('pkMsg').textContent = `${res.name} +🪙${win.toLocaleString()} CHIPS (${res.mult}×)!`;
+        if (window.GGKVoice) GGKVoice.sfx(res.mult >= 6 ? 'victory' : 'coin');
+      } else {
+        document.getElementById('pkMsg').textContent = 'No winning pair — click DEAL to try again!';
+        if (window.GGKVoice) GGKVoice.sfx('hit');
+      }
+    }
+  };
+})();
+</script>
+</body>
+</html>
