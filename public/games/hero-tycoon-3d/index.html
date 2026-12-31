@@ -3,56 +3,153 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Chicago Superhero HQ Tycoon 3D — Roblox-Style Base Builder</title>
+<title>Chicago Superhero Retail Tycoon 2 (3D) — Store Builder &amp; Manager</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
-  body{background:#0b1126;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
-  canvas{display:block;width:100vw;height:100vh}
-  .hud{position:fixed;top:42px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10;gap:8px;flex-wrap:wrap}
-  .pill{background:rgba(10,16,38,.9);border:2px solid #22c55e;border-radius:12px;padding:6px 12px;font-weight:900;font-size:13px;color:#86efac}
-  .guide{position:fixed;top:88px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.9);border:1.5px solid #ffd54f;border-radius:99px;padding:5px 15px;font-size:12px;font-weight:800;color:#ffd54f;z-index:10;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
-  .buy-bar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:95vw;z-index:12;background:rgba(5,9,24,.88);border:1.5px solid rgba(255,213,79,.5);border-radius:16px;padding:8px 12px}
-  .tbtn{background:linear-gradient(135deg,#22c55e,#10b981);color:#050814;border:none;border-radius:10px;padding:9px 13px;font-weight:900;font-size:12.5px;cursor:pointer}
-  .tbtn.tap{background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#050814}
-  .tbtn.next{background:linear-gradient(135deg,#ffd54f,#f59e0b)}
-  .tbtn:active{transform:scale(.96)}
-  .tbtn:disabled{opacity:.45;cursor:not-allowed}
-  .pad{position:fixed;bottom:86px;left:14px;display:grid;grid-template-columns:repeat(3,48px);gap:5px;z-index:11}
-  .pbtn{width:48px;height:48px;border-radius:12px;background:rgba(15,23,42,.86);border:2px solid #00f0ff;color:#fff;font-size:18px;font-weight:900;cursor:pointer;touch-action:none}
-  .pbtn:active,.pbtn.held{background:#0ea5e9;color:#050814}
-  .overlay{position:fixed;inset:0;background:rgba(5,8,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;gap:12px;z-index:20}
+  body{background:#38bdf8;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
+  canvas{display:block;width:100vw;height:100vh;cursor:pointer;touch-action:none}
+
+  /* Retail Tycoon 2 Style Top HUD */
+  .rt-top{
+    position:fixed;top:40px;left:10px;right:10px;z-index:14;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;pointer-events:none;
+  }
+  .rt-pill{
+    pointer-events:auto;display:flex;align-items:center;gap:12px;
+    background:rgba(15,23,42,.92);border:2px solid #38bdf8;border-radius:14px;padding:6px 13px;
+    font-weight:900;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.35);
+  }
+  .rt-actions{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+  .rbtn{
+    border:none;border-radius:11px;padding:7px 12px;font-weight:900;font-size:12px;cursor:pointer;
+    color:#050814;background:linear-gradient(180deg,#fde047,#f59e0b);box-shadow:0 3px 0 rgba(0,0,0,.35);
+  }
+  .rbtn:active{transform:translateY(1px)}
+  .rbtn.cyan{background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff}
+  .rbtn.green{background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16}
+  .rbtn.purple{background:linear-gradient(180deg,#c084fc,#7c3aed);color:#fff}
+
+  /* Mode Banner */
+  .mode-bar{
+    position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:14;
+    background:rgba(15,23,42,.92);border:2px solid #fde047;border-radius:99px;
+    padding:5px 16px;font-size:12px;font-weight:900;color:#fde047;white-space:nowrap;
+    max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+  }
+
+  /* Retail Tycoon 2 Bottom Toolbar */
+  .rt-dock{
+    position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:15;
+    display:flex;flex-direction:column;align-items:center;gap:6px;max-width:97vw;
+  }
+  .sub-tray{
+    display:none;gap:7px;flex-wrap:wrap;justify-content:center;
+    background:rgba(15,23,42,.95);border:2px solid #38bdf8;border-radius:16px;padding:8px 10px;
+    box-shadow:0 8px 24px rgba(0,0,0,.55);max-width:95vw;
+  }
+  .sub-tray.show{display:flex}
+  .item-btn{
+    background:#1e293b;border:2px solid rgba(148,163,184,.4);border-radius:12px;
+    padding:6px 10px;color:#fff;cursor:pointer;text-align:left;min-width:118px;
+    transition:transform .1s,border-color .1s;
+  }
+  .item-btn.sel{border-color:#fde047;background:#1e1b4b;box-shadow:0 0 14px rgba(250,204,21,.45);transform:translateY(-2px)}
+  .item-btn .it{font-size:12px;font-weight:900;color:#fde047}
+  .item-btn .id{font-size:10px;color:#cbd5e1}
+  .main-tabs{
+    display:flex;gap:7px;flex-wrap:wrap;justify-content:center;
+    background:rgba(15,23,42,.92);border:2px solid rgba(255,213,79,.6);border-radius:16px;padding:7px 10px;
+    box-shadow:0 6px 20px rgba(0,0,0,.5);
+  }
+  .mtab{
+    border:none;border-radius:11px;padding:9px 14px;font-weight:900;font-size:12.5px;
+    cursor:pointer;background:#1e293b;color:#e2e8f0;border:1.5px solid rgba(148,163,184,.35);
+  }
+  .mtab.active{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;border-color:#fef08a}
+  .mtab.ring{background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;border-color:#bbf7d0}
+
+  /* Walk Pad (Bottom-Left) */
+  .pad{position:fixed;bottom:84px;left:12px;display:grid;grid-template-columns:repeat(3,44px);gap:4px;z-index:12}
+  .pbtn{width:44px;height:44px;border-radius:11px;background:rgba(15,23,42,.82);border:2px solid #38bdf8;color:#fff;font-size:17px;font-weight:900;cursor:pointer;touch-action:none}
+  .pbtn:active,.pbtn.held{background:#38bdf8;color:#050814}
+
+  /* Floating Cash / Sale Popups */
+  .flt-layer{position:fixed;inset:0;pointer-events:none;z-index:13;overflow:hidden}
+  .flt{position:absolute;font-weight:900;font-size:14px;text-shadow:0 2px 0 #000;animation:fltUp .85s ease-out forwards;white-space:nowrap}
+  @keyframes fltUp{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-38px)}}
+
+  /* Start Overlay */
+  .overlay{position:fixed;inset:0;background:rgba(6,13,34,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:30}
   .overlay.hidden{display:none}
-  .btn{background:linear-gradient(135deg,#ffd54f,#22c55e);color:#050814;border:none;border-radius:14px;padding:13px 28px;font-weight:900;font-size:17px;cursor:pointer}
+  .box{background:linear-gradient(180deg,#1e293b,#0f172a);border:3px solid #ffd54f;border-radius:22px;padding:22px;max-width:540px;width:100%;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.65)}
+  .btn-big{background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;font-weight:900;border:2px solid #bbf7d0;border-radius:14px;padding:13px 28px;cursor:pointer;font-size:16px;margin-top:14px;box-shadow:0 5px 0 #14532d}
 </style>
 </head>
 <body>
-<div class="hud">
-  <div class="pill">💵 CASH: $<span id="uCash">100</span></div>
-  <div class="pill" style="color:#ffd54f;border-color:#ffd54f">🏦 COLLECTOR: $<span id="uVault">0</span></div>
-  <div class="pill" style="color:#00f0ff;border-color:#00f0ff">🏗️ BASE: <span id="uProg">0</span>%</div>
+
+<div class="rt-top">
+  <div class="rt-pill">
+    <span style="color:#4ade80" id="uiCash">💵 $500</span>
+    <span style="color:#38bdf8" id="uiStock">📦 Stock: 14</span>
+    <span style="color:#fde047" id="uiRating">⭐ 4.2</span>
+    <span style="color:#c084fc" id="uiShoppers">🛒 0 Shoppers</span>
+  </div>
+  <div class="rt-actions">
+    <button class="rbtn cyan" id="btnCam">🎥 CAM: BUILD</button>
+    <button class="rbtn" id="btnSpd">⏩ 1x</button>
+    <button class="rbtn purple" id="btnSaveScore">🏆 Save Score</button>
+  </div>
 </div>
-<div class="guide" id="uGuide">💡 Step on the glowing GOLD pad (or click Buy) to build your HQ!</div>
+
+<div class="mode-bar" id="modeBar">🏪 Welcome! Shoppers are driving into your Chicago Superstore — Ring them up, Order Stock, Build Shelves &amp; Hire Staff!</div>
+
 <div class="pad">
   <div></div><button class="pbtn" id="mUp">▲</button><div></div>
   <button class="pbtn" id="mLeft">◀</button><button class="pbtn" id="mDown">▼</button><button class="pbtn" id="mRight">▶</button>
 </div>
-<div class="buy-bar">
-  <button class="tbtn tap" id="btnTapCash">⚡ Hero Work (+$25)</button>
-  <button class="tbtn" id="btnCollect">💵 Collect Vault ($0)</button>
-  <button class="tbtn next" id="btnBuyNext">🏗️ Buy Next Upgrade</button>
+
+<div class="rt-dock">
+  <div class="sub-tray" id="subTray"></div>
+  <div class="main-tabs">
+    <button class="mtab ring" id="tabRing">💵 Ring Up / Restock</button>
+    <button class="mtab" id="tabBuild">🛠️ Build Store</button>
+    <button class="mtab" id="tabStock">🚚 Order Stock</button>
+    <button class="mtab" id="tabStaff">👥 Hire Staff</button>
+  </div>
 </div>
+
+<div class="flt-layer" id="fltLayer"></div>
+
 <div class="overlay" id="startOv">
-  <div style="font-size:12px;color:#00f0ff;font-weight:900;letter-spacing:2px">ROBLOX-STYLE 3D SUPERHERO TYCOON</div>
-  <h1 style="color:#ffd54f;font-size:clamp(24px,4.5vw,38px)">🏗️ CHICAGO SUPERHERO HQ TYCOON 3D!</h1>
-  <p style="color:#cbd5e1;font-size:14px;max-width:500px;line-height:1.5">Your starter conveyor is already rolling! Walk your 3D Blocky Hero onto the glowing <b>Green Cash Pad</b> to collect Cash, tap <b>⚡ Hero Work (+$25)</b> anytime for bonus cash, and step on glowing <b>Gold Buy Pads</b> (or click below) to build all 8 Chicago Superhero HQ upgrades!</p>
-  <div style="font-size:12px;color:#86efac">PC: <b>WASD / Arrows</b> Walk around Base • Or Click Buttons Below &nbsp;|&nbsp; Controller &amp; Phone Ready!</div>
-  <button class="btn" id="btnPlay">🏗️ BUILD MY SUPERHERO HQ!</button>
+  <div class="box">
+    <div style="font-size:11px;color:#38bdf8;font-weight:900;letter-spacing:2px;margin-bottom:4px">RETAIL TYCOON 2–STYLE 3D STORE SIMULATOR</div>
+    <h1 style="color:#ffd54f;font-size:clamp(22px,4vw,32px);margin-bottom:8px">🏬 CHICAGO SUPERHERO RETAIL TYCOON 3D!</h1>
+    <p style="font-size:13.5px;color:#e2e8f0;line-height:1.55">
+      Run your own <b>Gods, Goddesses &amp; Kings Superstore</b>! Watch cars pull into your parking lot, shoppers walk in to buy <b>Action Figures, Hero Hoodies, Coffee Mugs &amp; Game Consoles</b>, expand your floor with <b>Build Mode</b>, dispatch <b>🚚 Delivery Vans</b> for stock, and hire <b>Cashiers &amp; Restockers</b>!
+    </p>
+    <div style="margin-top:10px;background:rgba(15,23,42,.75);border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:9px;font-size:12px;color:#bae6fd">
+      <b>💡 Controls:</b> Click tiles in <b>🛠️ Build Store</b> to place shelves &amp; registers • Click shelves/registers (or walk up with <b>WASD / Arrows</b>) to Restock &amp; Ring Up • Hire Staff to automate!
+    </div>
+    <button class="btn-big" id="btnPlay">🏬 OPEN MY SUPERSTORE!</button>
+  </div>
 </div>
 
 <script src="/assets/vendor/three.min.js"></script>
 <script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
+  // Store Interior Grid: 10 cols (0..9) x 8 rows (0..7), TILE = 2.6
+  const COLS = 10, ROWS = 8, TILE = 2.6;
+  const cellToWorld = (c, r) => ({
+    x: (c - (COLS - 1) / 2) * TILE,
+    z: (r - (ROWS - 1) / 2) * TILE - 2.0
+  });
+  const worldToCell = (x, z) => ({
+    c: Math.round(x / TILE + (COLS - 1) / 2),
+    r: Math.round((z + 2.0) / TILE + (ROWS - 1) / 2)
+  });
+
+  // Resilient WebGL Setup
   let renderer = null;
   for (const opts of [
     { antialias: true, powerPreference: 'high-performance' },
@@ -63,259 +160,614 @@
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.16;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
 
+  // Sunny Retail Tycoon 2 Daylight World!
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0c1938);
-  const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.3, 220);
+  scene.background = new THREE.Color(0x67c7f9);
+  scene.fog = new THREE.Fog(0x8fd8fb, 55, 145);
 
-  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.95));
-  const sun = new THREE.DirectionalLight(0xffedd5, 1.35); sun.position.set(18, 36, 18); sun.castShadow = true; scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.3, 240);
+  let camMode = 'build'; // 'build' | 'walk'
 
-  // Baseplate + Grid
-  const plate = new THREE.Mesh(
-    new THREE.BoxGeometry(34, 1, 34),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 })
+  scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.95));
+  const sun = new THREE.DirectionalLight(0xfffbeb, 1.3);
+  sun.position.set(22, 42, 24); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
+  sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
+  scene.add(sun);
+
+  // --- WORLD ENVIRONMENT: GRASS, ROAD, PARKING LOT & BRIGHT STOREFLOOR ---
+  const lawn = new THREE.Mesh(
+    new THREE.PlaneGeometry(180, 180),
+    new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.85 })
   );
-  plate.position.y = -0.5; plate.receiveShadow = true; scene.add(plate);
-  const grid = new THREE.GridHelper(34, 17, 0x00f0ff, 0x334155);
-  grid.position.y = 0.02; grid.material.opacity = 0.25; grid.material.transparent = true; scene.add(grid);
+  lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.15; lawn.receiveShadow = true; scene.add(lawn);
 
-  // Conveyor Belt + Starter Free Mini-Dropper (so cubes roll immediately!)
-  const conv = new THREE.Mesh(
-    new THREE.BoxGeometry(17, 0.5, 3.2),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 })
+  // Street Road out front (z = +20)
+  const street = new THREE.Mesh(
+    new THREE.PlaneGeometry(180, 8),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
   );
-  conv.position.set(-2, 0.25, -4); scene.add(conv);
+  street.rotation.x = -Math.PI / 2; street.position.set(0, -0.08, 20.5); scene.add(street);
 
-  const starterDrop = new THREE.Mesh(
-    new THREE.BoxGeometry(1.8, 2.2, 1.8),
-    new THREE.MeshStandardMaterial({ color: 0x22c55e, metalness: 0.55, roughness: 0.3 })
+  // Parking Lot Asphalt (z = +9..+16.5)
+  const lot = new THREE.Mesh(
+    new THREE.BoxGeometry(30, 0.14, 9),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
   );
-  starterDrop.position.set(-10.2, 1.1, -4); scene.add(starterDrop);
+  lot.position.set(0, -0.06, 12.6); lot.receiveShadow = true; scene.add(lot);
 
-  // Green Cash Collector Machine + Glowing Cash Pad + Floating Arrow Beacon
-  const collector = new THREE.Mesh(
-    new THREE.BoxGeometry(2.6, 2.2, 3.8),
-    new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.65, metalness: 0.6, roughness: 0.25 })
+  // Parking Stall Lines (up to 6 stalls!)
+  const parkingSpots = [];
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+  for (let i = 0; i < 6; i++) {
+    const px = -10.5 + i * 4.2;
+    parkingSpots.push({ x: px, z: 12.6, unlocked: i < 2, occupied: false, car: null });
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 4.4), lineMat);
+    l.rotation.x = -Math.PI / 2; l.position.set(px - 2.1, 0.03, 12.6); scene.add(l);
+  }
+
+  // Bright Retail Store Interior Floor Slab + Checkerboard Floor Tiles
+  const floorBase = new THREE.Mesh(
+    new THREE.BoxGeometry(COLS * TILE + 1.2, 0.25, ROWS * TILE + 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.1 })
   );
-  collector.position.set(7.2, 1.1, -4); scene.add(collector);
+  floorBase.position.set(0, -0.06, -2.0); floorBase.receiveShadow = true; scene.add(floorBase);
 
-  const cashPad = new THREE.Mesh(
-    new THREE.BoxGeometry(3.6, 0.28, 3.6),
-    new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 1.1 })
+  const hitPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(COLS * TILE, ROWS * TILE),
+    new THREE.MeshBasicMaterial({ visible: false })
   );
-  cashPad.position.set(7.2, 0.14, 0.2); scene.add(cashPad);
+  hitPlane.rotation.x = -Math.PI / 2; hitPlane.position.set(0, 0.09, -2.0); scene.add(hitPlane);
 
-  const cashBeacon = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.6),
-    new THREE.MeshBasicMaterial({ color: 0x4ade80 })
-  );
-  cashBeacon.position.set(7.2, 2.6, 0.2); scene.add(cashBeacon);
+  const tileMatA = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+  const tileMatB = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 });
+  const tileMatHi = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65 });
+  const tileMeshes = {};
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const w = cellToWorld(c, r);
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(TILE - 0.08, TILE - 0.08), (c + r) % 2 ? tileMatA : tileMatB);
+      t.rotation.x = -Math.PI / 2; t.position.set(w.x, 0.075, w.z); t.receiveShadow = true; scene.add(t);
+      tileMeshes[`${c},${r}`] = t;
+    }
+  }
 
-  // Blocky Player Hero Avatar (with swinging arms & legs!)
-  const hero = new THREE.Group();
-  const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), new THREE.MeshStandardMaterial({ color: 0x6b4423 })); hHead.position.y = 2.6; hero.add(hHead);
-  const hTorso = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.3, 0.7), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.3 })); hTorso.position.y = 1.45; hero.add(hTorso);
-  const hCrown = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.28, 0.95), new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xd97706, emissiveIntensity: 0.5 })); hCrown.position.y = 3.15; hero.add(hCrown);
-  const hArmL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 0.4), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 })); hArmL.position.set(-0.86, 1.45, 0); hero.add(hArmL);
-  const hArmR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 0.4), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 })); hArmR.position.set(0.86, 1.45, 0); hero.add(hArmR);
-  const hLegL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), new THREE.MeshStandardMaterial({ color: 0x0f172a })); hLegL.position.set(-0.32, 0.5, 0); hero.add(hLegL);
-  const hLegR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), new THREE.MeshStandardMaterial({ color: 0x0f172a })); hLegR.position.set(0.32, 0.5, 0); hero.add(hLegR);
-  hero.position.set(0, 0, 7); scene.add(hero);
+  // Store Exterior Back/Side Walls + Front Glass Storefront + Golden GGK Roof Sign!
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.5 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.6 });
+  const storeW = COLS * TILE + 1.0, storeD = ROWS * TILE + 1.0;
+  // Back wall
+  const bWall = new THREE.Mesh(new THREE.BoxGeometry(storeW, 4.8, 0.5), wallMat); bWall.position.set(0, 2.4, -2.0 - storeD / 2); scene.add(bWall);
+  // Left & Right side walls (half-height cutaway so player always sees inside clearly like Retail Tycoon 2!)
+  const lWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, storeD), wallMat); lWall.position.set(-storeW / 2, 1.2, -2.0); scene.add(lWall);
+  const rWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, storeD), wallMat); rWall.position.set(storeW / 2, 1.2, -2.0); scene.add(rWall);
+  // Front Glass Windows flanking Entrance Doorway (doorway at x = 0, z = +8.5)
+  const fLeft = new THREE.Mesh(new THREE.BoxGeometry(storeW / 2 - 2.6, 3.2, 0.35), glassMat); fLeft.position.set(-storeW / 4 - 1.3, 1.6, -2.0 + storeD / 2); scene.add(fLeft);
+  const fRight = new THREE.Mesh(new THREE.BoxGeometry(storeW / 2 - 2.6, 3.2, 0.35), glassMat); fRight.position.set(storeW / 4 + 1.3, 1.6, -2.0 + storeD / 2); scene.add(fRight);
+  // Glowing Golden Entrance Arch Sign
+  const signBar = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.25, 0.55), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65 }));
+  signBar.position.set(0, 4.1, -2.0 + storeD / 2); scene.add(signBar);
 
-  let running = false, cash = 100, vault = 0, totalEarned = 0, mult = 1, nextIdx = 0, tick = 0;
-  let droppers = [{ x: -9.5, val: 10, col: 0x4ade80 }]; // Free starter dropper running immediately!
-  let cubes = [];
+  // Delivery Van parked at Back Loading Dock!
+  const van = new THREE.Group();
+  const vanBody = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.1, 2.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.4 }));
+  vanBody.position.y = 1.35; van.add(vanBody);
+  const vanCab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 2.1), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }));
+  vanCab.position.set(2.6, 1.05, 0); van.add(vanCab);
+  van.position.set(-18, 0, -14.8); scene.add(van);
+  let vanAnim = 0;
 
-  // 8 Unlockable Tycoon Upgrades!
-  const UPGRADES = [
-    { id:'drop1', name:'Hero Dropper #1', cost:50, padPos:[-7, 3], build: () => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 2.2), new THREE.MeshStandardMaterial({color:0x3b82f6, metalness:0.6, roughness:0.25}));
-      m.position.set(-8, 1.4, -6.4); scene.add(m); droppers.push({ x:-7.6, val:20, col:0x00f0ff });
-    }},
-    { id:'drop2', name:'Eli Cryo Dropper #2', cost:150, padPos:[-3.5, 3], build: () => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 2.2), new THREE.MeshStandardMaterial({color:0x00f0ff, metalness:0.7, roughness:0.2}));
-      m.position.set(-5.0, 1.6, -6.5); scene.add(m); droppers.push({ x:-5.0, val:40, col:0x38bdf8 });
-    }},
-    { id:'upgrader', name:'2X Starlight Upgrader Beam', cost:300, padPos:[0, 3], build: () => {
-      const arch = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.8, 3.8), new THREE.MeshStandardMaterial({color:0xa855f7, emissive:0x9333ea, emissiveIntensity:1.1, transparent:true, opacity:0.8}));
-      arch.position.set(-0.5, 1.9, -4); scene.add(arch); mult *= 2;
-    }},
-    { id:'walls', name:'Neon Chicago HQ Walls', cost:450, padPos:[3.5, 3], build: () => {
-      const wMat = new THREE.MeshStandardMaterial({color:0x1e1b4b, metalness:0.5, roughness:0.35});
-      [[-14, 0, 1, 28],[14, 0, 1, 28],[0, -14, 28, 1]].forEach(([wx,wz,ww,wd]) => {
-        const w = new THREE.Mesh(new THREE.BoxGeometry(ww, 6, wd), wMat); w.position.set(wx, 3, wz); scene.add(w);
-      });
-    }},
-    { id:'drop3', name:'Goddess TT Star Reactor', cost:700, padPos:[-7, 7], build: () => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 3.8, 16), new THREE.MeshStandardMaterial({color:0xc084fc, emissive:0x9333ea, emissiveIntensity:0.8}));
-      m.position.set(-2.2, 1.9, -7.2); scene.add(m); droppers.push({ x:-2.2, val:95, col:0xc084fc });
-    }},
-    { id:'lucky', name:'Lucky #7 Emerald Vault (2X)', cost:1100, padPos:[-3.5, 7], build: () => {
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(2.0), new THREE.MeshStandardMaterial({color:0x10b981, emissive:0x059669, emissiveIntensity:0.9, metalness:0.85}));
-      m.position.set(10, 2.5, -10); scene.add(m); mult *= 2;
-    }},
-    { id:'heli', name:'Rakesha Prism Helipad', cost:1800, padPos:[0, 7], build: () => {
-      const h = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.8, 0.6, 24), new THREE.MeshStandardMaterial({color:0x06b6d4, emissive:0xec4899, emissiveIntensity:0.45}));
-      h.position.set(-8, 0.3, -10); scene.add(h);
-    }},
-    { id:'statue', name:'Giant Golden King Jr. Monument!', cost:2800, padPos:[3.5, 7], build: () => {
-      const ped = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 4), new THREE.MeshStandardMaterial({color:0x0f172a, metalness:0.8})); ped.position.set(0, 1, -10.5); scene.add(ped);
-      const st = new THREE.Mesh(new THREE.BoxGeometry(2.4, 5.5, 1.6), new THREE.MeshStandardMaterial({color:0xffd54f, emissive:0xd97706, emissiveIntensity:0.65, metalness:0.95, roughness:0.15}));
-      st.position.set(0, 4.8, -10.5); scene.add(st);
-      if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say('100 percent Tycoon complete! Your Chicago Superhero Headquarters is legendary!', 'announcer', true); }
-      fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:'hero-tycoon-3d',score: Math.floor(cash + totalEarned),hero:'The King Jr.'})}).catch(()=>{});
-    }}
+  // --- BLOCKY 3D CHARACTER BUILDER (Manager, Shoppers, Cashiers & Restockers!) ---
+  function makePerson(shirtHex, pantHex, hatHex = null) {
+    const g = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.66, 0.66), new THREE.MeshStandardMaterial({ color: 0x7c4a27, roughness: 0.5 }));
+    head.position.y = 2.05; g.add(head);
+    if (hatHex !== null) {
+      const hat = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.22, 0.74), new THREE.MeshStandardMaterial({ color: hatHex, emissive: hatHex, emissiveIntensity: 0.35 }));
+      hat.position.y = 2.46; g.add(hat);
+    }
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.96, 0.52), new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.4 }));
+    torso.position.y = 1.22; torso.castShadow = true; g.add(torso);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.74, 0.36), new THREE.MeshStandardMaterial({ color: pantHex })); legL.position.set(-0.22, 0.38, 0); g.add(legL);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.74, 0.36), new THREE.MeshStandardMaterial({ color: pantHex })); legR.position.set(0.22, 0.38, 0); g.add(legR);
+    // Tiny Shopping Bag (shown when shopper has picked up items!)
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.24), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+    bag.position.set(0.62, 0.9, 0.12); bag.visible = false; g.add(bag);
+    g.userData = { legL, legR, bag };
+    return g;
+  }
+
+  // Player Store Manager Avatar (The King Jr. in Golden Crown!)
+  const player = makePerson(0x1d4ed8, 0x0f172a, 0xfde047);
+  player.position.set(0, 0, 3.5);
+  scene.add(player);
+
+  // --- RETAIL TYCOON 2 CATALOG ---
+  const BUILD_CATALOG = [
+    { id: 'shelf_fig', name: '🦸 Action Figure Shelf', cost: 120, kind: 'shelf', sellPrice: 48, stockKey: 'figures', hex: 0x3b82f6, prodHex: 0xfde047, maxStock: 6, desc: 'Sells Hero Figures ($48)' },
+    { id: 'shelf_hoodie', name: '👕 Hero Hoodie Rack', cost: 180, kind: 'shelf', sellPrice: 78, stockKey: 'hoodies', hex: 0xec4899, prodHex: 0x06b6d4, maxStock: 6, desc: 'Sells Merch Hoodies ($78)' },
+    { id: 'shelf_mug', name: '☕ Logo Mug Table', cost: 140, kind: 'shelf', sellPrice: 56, stockKey: 'mugs', hex: 0x10b981, prodHex: 0xf8fafc, maxStock: 6, desc: 'Sells Coffee Cups ($56)' },
+    { id: 'shelf_console', name: '🎮 Game Console Display', cost: 320, kind: 'shelf', sellPrice: 145, stockKey: 'consoles', hex: 0x7c3aed, prodHex: 0x00f0ff, maxStock: 5, desc: 'Sells 3D Consoles ($145)' },
+    { id: 'register', name: '💻 Checkout Register', cost: 220, kind: 'register', hex: 0x0f172a, desc: 'Rings up shoppers faster!' },
+    { id: 'decor', name: '🪴 Neon Hero Statue', cost: 110, kind: 'decor', hex: 0xf59e0b, desc: '+0.3 ⭐ Store Rating!' }
   ];
 
-  // Glowing Golden Buy Pad + Floating Diamond Beacon
-  const buyPadMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(3.2, 0.28, 3.2),
-    new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xf59e0b, emissiveIntensity: 1.25 })
-  );
-  scene.add(buyPadMesh);
-  const buyBeacon = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.65),
-    new THREE.MeshBasicMaterial({ color: 0xfde047 })
-  );
-  scene.add(buyBeacon);
+  // --- GAME STATE ---
+  let running = false, cash = 500, totalEarned = 0, rating = 4.2, speedMult = 1;
+  let storage = { figures: 10, hoodies: 6, mugs: 6, consoles: 4 };
+  let fixtures = []; // placed shelves, registers, decor
+  let shoppers = [], staff = [], parkedCars = [];
+  let activeMenu = null; // 'build' | 'stock' | 'staff' | null
+  let selectedBuild = BUILD_CATALOG[0];
+  let spawnCd = 1.5, tick = 0;
 
-  const keys = { up: false, down: false, left: false, right: false };
+  // Floating Cash Popup
+  const fltLayer = document.getElementById('fltLayer');
+  function popText(worldPos, text, col = '#4ade80') {
+    const v = worldPos.clone().project(camera);
+    const el = document.createElement('div');
+    el.className = 'flt'; el.textContent = text; el.style.color = col;
+    el.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+    el.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    fltLayer.appendChild(el);
+    setTimeout(() => el.remove(), 860);
+  }
 
-  function syncBuyPad() {
-    const btn = document.getElementById('btnBuyNext');
-    const colBtn = document.getElementById('btnCollect');
-    const guide = document.getElementById('uGuide');
-    colBtn.textContent = `💵 Collect Vault ($${Math.floor(vault).toLocaleString()})`;
-    if (nextIdx >= UPGRADES.length) {
-      buyPadMesh.visible = false; buyBeacon.visible = false;
-      btn.textContent = '🏆 100% HQ COMPLETE!';
-      btn.disabled = true;
-      guide.textContent = '🏆 LEGENDARY! Your Chicago Superhero HQ is 100% Built!';
+  // Build 3D Fixture Model (Shelf with Visible Stock Boxes / Checkout Counter / Statue)
+  function createFixtureMesh(spec) {
+    const g = new THREE.Group();
+    const baseMat = new THREE.MeshStandardMaterial({ color: spec.hex, roughness: 0.4, metalness: 0.25 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+
+    if (spec.kind === 'shelf') {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.9, 1.1), baseMat);
+      frame.position.y = 0.95; frame.castShadow = true; frame.receiveShadow = true; g.add(frame);
+      const boxes = [];
+      const bMat = new THREE.MeshStandardMaterial({ color: spec.prodHex, emissive: spec.prodHex, emissiveIntensity: 0.25, roughness: 0.3 });
+      for (let i = 0; i < spec.maxStock; i++) {
+        const bx = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), bMat);
+        bx.position.set(-0.62 + (i % 3) * 0.62, i < 3 ? 1.55 : 2.1, 0);
+        g.add(bx); boxes.push(bx);
+      }
+      g.userData.boxes = boxes;
+      // Red/Gold Alert Beacon when shelf is EMPTY!
+      const alertOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      alertOrb.position.y = 2.85; alertOrb.visible = false; g.add(alertOrb);
+      g.userData.alertOrb = alertOrb;
+    } else if (spec.kind === 'register') {
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.05, 1.25), whiteMat);
+      counter.position.y = 0.52; counter.castShadow = true; g.add(counter);
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.22), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x00f0ff, emissiveIntensity: 0.7 }));
+      screen.position.set(0, 1.32, 0); g.add(screen);
+      const readyOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+      readyOrb.position.y = 2.35; readyOrb.visible = false; g.add(readyOrb);
+      g.userData.readyOrb = readyOrb;
     } else {
-      const up = UPGRADES[nextIdx];
-      buyPadMesh.visible = true; buyBeacon.visible = true;
-      buyPadMesh.position.set(up.padPos[0], 0.14, up.padPos[1]);
-      buyBeacon.position.set(up.padPos[0], 2.5, up.padPos[1]);
-      btn.textContent = `🏗️ Buy ${up.name} ($${up.cost})`;
-      btn.disabled = cash < up.cost;
-      guide.textContent = cash >= up.cost
-        ? `✨ Ready! Step on the GOLD pad or click "Buy ${up.name}"!`
-        : (vault > 0 ? `💵 Grab $${Math.floor(vault)} from the GREEN Collector Pad (or tap Hero Work)!` : `⚡ Cubes rolling! Tap "Hero Work (+$25)" or wait for Collector Vault!`);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 0.8, 8), whiteMat); ped.position.y = 0.4; g.add(ped);
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.65, metalness: 0.85, roughness: 0.15 }));
+      st.position.y = 1.6; g.add(st);
+      g.userData.spinObj = st;
     }
-    document.getElementById('uCash').textContent = Math.floor(cash).toLocaleString();
-    document.getElementById('uVault').textContent = Math.floor(vault).toLocaleString();
-    document.getElementById('uProg').textContent = Math.round((nextIdx / UPGRADES.length) * 100);
+    return g;
   }
 
-  function collectCash() {
-    if (vault <= 0) return;
-    cash += vault; totalEarned += vault; vault = 0;
+  function placeFixture(spec, c, r, free = false) {
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+    if (r === ROWS - 1 && (c === 4 || c === 5)) return false; // Keep front entrance clear!
+    if (fixtures.some(f => f.c === c && f.r === r)) return false;
+    if (!free && cash < spec.cost) return false;
+    if (!free) cash -= spec.cost;
+
+    const w = cellToWorld(c, r);
+    const mesh = createFixtureMesh(spec);
+    mesh.position.set(w.x, 0, w.z);
+    scene.add(mesh);
+
+    const initStock = spec.kind === 'shelf' ? Math.min(spec.maxStock, free ? spec.maxStock : (storage[spec.stockKey] || 0)) : 0;
+    if (!free && spec.kind === 'shelf') storage[spec.stockKey] = Math.max(0, (storage[spec.stockKey] || 0) - initStock);
+    if (spec.kind === 'decor') rating = Math.min(5.0, +(rating + 0.3).toFixed(1));
+
+    const fx = { c, r, x: w.x, z: w.z, spec, mesh, stock: initStock, queue: [] };
+    syncShelfVisual(fx);
+    fixtures.push(fx);
+    if (!free) {
+      popText(new THREE.Vector3(w.x, 2.4, w.z), `🛠️ ${spec.name}!`, '#fde047');
+      if (window.GGKVoice) GGKVoice.sfx('powerup');
+    }
+    updateHUD();
+    return true;
+  }
+
+  function syncShelfVisual(fx) {
+    if (fx.spec.kind !== 'shelf') return;
+    fx.mesh.userData.boxes.forEach((b, idx) => { b.visible = idx < fx.stock; });
+    fx.mesh.userData.alertOrb.visible = fx.stock === 0;
+  }
+
+  // Starter Retail Store Setup (1 Action Figure Shelf, 1 Hoodie Rack, 1 Checkout Register!)
+  placeFixture(BUILD_CATALOG[0], 2, 2, true);
+  placeFixture(BUILD_CATALOG[1], 7, 2, true);
+  placeFixture(BUILD_CATALOG[4], 3, 6, true);
+
+  // --- SHOPPER & CAR SPAWNING (Retail Tycoon 2 Loop!) ---
+  const CAR_COLORS = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7, 0xec4899];
+  function buildParkedCar(col) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 3.8), new THREE.MeshStandardMaterial({ color: col, metalness: 0.6, roughness: 0.25 }));
+    b.position.y = 0.65; b.castShadow = true; g.add(b);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 1.9), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2 }));
+    top.position.set(0, 1.35, 0.1); g.add(top);
+    return g;
+  }
+
+  function spawnShopper() {
+    const freeSpot = parkingSpots.find(s => s.unlocked && !s.occupied);
+    if (!freeSpot) return;
+    const stockedShelves = fixtures.filter(f => f.spec.kind === 'shelf' && f.stock > 0);
+    if (!stockedShelves.length) return;
+
+    freeSpot.occupied = true;
+    const car = buildParkedCar(CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)]);
+    car.position.set(freeSpot.x, 0, freeSpot.z);
+    scene.add(car);
+    freeSpot.car = car;
+
+    const p = makePerson(CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)], 0x1e293b);
+    p.position.set(freeSpot.x, 0, 9.2);
+    scene.add(p);
+
+    const targetShelf = stockedShelves[Math.floor(Math.random() * stockedShelves.length)];
+    shoppers.push({
+      mesh: p, spot: freeSpot, state: 'toShelf', target: targetShelf,
+      cartValue: 0, waitTimer: 0, phase: Math.random() * 6
+    });
+    updateHUD();
+  }
+
+  function ringUpRegister(reg) {
+    if (!reg || !reg.queue.length) return false;
+    const sh = reg.queue.shift();
+    const tip = Math.round(sh.cartValue * Math.max(0, (rating - 3.5) * 0.18));
+    const total = sh.cartValue + tip;
+    cash += total; totalEarned += total;
+    sh.state = 'leaving';
+    sh.target = { x: sh.spot.x, z: 9.8 };
+    popText(new THREE.Vector3(reg.x, 2.5, reg.z), `💵 +$${total}!`, '#4ade80');
     if (window.GGKVoice) GGKVoice.sfx('coin');
-    syncBuyPad();
+    updateHUD();
+    return true;
   }
 
-  function tapCash() {
+  function restockShelf(fx) {
+    if (!fx || fx.spec.kind !== 'shelf') return false;
+    const need = fx.spec.maxStock - fx.stock;
+    const avail = storage[fx.spec.stockKey] || 0;
+    if (need <= 0 || avail <= 0) return false;
+    const put = Math.min(need, avail);
+    fx.stock += put;
+    storage[fx.spec.stockKey] -= put;
+    syncShelfVisual(fx);
+    popText(new THREE.Vector3(fx.x, 2.5, fx.z), `📦 Restocked +${put}!`, '#38bdf8');
+    if (window.GGKVoice) GGKVoice.sfx('powerup');
+    updateHUD();
+    return true;
+  }
+
+  function hireWorker(role) {
+    const cost = role === 'cashier' ? 250 : 300;
+    if (cash < cost) { setGuide(`Need $${cost} to hire a ${role}!`); return; }
+    cash -= cost;
+    const p = makePerson(role === 'cashier' ? 0x22c55e : 0xf59e0b, 0x0f172a, role === 'cashier' ? 0x00f0ff : 0xfde047);
+    p.position.set(0, 0, -9);
+    scene.add(p);
+    staff.push({ role, mesh: p, target: null, workCd: 0, phase: 0 });
+    popText(new THREE.Vector3(0, 2.5, -6), `👥 Hired ${role.toUpperCase()}!`, '#fde047');
+    if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`New ${role} hired for your Chicago Superstore!`, 'announcer'); }
+    updateHUD(); renderSubTray();
+  }
+
+  function orderStock(key, qty, cost) {
+    if (cash < cost) { setGuide(`Need $${cost} to order stock!`); return; }
+    cash -= cost;
+    storage[key] = (storage[key] || 0) + qty;
+    vanAnim = 1.0;
+    popText(new THREE.Vector3(-4, 3, -11), `🚚 +${qty} ${key.toUpperCase()} DELIVERED!`, '#38bdf8');
+    if (window.GGKVoice) { GGKVoice.sfx('powerup'); GGKVoice.say('Delivery van arrived with fresh Chicago Hero inventory!', 'hero'); }
+    updateHUD(); renderSubTray();
+  }
+
+  function buyParkingSlot() {
+    const next = parkingSpots.find(s => !s.unlocked);
+    if (!next) { setGuide('All 6 Parking Spaces unlocked!'); return; }
+    if (cash < 160) { setGuide('Need $160 for a new Parking Space!'); return; }
+    cash -= 160; next.unlocked = true;
+    popText(new THREE.Vector3(next.x, 2, next.z), '🚗 NEW PARKING SPOT!', '#fde047');
+    if (window.GGKVoice) GGKVoice.sfx('powerup');
+    updateHUD(); renderSubTray();
+  }
+
+  // --- UI TABS & SUB-TRAY ---
+  function setGuide(txt) { document.getElementById('modeBar').textContent = txt; }
+  function totalStock() { return Object.values(storage).reduce((a, b) => a + b, 0); }
+
+  function updateHUD() {
+    document.getElementById('uiCash').textContent = `💵 $${Math.floor(cash).toLocaleString()}`;
+    document.getElementById('uiStock').textContent = `📦 Stock: ${totalStock()}`;
+    document.getElementById('uiRating').textContent = `⭐ ${rating.toFixed(1)}`;
+    document.getElementById('uiShoppers').textContent = `🛒 ${shoppers.length} Shoppers`;
+    // Highlight buildable grid tiles when in Build mode
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const m = tileMeshes[`${c},${r}`];
+        const busy = fixtures.some(f => f.c === c && f.r === r) || (r === ROWS - 1 && (c === 4 || c === 5));
+        m.material = (activeMenu === 'build' && !busy) ? tileMatHi : ((c + r) % 2 ? tileMatA : tileMatB);
+      }
+    }
+  }
+
+  function renderSubTray() {
+    const tray = document.getElementById('subTray');
+    tray.innerHTML = '';
+    if (!activeMenu) { tray.classList.remove('show'); updateHUD(); return; }
+    tray.classList.add('show');
+
+    if (activeMenu === 'build') {
+      BUILD_CATALOG.forEach(item => {
+        const b = document.createElement('button');
+        b.className = 'item-btn' + (selectedBuild.id === item.id ? ' sel' : '');
+        b.innerHTML = `<div class="it">${item.name} ($${item.cost})</div><div class="id">${item.desc}</div>`;
+        b.onclick = () => { selectedBuild = item; setGuide(`🛠️ Click any glowing BLUE floor tile to place ${item.name} ($${item.cost})`); renderSubTray(); };
+        tray.appendChild(b);
+      });
+      const pk = document.createElement('button');
+      const unlockedCnt = parkingSpots.filter(s => s.unlocked).length;
+      pk.className = 'item-btn';
+      pk.innerHTML = `<div class="it">🚗 Parking Space ($160)</div><div class="id">${unlockedCnt}/6 Stalls • More Shoppers!</div>`;
+      pk.onclick = buyParkingSlot;
+      tray.appendChild(pk);
+    } else if (activeMenu === 'stock') {
+      [
+        ['figures', '🦸 10 Action Figures', 10, 140],
+        ['hoodies', '👕 8 Hero Hoodies', 8, 190],
+        ['mugs', '☕ 10 Coffee Mugs', 10, 160],
+        ['consoles', '🎮 6 3D Consoles', 6, 260]
+      ].forEach(([key, lbl, qty, cost]) => {
+        const b = document.createElement('button');
+        b.className = 'item-btn';
+        b.innerHTML = `<div class="it">${lbl} ($${cost})</div><div class="id">In Backroom: ${storage[key] || 0} boxes</div>`;
+        b.onclick = () => orderStock(key, qty, cost);
+        tray.appendChild(b);
+      });
+    } else if (activeMenu === 'staff') {
+      const cashiers = staff.filter(s => s.role === 'cashier').length;
+      const restockers = staff.filter(s => s.role === 'restocker').length;
+      const b1 = document.createElement('button');
+      b1.className = 'item-btn';
+      b1.innerHTML = `<div class="it">🧑‍💼 Hire Cashier ($250)</div><div class="id">Hired: ${cashiers} • Auto-Checkout!</div>`;
+      b1.onclick = () => hireWorker('cashier');
+      tray.appendChild(b1);
+
+      const b2 = document.createElement('button');
+      b2.className = 'item-btn';
+      b2.innerHTML = `<div class="it">📦 Hire Restocker ($300)</div><div class="id">Hired: ${restockers} • Auto-Refills Shelves!</div>`;
+      b2.onclick = () => hireWorker('restocker');
+      tray.appendChild(b2);
+    }
+    updateHUD();
+  }
+
+  function setMenu(m) {
+    activeMenu = activeMenu === m ? null : m;
+    document.querySelectorAll('.mtab').forEach(b => b.classList.remove('active'));
+    if (activeMenu === 'build') { document.getElementById('tabBuild').classList.add('active'); setGuide(`🛠️ BUILD MODE: Click any glowing BLUE tile to place ${selectedBuild.name}!`); }
+    else if (activeMenu === 'stock') { document.getElementById('tabStock').classList.add('active'); setGuide('🚚 DELIVERY DOCK: Order wholesale Chicago Hero inventory!'); }
+    else if (activeMenu === 'staff') { document.getElementById('tabStaff').classList.add('active'); setGuide('👥 STAFFING: Hire Cashiers & Restockers to automate your store!'); }
+    else setGuide('🏪 Click any Register to Ring Up shoppers or any Shelf to Restock (or walk around with WASD)!');
+    renderSubTray();
+  }
+
+  document.getElementById('tabBuild').onclick = () => setMenu('build');
+  document.getElementById('tabStock').onclick = () => setMenu('stock');
+  document.getElementById('tabStaff').onclick = () => setMenu('staff');
+  document.getElementById('tabRing').onclick = () => {
+    // Quick action: Ring up any waiting shopper OR restock any low shelf!
+    const busyReg = fixtures.find(f => f.spec.kind === 'register' && f.queue.length > 0);
+    if (busyReg) { ringUpRegister(busyReg); return; }
+    const lowShelf = fixtures.find(f => f.spec.kind === 'shelf' && f.stock < f.spec.maxStock && (storage[f.spec.stockKey] || 0) > 0);
+    if (lowShelf) { restockShelf(lowShelf); return; }
+    setGuide('✨ All shelves stocked & registers clear! Build more shelves or wait for shoppers!');
+  };
+
+  document.getElementById('btnCam').onclick = () => {
+    camMode = camMode === 'build' ? 'walk' : 'build';
+    document.getElementById('btnCam').textContent = camMode === 'build' ? '🎥 CAM: BUILD' : '🚶 CAM: MANAGER';
+  };
+  document.getElementById('btnSpd').onclick = () => {
+    speedMult = speedMult === 1 ? 2 : 1;
+    document.getElementById('btnSpd').textContent = speedMult === 2 ? '⏩ 2x FAST' : '⏩ 1x';
+  };
+  document.getElementById('btnSaveScore').onclick = () => {
+    const sc = Math.floor(cash + totalEarned);
+    fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: 'hero-tycoon-3d', score: sc, hero: 'Chicago Retail Tycoon' }) })
+      .then(() => { setGuide(`🏆 Saved Store Value $${sc.toLocaleString()} to Chicago Leaderboard!`); if (window.GGKVoice) GGKVoice.sfx('victory'); }).catch(() => {});
+  };
+
+  // --- CLICK ON 3D STORE FLOOR (Place Fixture OR Click Register/Shelf Directly!) ---
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e => {
+    window.focus();
     if (!running) return;
-    const bonus = 25 * mult;
-    cash += bonus; totalEarned += bonus;
-    if (window.GGKVoice) GGKVoice.sfx('coin');
-    syncBuyPad();
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(mouse, camera);
+    const hits = ray.intersectObject(hitPlane);
+    if (!hits.length) return;
+    const pt = hits[0].point;
+    const cell = worldToCell(pt.x, pt.z);
+
+    if (activeMenu === 'build') {
+      if (!placeFixture(selectedBuild, cell.c, cell.r, false)) {
+        setGuide(cash < selectedBuild.cost ? `💵 Need $${selectedBuild.cost} for ${selectedBuild.name}!` : 'Pick an open glowing BLUE interior floor tile!');
+      }
+      return;
+    }
+
+    // Click an existing Register or Shelf directly!
+    const fx = fixtures.find(f => f.c === cell.c && f.r === cell.r);
+    if (fx) {
+      if (fx.spec.kind === 'register') ringUpRegister(fx);
+      else if (fx.spec.kind === 'shelf') restockShelf(fx);
+    }
+  });
+
+  // --- PLAYER WALKING CONTROLS ---
+  const keys = { up: false, down: false, left: false, right: false };
+  function moveToward(mesh, tx, tz, spd, phaseObj) {
+    const dx = tx - mesh.position.x, dz = tz - mesh.position.z, d = Math.hypot(dx, dz);
+    if (d < spd) { mesh.position.x = tx; mesh.position.z = tz; return true; }
+    mesh.position.x += (dx / d) * spd;
+    mesh.position.z += (dz / d) * spd;
+    mesh.rotation.y = Math.atan2(dx, dz);
+    phaseObj.phase = (phaseObj.phase || 0) + 0.25;
+    const sw = Math.sin(phaseObj.phase) * 0.55;
+    mesh.userData.legL.rotation.x = sw;
+    mesh.userData.legR.rotation.x = -sw;
+    return false;
   }
 
-  function buyNext() {
-    if (nextIdx >= UPGRADES.length) return;
-    const up = UPGRADES[nextIdx];
-    if (cash < up.cost) return;
-    cash -= up.cost;
-    up.build();
-    nextIdx++;
-    if (window.GGKVoice) { GGKVoice.sfx('powerup'); if (nextIdx < UPGRADES.length) GGKVoice.say(`${up.name} built!`, 'announcer'); }
-    syncBuyPad();
+  let lastT = 0;
+  function animate(t) {
+    requestAnimationFrame(animate);
+    const rawDt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t;
+    const dt = rawDt * speedMult;
+    tick++;
+
+    // Spin statues & bounce alert beacons
+    fixtures.forEach(fx => {
+      if (fx.mesh.userData.spinObj) fx.mesh.userData.spinObj.rotation.y += rawDt * 1.6;
+      if (fx.mesh.userData.alertOrb && fx.mesh.userData.alertOrb.visible) fx.mesh.userData.alertOrb.rotation.y += rawDt * 3;
+      if (fx.spec.kind === 'register') {
+        fx.mesh.userData.readyOrb.visible = fx.queue.length > 0;
+        if (fx.queue.length > 0) fx.mesh.userData.readyOrb.rotation.y += rawDt * 4;
+      }
+    });
+
+    // Delivery Van animation at back loading dock
+    if (vanAnim > 0) {
+      vanAnim = Math.max(0, vanAnim - rawDt * 0.45);
+      van.position.x = -6 - Math.abs(vanAnim - 0.5) * 24;
+    }
+
+    if (running) {
+      // Player Movement + Auto-Interact when walking up to registers/shelves!
+      let mx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      let mz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      if (mx || mz) {
+        const l = Math.hypot(mx, mz); mx /= l; mz /= l;
+        player.position.x = Math.max(-13, Math.min(13, player.position.x + mx * 0.22));
+        player.position.z = Math.max(-12, Math.min(11, player.position.z + mz * 0.22));
+        player.rotation.y = Math.atan2(mx, mz);
+        const sw = Math.sin(tick * 0.25) * 0.55;
+        player.userData.legL.rotation.x = sw; player.userData.legR.rotation.x = -sw;
+      }
+      // Walking near a busy register or low shelf auto-helps!
+      if (tick % 16 === 0) {
+        for (const fx of fixtures) {
+          if (Math.hypot(player.position.x - fx.x, player.position.z - fx.z) < 2.6) {
+            if (fx.spec.kind === 'register' && fx.queue.length > 0) ringUpRegister(fx);
+            else if (fx.spec.kind === 'shelf' && fx.stock < fx.spec.maxStock) restockShelf(fx);
+          }
+        }
+      }
+
+      // Spawn new shoppers into unlocked parking stalls
+      spawnCd -= dt;
+      if (spawnCd <= 0) {
+        spawnShopper();
+        spawnCd = Math.max(1.2, 3.6 - rating * 0.38);
+      }
+
+      // Shopper AI State Machine (toShelf -> toRegister -> waiting -> leaving)
+      for (let i = shoppers.length - 1; i >= 0; i--) {
+        const sh = shoppers[i];
+        if (sh.state === 'toShelf') {
+          if (moveToward(sh.mesh, sh.target.x, sh.target.z + 1.35, 0.11 * speedMult, sh)) {
+            if (sh.target.stock > 0) {
+              sh.target.stock--; syncShelfVisual(sh.target);
+              sh.cartValue += sh.target.spec.sellPrice;
+              sh.mesh.userData.bag.visible = true;
+              const regs = fixtures.filter(f => f.spec.kind === 'register').sort((a, b) => a.queue.length - b.queue.length);
+              if (regs.length) { sh.target = regs[0]; sh.state = 'toRegister'; }
+              else { sh.state = 'leaving'; sh.target = { x: sh.spot.x, z: 9.8 }; }
+            } else {
+              sh.state = 'leaving'; sh.target = { x: sh.spot.x, z: 9.8 };
+            }
+          }
+        } else if (sh.state === 'toRegister') {
+          const qIdx = sh.target.queue.length;
+          if (moveToward(sh.mesh, sh.target.x, sh.target.z + 1.4 + qIdx * 1.1, 0.11 * speedMult, sh)) {
+            if (!sh.target.queue.includes(sh)) sh.target.queue.push(sh);
+            sh.state = 'waiting';
+          }
+        } else if (sh.state === 'leaving') {
+          if (moveToward(sh.mesh, sh.target.x, sh.target.z, 0.13 * speedMult, sh)) {
+            scene.remove(sh.mesh);
+            if (sh.spot.car) { scene.remove(sh.spot.car); sh.spot.car = null; }
+            sh.spot.occupied = false;
+            shoppers.splice(i, 1);
+            updateHUD();
+          }
+        }
+      }
+
+      // Hired Staff AI (Cashiers auto-ring registers, Restockers auto-refill shelves!)
+      for (const st of staff) {
+        if (st.workCd > 0) { st.workCd -= dt; continue; }
+        if (st.role === 'cashier') {
+          const busy = fixtures.find(f => f.spec.kind === 'register' && f.queue.length > 0);
+          if (busy && moveToward(st.mesh, busy.x, busy.z - 1.15, 0.13 * speedMult, st)) {
+            ringUpRegister(busy); st.workCd = 0.85;
+          }
+        } else {
+          const low = fixtures.find(f => f.spec.kind === 'shelf' && f.stock < f.spec.maxStock && (storage[f.spec.stockKey] || 0) > 0);
+          if (low && moveToward(st.mesh, low.x, low.z - 1.15, 0.14 * speedMult, st)) {
+            restockShelf(low); st.workCd = 0.9;
+          }
+        }
+      }
+
+      // Camera Mode (Overhead Retail Tycoon 2 Build Cam vs Close Manager Cam!)
+      if (camMode === 'build') {
+        camera.position.lerp(new THREE.Vector3(0, 26, 23), 0.08);
+        camera.lookAt(0, 0, 1);
+      } else {
+        camera.position.lerp(new THREE.Vector3(player.position.x * 0.75, 11.5, player.position.z + 12.5), 0.1);
+        camera.lookAt(player.position.x * 0.6, 1.5, player.position.z - 2.5);
+      }
+    } else {
+      camera.position.set(Math.sin(t * 0.00035) * 26, 18, Math.cos(t * 0.00035) * 26);
+      camera.lookAt(0, 1, 0);
+    }
+    renderer.render(scene, camera);
   }
+  updateHUD();
+  requestAnimationFrame(animate);
 
   function start() {
     window.focus();
     running = true;
     document.getElementById('startOv').classList.add('hidden');
-    syncBuyPad();
-    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Welcome to Chicago Superhero HQ Tycoon! Walk to the Gold Pad or tap Buy to expand your base!', 'announcer', true); }
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Grand opening! Chicago Superhero Retail Tycoon is open for business!', 'announcer', true); }
+    spawnShopper();
   }
-
-  // Click directly on 3D Green Cash Pad or Gold Buy Pad with mouse/finger!
-  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  renderer.domElement.addEventListener('pointerdown', e => {
-    window.focus();
-    if (!running) return;
-    const r = renderer.domElement.getBoundingClientRect();
-    ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-    ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-    ray.setFromCamera(ptr, camera);
-    if (ray.intersectObject(cashPad).length) { collectCash(); return; }
-    if (buyPadMesh.visible && ray.intersectObject(buyPadMesh).length) { buyNext(); return; }
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    tick++;
-    cashBeacon.rotation.y += 0.05; cashBeacon.position.y = 2.5 + Math.sin(tick * 0.08) * 0.35;
-    buyBeacon.rotation.y -= 0.05; buyBeacon.position.y = 2.5 + Math.cos(tick * 0.08) * 0.35;
-
-    if (running) {
-      let mx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      let mz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-      if (mx || mz) {
-        const l = Math.hypot(mx, mz); mx /= l; mz /= l;
-        hero.position.x = Math.max(-13, Math.min(13, hero.position.x + mx * 0.26));
-        hero.position.z = Math.max(-13, Math.min(13, hero.position.z + mz * 0.26));
-        hero.rotation.y = Math.atan2(mx, mz);
-        const sw = Math.sin(tick * 0.26) * 0.65;
-        hLegL.rotation.x = sw; hLegR.rotation.x = -sw;
-        hArmL.rotation.x = -sw * 0.7; hArmR.rotation.x = sw * 0.7;
-      } else {
-        hLegL.rotation.x *= 0.8; hLegR.rotation.x *= 0.8;
-        hArmL.rotation.x *= 0.8; hArmR.rotation.x *= 0.8;
-      }
-
-      if (Math.hypot(hero.position.x - 7.2, hero.position.z - 0.2) < 2.6 && vault > 0) collectCash();
-      if (nextIdx < UPGRADES.length) {
-        const p = UPGRADES[nextIdx].padPos;
-        if (Math.hypot(hero.position.x - p[0], hero.position.z - p[1]) < 2.4 && cash >= UPGRADES[nextIdx].cost) buyNext();
-      }
-
-      // Spawn glowing Energy Cubes down the conveyor
-      if (tick % 38 === 0 && droppers.length) {
-        for (const d of droppers) {
-          const cm = new THREE.Mesh(
-            new THREE.BoxGeometry(0.75, 0.75, 0.75),
-            new THREE.MeshStandardMaterial({ color: d.col, emissive: d.col, emissiveIntensity: 0.7, metalness: 0.7 })
-          );
-          cm.position.set(d.x, 1.0, -4 + (Math.random() - 0.5) * 1.2);
-          scene.add(cm); cubes.push({ m: cm, val: d.val });
-        }
-      }
-
-      for (let i = cubes.length - 1; i >= 0; i--) {
-        const c = cubes[i];
-        c.m.position.x += 0.16;
-        if (c.m.position.x >= 6.4) {
-          vault += c.val * mult;
-          scene.remove(c.m); cubes.splice(i, 1);
-          syncBuyPad();
-        }
-      }
-
-      camera.position.lerp(new THREE.Vector3(hero.position.x * 0.65, 16, hero.position.z + 17), 0.08);
-      camera.lookAt(hero.position.x * 0.5, 1.5, hero.position.z - 3);
-    } else {
-      camera.position.set(Math.sin(tick * 0.008) * 22, 16, Math.cos(tick * 0.008) * 22);
-      camera.lookAt(0, 1, -3);
-    }
-    renderer.render(scene, camera);
-  }
-  animate();
 
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
   window.addEventListener('keydown', e => {
@@ -337,14 +789,9 @@
     const b = document.getElementById(id);
     b.addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); try { if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('held'); keys[k] = true; });
     const up = () => { b.classList.remove('held'); keys[k] = false; };
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-    b.addEventListener('lostpointercapture', up);
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   };
   bind('mUp','up'); bind('mDown','down'); bind('mLeft','left'); bind('mRight','right');
-  document.getElementById('btnTapCash').onclick = tapCash;
-  document.getElementById('btnCollect').onclick = collectCash;
-  document.getElementById('btnBuyNext').onclick = buyNext;
   document.getElementById('btnPlay').onclick = start;
 })();
 </script>

@@ -12,7 +12,7 @@
   let tier = localStorage.getItem('ggk_gfx_tier') || 'ultra';
   if (!TIERS.includes(tier)) tier = 'ultra';
 
-  const DAYLIGHT_GAMES = new Set(['bean-defense', 'chicago-obby-3d']);
+  const DAYLIGHT_GAMES = new Set(['bean-defense', 'chicago-obby-3d', 'hero-tycoon-3d']);
   const VOLCANIC_GAMES = new Set(['blocky-survival-3d', 'chicago-fps-3d']);
   const CRYO_GAMES = new Set(['ice-eli-3d-freeze-run']);
 

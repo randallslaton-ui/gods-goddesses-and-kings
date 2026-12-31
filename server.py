@@ -300,12 +300,12 @@ GAMES = [
     },
     {
         "id": "hero-tycoon-3d",
-        "title": "Chicago Superhero HQ Tycoon 3D",
-        "genre": "NEW! Roblox-Style 3D Base Tycoon",
-        "badge": "BLOCKY 3D TYCOON",
+        "title": "Chicago Superhero Retail Tycoon 2 (3D)",
+        "genre": "RETAIL TYCOON 2–STYLE 3D Store Builder & Manager",
+        "badge": "RETAIL TYCOON 3D",
         "url": "/games/hero-tycoon-3d/",
         "thumb": "/assets/heroes/rakesha.jpg",
-        "desc": "Collect Hero Cash from Conveyor Droppers, step on glowing Floor Buy Pads & build your 3D Chicago Superhero HQ with Upgraders, Vaults & Golden Statue!",
+        "desc": "REBUILT LIKE RETAIL TYCOON 2! Build shelves, checkout registers & parking stalls, dispatch Delivery Vans for stock, ring up 3D shoppers & hire Cashiers and Restockers!",
     },
     {
         "id": "blocky-survival-3d",
