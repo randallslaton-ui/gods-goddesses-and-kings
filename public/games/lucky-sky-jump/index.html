@@ -9,13 +9,13 @@
   body{background:#050814;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .wrap{position:relative;width:100%;max-width:480px;height:100vh;max-height:820px;background:linear-gradient(180deg,#090f2c,#111d4a 60%,#1e1b4b);overflow:hidden;border:2px solid rgba(52,211,153,.4);border-radius:14px}
   canvas{width:100%;height:100%;display:block}
-  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
+  .hud{position:absolute;top:42px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
   .pill{background:rgba(5,8,20,.82);border:1px solid rgba(255,213,79,.45);border-radius:10px;padding:6px 10px;font-weight:900;font-size:13px;color:#ffd54f}
   .overlay{position:absolute;inset:0;background:rgba(5,8,20,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px;z-index:10}
   .overlay.hidden{display:none}
   .btn{background:linear-gradient(135deg,#34d399,#ffd54f);color:#050814;border:none;border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;cursor:pointer}
   .touch-bar{position:absolute;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:6}
-  .tbtn{pointer-events:auto;width:82px;height:66px;border-radius:16px;background:rgba(15,23,42,.7);border:2px solid rgba(52,211,153,.55);color:#fff;font-size:26px;font-weight:900}
+  .tbtn{pointer-events:auto;width:82px;height:66px;border-radius:16px;background:rgba(15,23,42,.75);border:2px solid rgba(52,211,153,.55);color:#fff;font-size:26px;font-weight:900;cursor:pointer;touch-action:none}
 </style>
 </head>
 <body>
@@ -115,9 +115,9 @@
 
   function update() {
     if (!running) return;
-    if (keys.left) { player.vx -= 0.95; player.face = -1; }
-    if (keys.right) { player.vx += 0.95; player.face = 1; }
-    player.vx *= 0.86;
+    if (keys.left) { player.vx -= 0.85; player.face = -1; }
+    if (keys.right) { player.vx += 0.85; player.face = 1; }
+    player.vx = Math.max(-6.2, Math.min(6.2, player.vx * 0.86));
     player.x += player.vx;
     if (player.x < -25) player.x = W + 20;
     if (player.x > W + 25) player.x = -20;
@@ -256,14 +256,16 @@
   loop();
 
   window.addEventListener('keydown', e => {
-    if (['ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+    const k = (e.key || '').toLowerCase();
+    if (['ArrowLeft','ArrowRight','Space'].includes(e.code) || ['arrowleft','arrowright',' '].includes(k)) e.preventDefault();
     if (!running && (e.code === 'Enter' || e.code === 'Space')) { reset(); return; }
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA' || k === 'arrowleft' || k === 'a') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD' || k === 'arrowright' || k === 'd') keys.right = true;
   });
   window.addEventListener('keyup', e => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    const k = (e.key || '').toLowerCase();
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA' || k === 'arrowleft' || k === 'a') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD' || k === 'arrowright' || k === 'd') keys.right = false;
   });
   window.addEventListener('blur', () => { keys.left = keys.right = false; });
   const bindTouch = (id, k) => {
