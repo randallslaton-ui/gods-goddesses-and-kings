@@ -286,27 +286,59 @@
       sw.appendChild(opt);
     });
     sw.onchange = () => {
+      sw.blur();
       const found = state.games.find(x => x.id === sw.value);
       if (found) openGame(found);
     };
+  }
+
+  function focusGameFrame() {
+    const frame = document.getElementById('gameFrame');
+    if (!frame) return;
+    try {
+      frame.focus();
+      if (frame.contentWindow) frame.contentWindow.focus();
+    } catch (_) {}
   }
 
   function openGame(g) {
     activeGame = g;
     document.getElementById('modalGameTitle').textContent = '🎮 ' + g.title;
     document.getElementById('modalGameSwitch').value = g.id;
-    document.getElementById('gameFrame').src = g.url;
+    const frame = document.getElementById('gameFrame');
+    frame.setAttribute('tabindex', '0');
+    frame.onload = () => {
+      focusGameFrame();
+      setTimeout(focusGameFrame, 120);
+    };
+    frame.src = g.url;
     document.getElementById('gameModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    focusGameFrame();
   }
   document.getElementById('btnCloseGame').onclick = () => {
-    document.getElementById('gameFrame').src = 'about:blank';
+    const frame = document.getElementById('gameFrame');
+    frame.onload = null;
+    frame.src = 'about:blank';
     document.getElementById('gameModal').classList.add('hidden');
+    document.body.style.overflow = '';
     loadLeaderboard();
   };
   document.getElementById('btnGameFullscreen').onclick = () => {
     const f = document.getElementById('gameFrame');
     if (f.requestFullscreen) f.requestFullscreen();
+    focusGameFrame();
   };
+  window.addEventListener('keydown', (e) => {
+    const modal = document.getElementById('gameModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+      e.preventDefault();
+      focusGameFrame();
+    }
+  });
 
   function renderChannels() {
     const list = document.getElementById('channelList');
