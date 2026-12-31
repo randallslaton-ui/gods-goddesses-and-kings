@@ -1698,6 +1698,17 @@ class GGKHandler(BaseHTTPRequestHandler):
             target = os.path.join(target, "index.html")
         return target
 
+    def do_HEAD(self):
+        orig_wfile = self.wfile
+        class _NullWriter:
+            def write(self, b): return len(b)
+            def flush(self): pass
+        self.wfile = _NullWriter()
+        try:
+            self.do_GET()
+        finally:
+            self.wfile = orig_wfile
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -2452,7 +2463,7 @@ class GGKHandler(BaseHTTPRequestHandler):
     <p>{h_esc(desc)}</p>
     <div class="cta-row">
       <a class="btn gold" href="{h_esc(watch_url)}">▶ Watch Episode {ep_num} Now</a>
-      <a class="btn ghost" href="{h_esc(PUBLIC_CANONICAL_URL)}/#arcade">🎮 Play 17 Free Games</a>
+      <a class="btn ghost" href="{h_esc(PUBLIC_CANONICAL_URL)}/#arcade">🎮 Play 40 Free Games</a>
       <a class="btn ghost" href="{h_esc(PUBLIC_CANONICAL_URL)}/">🏠 Visit Chicago HQ</a>
     </div>
     <div style="font-size:13px;font-weight:800;color:#ffd54f;margin-bottom:8px">📣 Share Episode {ep_num} to Social Media &amp; Blogs:</div>
