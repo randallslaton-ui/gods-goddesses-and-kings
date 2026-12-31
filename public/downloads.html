@@ -12,7 +12,8 @@
   .dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:28px}
   .dcard{background:#0b1126;border:1px solid rgba(0,240,255,.3);border-radius:15px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center}
   .dcard img{width:100%;height:190px;object-fit:cover;object-position:top;border-radius:10px;background:#050814}
-  .dcard.color-sheet img{filter:grayscale(1) contrast(3.2) brightness(1.25);background:#fff}
+  .dcard.color-sheet{background:#0f172a;border-color:rgba(52,211,153,.5)}
+  .dcard.color-sheet canvas,.dcard.color-sheet img{width:100%;height:210px;object-fit:contain;border-radius:10px;background:#ffffff;border:2px solid #e2e8f0}
   .sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:28px}
   .sbtn{background:linear-gradient(135deg,#111a36,#1e1b4b);border:2px solid rgba(255,213,79,.45);color:#fff;border-radius:14px;padding:14px 12px;font-weight:900;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .12s}
   .sbtn:active{transform:scale(.95);border-color:#00f0ff}
@@ -112,55 +113,98 @@ document.getElementById('wallGrid').innerHTML = WALLS.map(w => `
 
 const COLOR_HEROES = WALLS.slice(1, 7);
 const cg = document.getElementById('colorGrid');
+
+function buildLightColoringCanvas(im, cw, ch, withHeader, title) {
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+
+  const padTop = withHeader ? 155 : 10;
+  const padBot = withHeader ? 80 : 10;
+  const padX = withHeader ? 65 : 10;
+  const aw = cw - padX * 2, ah = ch - padTop - padBot;
+
+  const tmp = document.createElement('canvas'); tmp.width = aw; tmp.height = ah;
+  const tctx = tmp.getContext('2d');
+  const ratio = Math.min(aw / im.width, ah / im.height);
+  const dw = im.width * ratio, dh = im.height * ratio;
+  tctx.fillStyle = '#ffffff'; tctx.fillRect(0, 0, aw, ah);
+  tctx.drawImage(im, (aw - dw) / 2, (ah - dh) / 2, dw, dh);
+
+  const idata = tctx.getImageData(0, 0, aw, ah);
+  const d = idata.data;
+  const gray = new Float32Array(aw * ah);
+  for (let i = 0; i < gray.length; i++) {
+    gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  }
+  // Gentle 3x3 smoothing pass so noisy dark textures vanish into pure white
+  const sm = new Float32Array(aw * ah);
+  for (let y = 1; y < ah - 1; y++) {
+    for (let x = 1; x < aw - 1; x++) {
+      const idx = y * aw + x;
+      sm[idx] = (
+        gray[idx - aw - 1] + gray[idx - aw] + gray[idx - aw + 1] +
+        gray[idx - 1] + gray[idx] * 2 + gray[idx + 1] +
+        gray[idx + aw - 1] + gray[idx + aw] + gray[idx + aw + 1]
+      ) / 10;
+    }
+  }
+  // Ultra-light, crisp coloring-book line art on 100% pure white paper!
+  for (let y = 1; y < ah - 1; y++) {
+    for (let x = 1; x < aw - 1; x++) {
+      const idx = y * aw + x;
+      const gx = -sm[idx - aw - 1] + sm[idx - aw + 1] - 2 * sm[idx - 1] + 2 * sm[idx + 1] - sm[idx + aw - 1] + sm[idx + aw + 1];
+      const gy = -sm[idx - aw - 1] - 2 * sm[idx - aw] - sm[idx - aw + 1] + sm[idx + aw - 1] + 2 * sm[idx + aw] + sm[idx + aw + 1];
+      const mag = Math.hypot(gx, gy);
+      // High threshold (95+) keeps page 95%+ pure white with light, clean pencil-gray lines!
+      let val = 255;
+      if (mag > 92) {
+        val = Math.max(95, Math.round(255 - (mag - 92) * 1.45));
+      }
+      d[idx * 4] = d[idx * 4 + 1] = d[idx * 4 + 2] = val;
+      d[idx * 4 + 3] = 255;
+    }
+  }
+  // Pure white outer border pixels
+  for (let x = 0; x < aw; x++) {
+    for (const y of [0, ah - 1]) { const p = (y * aw + x) * 4; d[p] = d[p + 1] = d[p + 2] = 255; d[p + 3] = 255; }
+  }
+  tctx.putImageData(idata, 0, 0);
+  ctx.drawImage(tmp, padX, padTop);
+
+  if (withHeader) {
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.strokeRect(26, 26, cw - 52, ch - 52);
+    ctx.fillStyle = '#334155'; ctx.font = '900 34px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('GODS, GODDESSES & KINGS — COLORING PAGE', cw / 2, 82);
+    ctx.font = '700 26px sans-serif'; ctx.fillStyle = '#475569';
+    ctx.fillText(title.toUpperCase(), cw / 2, 124);
+    ctx.font = '700 19px sans-serif'; ctx.fillStyle = '#64748b';
+    ctx.fillText('Official Fan Coloring Sheet • godsgoddessesandkings.com', cw / 2, ch - 36);
+  }
+  return cv;
+}
+
 COLOR_HEROES.forEach(h => {
   const card = document.createElement('div');
   card.className = 'dcard color-sheet';
-  card.innerHTML = `<img src="${h.img}" alt="${h.name}"><b style="color:#86efac;font-size:13px">${h.name} Coloring Page</b><button class="btn sm" style="background:linear-gradient(135deg,#34d399,#00f0ff);color:#050814;justify-content:center">🖍️ Download Coloring Sheet</button>`;
-  card.querySelector('button').onclick = () => downloadColoringSheet(h.name, h.img);
-  cg.appendChild(card);
-});
-
-function downloadColoringSheet(title, src) {
+  card.innerHTML = `<div class="prev-slot" style="height:210px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px">Drawing light outline...</div><b style="color:#86efac;font-size:13px">${h.name} Coloring Page</b><button class="btn sm" style="background:linear-gradient(135deg,#34d399,#00f0ff);color:#050814;justify-content:center">🖍️ Download Light Coloring Sheet</button>`;
   const im = new Image(); im.crossOrigin = 'anonymous';
   im.onload = () => {
-    const cv = document.createElement('canvas');
-    cv.width = 900; cv.height = 1150;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 900, 1150);
-    ctx.strokeStyle = '#000000'; ctx.lineWidth = 8; ctx.strokeRect(26, 26, 848, 1098);
-    ctx.fillStyle = '#000000'; ctx.font = '900 36px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('GODS, GODDESSES & KINGS — COLORING PAGE', 450, 86);
-    ctx.font = '700 28px sans-serif'; ctx.fillText(title.toUpperCase(), 450, 130);
-    // Draw high-contrast B&W outline sketch
-    const tmp = document.createElement('canvas'); tmp.width = 760; tmp.height = 860;
-    const tctx = tmp.getContext('2d');
-    const ratio = Math.min(760/im.width, 860/im.height);
-    const dw = im.width * ratio, dh = im.height * ratio;
-    tctx.fillStyle = '#fff'; tctx.fillRect(0,0,760,860);
-    tctx.drawImage(im, (760-dw)/2, (860-dh)/2, dw, dh);
-    const idata = tctx.getImageData(0,0,760,860);
-    const d = idata.data;
-    const gray = new Uint8Array(760*860);
-    for (let i=0;i<gray.length;i++) gray[i] = 0.3*d[i*4]+0.59*d[i*4+1]+0.11*d[i*4+2];
-    for (let y=1;y<859;y++) {
-      for (let x=1;x<759;x++) {
-        const idx = y*760+x;
-        const gx = Math.abs(gray[idx+1]-gray[idx-1]);
-        const gy = Math.abs(gray[idx+760]-gray[idx-760]);
-        const edge = (gx+gy) > 26 ? 20 : 255;
-        d[idx*4]=d[idx*4+1]=d[idx*4+2]=edge; d[idx*4+3]=255;
-      }
-    }
-    tctx.putImageData(idata, 0, 0);
-    ctx.drawImage(tmp, 70, 165);
-    ctx.font = '700 20px sans-serif'; ctx.fillText('Official Fan Coloring Sheet • godsgoddessesandkings.com', 450, 1085);
+    const prev = buildLightColoringCanvas(im, 340, 380, false, h.name);
+    const slot = card.querySelector('.prev-slot');
+    slot.innerHTML = ''; slot.appendChild(prev);
+  };
+  im.src = h.img;
+  card.querySelector('button').onclick = () => {
+    const full = buildLightColoringCanvas(im, 900, 1150, true, h.name);
     const a = document.createElement('a');
-    a.download = title.toLowerCase().replace(/[^a-z0-9]+/g,'_') + '_coloring_sheet.png';
-    a.href = cv.toDataURL('image/png');
+    a.download = h.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_light_coloring_sheet.png';
+    a.href = full.toDataURL('image/png');
     a.click();
   };
-  im.src = src;
-}
+  cg.appendChild(card);
+});
 </script>
 </body>
 </html>
