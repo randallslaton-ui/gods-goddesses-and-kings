@@ -3,57 +3,176 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Chicago Lake Shore Turbo 3D — PS3-Style WebGL Superhero Racing</title>
+<title>Chicago Lake Shore Turbo 3D — Need for Speed Hot Pursuit &amp; Pit-Stop Edition</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
   body{background:#030612;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
   canvas{display:block;width:100vw;height:100vh}
-  .hud{position:fixed;top:40px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10;gap:8px;flex-wrap:wrap}
-  .box{background:rgba(5,9,24,.82);border:1.5px solid rgba(0,240,255,.5);border-radius:12px;padding:7px 12px;backdrop-filter:blur(6px)}
-  .spd{font-size:26px;font-weight:900;color:#ffd54f;font-family:Consolas,monospace;line-height:1}
-  .lbl{font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:1px}
-  .nbar{width:130px;height:10px;background:#1e293b;border-radius:99px;overflow:hidden;margin-top:4px;border:1px solid rgba(255,213,79,.5)}
+
+  .hud{position:fixed;top:40px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10;gap:8px;flex-wrap:wrap}
+  .box{background:rgba(5,9,24,.84);border:1.5px solid rgba(0,240,255,.55);border-radius:12px;padding:6px 11px;backdrop-filter:blur(6px)}
+  .spd{font-size:23px;font-weight:900;color:#ffd54f;font-family:Consolas,monospace;line-height:1}
+  .lbl{font-size:9.5px;color:#94a3b8;font-weight:800;letter-spacing:.9px}
+  .bars{display:flex;gap:8px;margin-top:4px;align-items:center}
+  .bwrap{display:flex;flex-direction:column;gap:2px}
+  .nbar{width:92px;height:8px;background:#1e293b;border-radius:99px;overflow:hidden;border:1px solid rgba(255,213,79,.45)}
   .nfill{height:100%;width:100%;background:linear-gradient(90deg,#f59e0b,#00f0ff)}
-  .touch{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:auto;z-index:12;background:rgba(5,9,24,.76);border:1.5px solid rgba(0,240,255,.45);border-radius:18px;padding:7px 12px;backdrop-filter:blur(6px)}
-  .tbtn{width:64px;height:52px;border-radius:14px;background:rgba(10,16,38,.9);border:2px solid rgba(0,240,255,.75);color:#fff;font-size:20px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none}
+  .ffill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#facc15,#22c55e)}
+
+  /* Quick Action Pills (Zoom Out + Pit Stop / Exit Car) */
+  .hud-btns{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+  .hbtn{
+    background:linear-gradient(135deg,#0f172a,#1e293b);border:1.5px solid #00f0ff;color:#fff;
+    border-radius:10px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;
+    box-shadow:0 3px 10px rgba(0,0,0,.45);
+  }
+  .hbtn:active{transform:scale(.95)}
+  .hbtn.pit{border-color:#22c55e;background:linear-gradient(135deg,#065f46,#047857);color:#dcfce7}
+  .hbtn.pit.low{animation:lowFuel .6s infinite alternate;border-color:#f43f5e;background:linear-gradient(135deg,#9f1239,#be123c)}
+  @keyframes lowFuel{from{transform:scale(1)}to{transform:scale(1.06)}}
+
+  /* Need for Speed Police Heat & Bust Banner */
+  .heat-hud{
+    position:fixed;top:116px;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;
+    display:none;flex-direction:column;align-items:center;gap:4px;
+  }
+  .heat-hud.show{display:flex}
+  .heat-pill{
+    background:rgba(15,23,42,.88);border:2px solid #ef4444;border-radius:99px;padding:4px 14px;
+    font-size:11.5px;font-weight:900;letter-spacing:1px;
+    animation:sirenBorder .45s infinite alternate;
+  }
+  @keyframes sirenBorder{from{border-color:#ef4444;box-shadow:0 0 16px rgba(239,68,68,.65)}to{border-color:#3b82f6;box-shadow:0 0 16px rgba(59,130,246,.75)}}
+  .bust-wrap{width:220px;height:11px;background:rgba(15,23,42,.9);border-radius:99px;overflow:hidden;border:1.5px solid #fff;display:none}
+  .bust-wrap.show{display:block}
+  .bust-fill{height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#ef4444);transition:width .08s}
+
+  /* Toast Banner */
+  .toast{
+    position:fixed;top:162px;left:50%;transform:translateX(-50%);z-index:14;pointer-events:none;
+    font-size:clamp(17px,2.8vw,25px);font-weight:900;color:#fde047;
+    text-shadow:0 3px 0 #000,0 0 18px rgba(0,240,255,.85);opacity:0;transition:opacity .2s;white-space:nowrap;
+  }
+  .toast.show{opacity:1}
+
+  /* Pit-Stop On-Foot Shop Panel */
+  .pit-panel{
+    position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:16;
+    background:rgba(5,9,24,.92);border:2px solid #22c55e;border-radius:16px;padding:12px;
+    width:min(245px,88vw);display:none;flex-direction:column;gap:8px;
+    box-shadow:0 12px 30px rgba(0,0,0,.65);backdrop-filter:blur(6px);
+  }
+  .pit-panel.show{display:flex}
+  .pit-title{font-size:13px;font-weight:900;color:#4ade80;letter-spacing:.6px}
+  .pit-sub{font-size:11px;color:#cbd5e1;line-height:1.35}
+  .shop-btn{
+    display:flex;justify-content:space-between;align-items:center;
+    background:#111c3a;border:1.5px solid rgba(0,240,255,.5);color:#fff;
+    border-radius:11px;padding:9px 10px;font-size:12px;font-weight:900;cursor:pointer;text-align:left;
+  }
+  .shop-btn:hover{border-color:#fde047;background:#1e293b}
+  .shop-btn.drive{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;border-color:#fef08a;justify-content:center;font-size:13px}
+
+  /* Centered Sleek Cockpit / On-Foot Controls */
+  .touch{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;pointer-events:auto;z-index:12;background:rgba(5,9,24,.78);border:1.5px solid rgba(0,240,255,.45);border-radius:18px;padding:7px 12px;backdrop-filter:blur(6px)}
+  .tbtn{width:62px;height:50px;border-radius:14px;background:rgba(10,16,38,.9);border:2px solid rgba(0,240,255,.75);color:#fff;font-size:19px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none}
   .tbtn:active,.tbtn.held{transform:scale(.94);background:#0ea5e9;color:#050814}
-  .tbtn.nitro{width:96px;height:56px;border-color:#ffd54f;background:linear-gradient(135deg,rgba(245,158,11,.96),rgba(239,68,68,.96));font-size:11px;box-shadow:0 0 18px rgba(245,158,11,.5)}
-  .tbtn.brake{width:60px;height:52px;border-radius:14px;font-size:10px;border-color:#f43f5e}
-  .overlay{position:fixed;inset:0;background:radial-gradient(circle at top,rgba(15,23,42,.88),rgba(3,6,18,.96));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;z-index:20;overflow-y:auto;text-align:center}
+  .tbtn.nitro{width:92px;height:54px;border-color:#ffd54f;background:linear-gradient(135deg,rgba(245,158,11,.96),rgba(239,68,68,.96));font-size:11px;box-shadow:0 0 18px rgba(245,158,11,.5)}
+  .tbtn.brake{width:58px;height:50px;border-radius:14px;font-size:10px;border-color:#f43f5e}
+
+  /* Start & Finish Overlays */
+  .overlay{position:fixed;inset:0;background:radial-gradient(circle at top,rgba(15,23,42,.9),rgba(3,6,18,.97));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;z-index:20;overflow-y:auto;text-align:center}
   .overlay.hidden{display:none}
-  .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;width:100%;max-width:820px;margin:14px 0}
-  .hcard{background:#0b1126;border:2px solid rgba(148,163,184,.3);border-radius:14px;padding:10px;cursor:pointer;transition:transform .15s}
-  .hcard.sel{border-color:#ffd54f;box-shadow:0 0 18px rgba(255,213,79,.45);transform:scale(1.03)}
-  .hcard img{width:66px;height:66px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #00f0ff}
-  .btn{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;border:none;border-radius:12px;padding:13px 28px;font-weight:900;font-size:16px;cursor:pointer}
+  .mode-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;width:100%;max-width:740px;margin:10px 0 6px}
+  .mcard{background:#0b1228;border:2px solid rgba(148,163,184,.35);border-radius:14px;padding:10px 12px;cursor:pointer;transition:transform .12s,border-color .12s;text-align:left}
+  .mcard.sel{border-color:#ffd54f;box-shadow:0 0 18px rgba(255,213,79,.45);transform:scale(1.02);background:#131c3d}
+  .mcard.cop.sel{border-color:#ef4444;box-shadow:0 0 20px rgba(239,68,68,.55),0 0 20px rgba(59,130,246,.45)}
+  .mcard .mt{font-weight:900;font-size:13px;color:#ffd54f}
+  .mcard .md{font-size:11px;color:#cbd5e1;margin-top:3px;line-height:1.35}
+
+  .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;width:100%;max-width:760px;margin:8px 0 12px}
+  .hcard{background:#0b1126;border:2px solid rgba(148,163,184,.3);border-radius:12px;padding:8px;cursor:pointer;transition:transform .15s}
+  .hcard.sel{border-color:#00f0ff;box-shadow:0 0 16px rgba(0,240,255,.45);transform:scale(1.03)}
+  .hcard img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #00f0ff}
+  .btn{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;border:none;border-radius:12px;padding:12px 28px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 4px 16px rgba(245,158,11,.4)}
 </style>
 </head>
 <body>
+
 <div class="hud">
-  <div class="box"><div class="lbl">POS / LAP</div><div class="spd" style="font-size:20px;color:#00f0ff"><span id="uPos">1st</span> • LAP <span id="uLap">1</span>/3</div></div>
-  <div class="box"><div class="lbl">SPEED (MPH) • HD 3D</div><div class="spd"><span id="uSpd">0</span> <span style="font-size:12px;color:#cbd5e1">MPH</span></div></div>
-  <div class="box"><div class="lbl">SCORE • COINS</div><div class="spd" style="font-size:19px"><span id="uScore">0</span> • 🪙<span id="uCoins">0</span></div><div class="nbar"><div class="nfill" id="uNitro"></div></div></div>
+  <div class="box">
+    <div class="lbl" id="uModeLbl">POS / LAP • HOT PURSUIT</div>
+    <div class="spd" style="font-size:19px;color:#00f0ff"><span id="uPos">1st</span> • LAP <span id="uLap">1</span>/3 • <span style="color:#4ade80" id="uCash">$250</span></div>
+  </div>
+  <div class="box">
+    <div class="lbl">SPEED (MPH) • FUEL &amp; NITROUS</div>
+    <div class="spd"><span id="uSpd">0</span> <span style="font-size:12px;color:#cbd5e1">MPH</span></div>
+    <div class="bars">
+      <div class="bwrap"><div class="lbl" style="font-size:8.5px;color:#4ade80">⛽ FUEL</div><div class="nbar"><div class="ffill" id="uFuel"></div></div></div>
+      <div class="bwrap"><div class="lbl" style="font-size:8.5px;color:#fde047">🔥 NITROUS</div><div class="nbar"><div class="nfill" id="uNitro"></div></div></div>
+    </div>
+  </div>
+  <div class="box" style="text-align:right">
+    <div class="lbl">SCORE • <span id="uSubLbl">TAKEDOWNS</span></div>
+    <div class="spd" style="font-size:18px"><span id="uScore">0</span> • <span id="uStat">0</span></div>
+    <div class="hud-btns">
+      <button class="hbtn" id="btnZoom">📷 ZOOM: WIDE</button>
+      <button class="hbtn pit" id="btnPit">⛽ EXIT CAR (E)</button>
+    </div>
+  </div>
+</div>
+
+<div class="heat-hud" id="heatHud">
+  <div class="heat-pill"><span id="heatText">🚨 CHICAGO PD PURSUIT • HEAT ★☆☆☆☆</span></div>
+  <div class="bust-wrap" id="bustWrap"><div class="bust-fill" id="bustFill"></div></div>
+</div>
+<div class="toast" id="toast">💨 SLIPSTREAM OVERTAKE +500!</div>
+
+<!-- ON-FOOT CHICAGO GAS & NITROUS SHOP PANEL -->
+<div class="pit-panel" id="pitPanel">
+  <div class="pit-title">⛽ CHICAGO GAS &amp; NITROUS PIT STOP</div>
+  <div class="pit-sub">Walk your superhero to the <b>⛽ Gas Pump</b> or <b>🔥 Nitrous Shop</b> (WASD / Arrows), or tap below to buy &amp; hop right back in!</div>
+  <button class="shop-btn" id="buyGas"><span>⛽ Fill Premium Gas (100%)</span><span style="color:#4ade80">$50</span></button>
+  <button class="shop-btn" id="buyNitro"><span>🔥 Refill Nitrous Bottle (100%)</span><span style="color:#fde047">$80</span></button>
+  <button class="shop-btn" id="buyUpgrade"><span>⚡ Stage-2 Super Nitrous (+25 MPH)</span><span style="color:#00f0ff">$150</span></button>
+  <button class="shop-btn drive" id="btnBackInCar">🏎️ HOP BACK IN CAR (E)</button>
 </div>
 
 <div class="touch">
   <button class="tbtn" id="bLeft">◀<span style="font-size:8px;color:#00f0ff">LEFT</span></button>
-  <button class="tbtn nitro" id="bNitro">🔥<span style="font-size:11px;font-weight:900">TURBO</span></button>
+  <button class="tbtn nitro" id="bNitro">🔥<span id="bNitroLbl" style="font-size:11px;font-weight:900">TURBO</span></button>
   <button class="tbtn" id="bRight">▶<span style="font-size:8px;color:#00f0ff">RIGHT</span></button>
-  <button class="tbtn brake" id="bBrake">🛑<span>BRAKE</span></button>
+  <button class="tbtn brake" id="bBrake">🛑<span id="bBrakeLbl">BRAKE</span></button>
 </div>
 
 <div class="overlay" id="menuOv">
-  <div style="font-size:12px;font-weight:900;color:#00f0ff;letter-spacing:2px;margin-bottom:4px">PS3-STYLE FULL 3D WEBGL EDITION • PBR METALLIC HYPERCARS</div>
-  <h1 style="color:#ffd54f;font-size:clamp(24px,4.5vw,40px)">🏎️ CHICAGO LAKE SHORE TURBO 3D</h1>
-  <p style="color:#cbd5e1;font-size:13px;max-width:560px;margin-top:4px">Choose your Chicago Superhero Hypercar! Tear down neon Lake Shore Drive in full 3D with metallic reflections, real-time headlights, twin nitro flames &amp; Lake Michigan skyline!</p>
+  <div style="font-size:11.5px;font-weight:900;color:#00f0ff;letter-spacing:2px;margin-bottom:3px">NEED FOR SPEED: CHICAGO HOT PURSUIT • ZOOM CAM &amp; ON-FOOT PIT STOP</div>
+  <h1 style="color:#ffd54f;font-size:clamp(22px,4.2vw,35px)">🏎️ CHICAGO LAKE SHORE TURBO 3D</h1>
+  <p style="color:#cbd5e1;font-size:12.5px;max-width:640px;margin-top:3px">Race wheel-to-wheel against 5 rival drivers, choose <b>🚓 Police Hot Pursuit</b>, switch <b>📷 Camera Zoom (Close / Wide / Sky)</b>, AND press <b>⛽ EXIT CAR (E)</b> to walk your Superhero into the Chicago Gas &amp; Nitrous Station!</p>
+
+  <div class="mode-row" id="modeRow">
+    <div class="mcard cop sel" data-mode="pursuit">
+      <div class="mt">🚓 HOT PURSUIT (Police Chase YOU!)</div>
+      <div class="md">Race 5 rival drivers while flashing-siren Chicago PD Interceptors hunt you down! Slam cops for <b>TAKEDOWNS (+$300)</b> or outrun them!</div>
+    </div>
+    <div class="mcard" data-mode="race">
+      <div class="mt">🏁 STREET RACE (Rivals Only)</div>
+      <div class="md">Pure wheel-to-wheel Need for Speed racing against 5 rival street racers across 3 high-speed Chicago laps — no police!</div>
+    </div>
+    <div class="mcard cop" data-mode="cop">
+      <div class="mt">🚨 BE THE POLICE (Bust Racers!)</div>
+      <div class="md">Drive the <b>Chicago PD V12 Interceptor</b> with flashing sirens! Chase down &amp; ram all 5 street racers to BUST them!</div>
+    </div>
+  </div>
+
   <div class="hgrid" id="heroGrid"></div>
-  <button class="btn" id="btnStart">🏁 START 3D CHICAGO RACE!</button>
-  <div style="font-size:12px;color:#94a3b8;margin-top:10px">PC: <b>A/D</b> or <b>◀/▶</b> Steer • <b>Auto-Gas ON</b> • <b>S/▼</b> Brake • <b>W/▲/SPACE/SHIFT</b> Turbo Boost &nbsp;|&nbsp; Or click <b>◀ 🔥 TURBO ▶</b></div>
+  <button class="btn" id="btnStart">🏁 LAUNCH STREET RACE!</button>
+  <div style="font-size:11.5px;color:#94a3b8;margin-top:8px">PC: <b>A/D</b> or <b>◀/▶</b> Steer • <b>W/SPACE</b> Turbo • <b>S/▼</b> Brake • <b>C</b> Zoom Out • <b>E</b> Exit Car / Pit Stop &nbsp;|&nbsp; Controller Ready!</div>
 </div>
 
 <div class="overlay hidden" id="finishOv">
-  <h2 style="color:#ffd54f;font-size:34px">🏆 CHECKERED FLAG IN CHICAGO!</h2>
-  <div id="finStats" style="font-size:18px;color:#00f0ff;font-weight:800;margin:10px 0"></div>
+  <h2 style="color:#ffd54f;font-size:32px" id="finTitle">🏆 CHECKERED FLAG IN CHICAGO!</h2>
+  <div id="finStats" style="font-size:17px;color:#00f0ff;font-weight:800;margin:10px 0"></div>
   <div id="finSave" style="font-size:13px;color:#86efac;margin-bottom:14px"></div>
   <button class="btn" id="btnAgain">🔄 RACE AGAIN</button>
 </div>
@@ -63,82 +182,95 @@
 <script>
 (() => {
   const HEROES = [
-    { id:'king', name:'The King Jr.', car:'Sovereign Gold GT', img:'/assets/heroes/king.jpg', col:0xf59e0b, neon:0xffd54f, top:245 },
+    { id:'king', name:'The King Jr.', car:'Sovereign Gold GT', img:'/assets/heroes/king.jpg', col:0xf59e0b, neon:0xffd54f, top:248 },
     { id:'rakesha', name:'Rakesha', car:'Prism Wing Hyper', img:'/assets/heroes/rakesha.jpg', col:0x06b6d4, neon:0xec4899, top:255 },
-    { id:'goddess_tt', name:'The Goddess TT', car:'Starlight Halo RS', img:'/assets/heroes/goddess_tt.jpg', col:0x9333ea, neon:0xe2e8f0, top:250 },
+    { id:'goddess_tt', name:'The Goddess TT', car:'Starlight Halo RS', img:'/assets/heroes/goddess_tt.jpg', col:0x9333ea, neon:0xe2e8f0, top:252 },
     { id:'ice_eli', name:'Kid Ice God Eli', car:'Cryo-Bolt Interceptor', img:'/assets/heroes/ice_eli.jpg', col:0x2563eb, neon:0x00f0ff, top:260 },
-    { id:'super_elias', name:'Super God Elias', car:'Violet Star-Shield V12', img:'/assets/heroes/super_elias.jpg', col:0x7c3aed, neon:0xc084fc, top:252 },
+    { id:'super_elias', name:'Super God Elias', car:'Violet Star-Shield V12', img:'/assets/heroes/super_elias.jpg', col:0x7c3aed, neon:0xc084fc, top:254 },
     { id:'lucky7', name:'Baby God Lucky #7', car:'Emerald Crown #7', img:'/assets/heroes/lucky7.jpg', col:0x10b981, neon:0xffd54f, top:258 }
   ];
   let chosen = HEROES[0];
+  let raceMode = 'pursuit';
+
+  const modeRow = document.getElementById('modeRow');
+  modeRow.querySelectorAll('.mcard').forEach(mc => {
+    mc.onclick = () => {
+      raceMode = mc.dataset.mode;
+      modeRow.querySelectorAll('.mcard').forEach(x => x.classList.remove('sel'));
+      mc.classList.add('sel');
+      rebuildPlayerCar();
+    };
+  });
+
   const hg = document.getElementById('heroGrid');
   HEROES.forEach((h, i) => {
     const c = document.createElement('div');
     c.className = 'hcard' + (i === 0 ? ' sel' : '');
-    c.innerHTML = `<img src="${h.img}" alt="${h.name}"><div style="font-weight:900;color:#ffd54f;font-size:13px;margin-top:4px">${h.name}</div><div style="font-size:11px;color:#00f0ff">${h.car}</div><div style="font-size:10px;color:#94a3b8">TOP ${h.top} MPH</div>`;
-    c.onclick = () => { chosen = h; hg.querySelectorAll('.hcard').forEach(x=>x.classList.remove('sel')); c.classList.add('sel'); rebuildPlayerCar(); };
+    c.innerHTML = `<img src="${h.img}" alt="${h.name}"><div style="font-weight:900;color:#ffd54f;font-size:12px;margin-top:3px">${h.name}</div><div style="font-size:10.5px;color:#00f0ff">${h.car}</div>`;
+    c.onclick = () => { chosen = h; hg.querySelectorAll('.hcard').forEach(x => x.classList.remove('sel')); c.classList.add('sel'); rebuildPlayerCar(); rebuildHeroAvatar(); };
     hg.appendChild(c);
   });
 
-  // --- THREE.JS PS3-STYLE HDR PBR SETUP (with safe fallback if WebGL is disabled on PC) ---
+  // --- THREE.JS SETUP WITH SAFE 2D FALLBACK ---
   let renderer = null, use2D = false, ctx2d = null, cvs2d = null;
   if (typeof THREE !== 'undefined') {
-    const glOpts = [
+    for (const opts of [
       { antialias: true, powerPreference: 'high-performance' },
       { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false }
-    ];
-    for (const opts of glOpts) {
-      try {
-        renderer = new THREE.WebGLRenderer(opts);
-        if (renderer && renderer.getContext()) break;
-      } catch (_) { renderer = null; }
+    ]) {
+      try { renderer = new THREE.WebGLRenderer(opts); if (renderer && renderer.getContext()) break; } catch (_) { renderer = null; }
     }
   }
-
   if (!renderer) {
     use2D = true;
     cvs2d = document.createElement('canvas');
     cvs2d.style.cssText = 'display:block;width:100vw;height:100vh';
     document.body.appendChild(cvs2d);
     ctx2d = cvs2d.getContext('2d');
-    const resize2d = () => { cvs2d.width = window.innerWidth; cvs2d.height = window.innerHeight; };
-    resize2d();
-    window.addEventListener('resize', resize2d);
+    const rz = () => { cvs2d.width = window.innerWidth; cvs2d.height = window.innerHeight; };
+    rz(); window.addEventListener('resize', rz);
   }
 
-  let scene, camera, roadTex, scenery = [], playerCar = null;
-  const coins = [], pads = [], rivals = [], hazards = [];
+  // Camera Zoom Presets (Start in WIDE ZOOM OUT so players get a great view, toggle CLOSE / WIDE / FAR SKY!)
+  const CAM_MODES = [
+    { name: 'CLOSE', y: 4.15, z: 9.4, lookZ: -22, fov: 64 },
+    { name: 'WIDE', y: 7.2, z: 16.2, lookZ: -26, fov: 68 },
+    { name: 'FAR SKY', y: 13.4, z: 23.5, lookZ: -28, fov: 72 }
+  ];
+  let camIdx = 1; // Default to nice Zoomed-Out Wide view; toggle anytime!
 
-  function rebuildPlayerCar() {
-    if (use2D) return;
-    if (playerCar) scene.remove(playerCar);
-    playerCar = buildHypercar(chosen.col, chosen.neon, true);
-    playerCar.position.set(0, 0, 0);
-    scene.add(playerCar);
-  }
+  let scene, camera, roadTex, scenery = [], playerCar = null, heroAvatar = null, pitStation = null;
+  let rivals = [], cops = [], boostPads = [];
+  const texLoader = !use2D ? new THREE.TextureLoader() : null;
+  const heroTex = {};
+  if (!use2D) HEROES.forEach(h => { const tx = texLoader.load(h.img); tx.encoding = THREE.sRGBEncoding; heroTex[h.id] = tx; });
 
-  function buildHypercar(bodyHex, neonHex, isPlayer=false) {
+  function buildCar(bodyHex, neonHex, opts = {}) {
+    const { isPlayer = false, isCop = false } = opts;
     const g = new THREE.Group();
-    const paint = new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.88, roughness: 0.18 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x0b1020, metalness: 0.9, roughness: 0.15 });
-    const neon = new THREE.MeshStandardMaterial({ color: neonHex, emissive: neonHex, emissiveIntensity: 1.8 });
+    const paint = new THREE.MeshStandardMaterial({ color: isCop ? 0x0f172a : bodyHex, metalness: 0.88, roughness: 0.16 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.65, roughness: 0.22 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x090d1a, metalness: 0.9, roughness: 0.15 });
+    const neon = new THREE.MeshStandardMaterial({ color: isCop ? 0x3b82f6 : neonHex, emissive: isCop ? 0x2563eb : neonHex, emissiveIntensity: 1.8 });
     const redGlow = new THREE.MeshStandardMaterial({ color: 0xff2244, emissive: 0xff1133, emissiveIntensity: 2.0 });
 
     const base = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.58, 4.9), paint);
     base.position.y = 0.55; base.castShadow = true; g.add(base);
+    if (isCop) {
+      const doorBand = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.54, 2.2), white);
+      doorBand.position.set(0, 0.56, 0.05); g.add(doorBand);
+    }
     const nose = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.36, 1.5), paint);
     nose.position.set(0, 0.45, -2.5); nose.rotation.x = 0.18; g.add(nose);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.54, 2.2), dark);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.54, 2.2), isCop ? white : dark);
     cabin.position.set(0, 0.96, 0.15); g.add(cabin);
     const wing = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.12, 0.65), paint);
     wing.position.set(0, 1.28, 2.15); g.add(wing);
     [-0.85, 0.85].forEach(sx => {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.3), dark);
-      strut.position.set(sx, 1.0, 2.1); g.add(strut);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.3), dark); st.position.set(sx, 1.0, 2.1); g.add(st);
     });
     [-1.2, 1.2].forEach(sx => {
-      const sk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 3.8), neon);
-      sk.position.set(sx, 0.32, 0); g.add(sk);
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 3.8), neon); sk.position.set(sx, 0.32, 0); g.add(sk);
     });
     const tail = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.16, 0.12), redGlow);
     tail.position.set(0, 0.65, 2.46); g.add(tail);
@@ -146,30 +278,146 @@
     const wGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16);
     const wMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6, metalness: 0.3 });
     const rGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.39, 12);
-    [[-1.18, -1.45],[1.18, -1.45],[-1.18, 1.45],[1.18, 1.45]].forEach(([wx, wz]) => {
+    [[-1.18,-1.45],[1.18,-1.45],[-1.18,1.45],[1.18,1.45]].forEach(([wx,wz]) => {
       const wh = new THREE.Mesh(wGeo, wMat); wh.rotation.z = Math.PI/2; wh.position.set(wx, 0.42, wz); g.add(wh);
       const rm = new THREE.Mesh(rGeo, neon); rm.rotation.z = Math.PI/2; rm.position.set(wx, 0.42, wz); g.add(rm);
     });
 
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.85 });
+    const flameMat = new THREE.MeshBasicMaterial({ color: isCop ? 0x60a5fa : 0x00f0ff, transparent: true, opacity: 0.88 });
     const flames = [];
     [-0.55, 0.55].forEach(fx => {
-      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.4, 10), flameMat);
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.45, 10), flameMat);
       fl.rotation.x = Math.PI/2; fl.position.set(fx, 0.48, 3.0); fl.visible = false;
       g.add(fl); flames.push(fl);
     });
     g.userData.flames = flames;
 
+    if (isCop) {
+      const redM = new THREE.MeshBasicMaterial({ color: 0xff1122 });
+      const bluM = new THREE.MeshBasicMaterial({ color: 0x1166ff });
+      const lRed = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.36), redM); lRed.position.set(-0.4, 1.33, 0.05); g.add(lRed);
+      const lBlu = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.36), bluM); lBlu.position.set(0.4, 1.33, 0.05); g.add(lBlu);
+      const pLight = new THREE.PointLight(0xff1122, 3.2, 22); pLight.position.set(0, 2.2, 0); g.add(pLight);
+      g.userData.siren = { lRed, lBlu, pLight };
+    }
+
     if (isPlayer) {
-      const under = new THREE.PointLight(neonHex, 2.2, 11);
-      under.position.set(0, 0.6, 0); g.add(under);
-      const headL = new THREE.PointLight(0xffffff, 2.4, 32);
-      headL.position.set(0, 1.1, -3.4); g.add(headL);
+      const headL = new THREE.PointLight(0xffffff, 2.5, 34); headL.position.set(0, 1.1, -3.5); g.add(headL);
+      const under = new THREE.PointLight(isCop ? 0x3b82f6 : neonHex, 2.2, 12); under.position.set(0, 0.6, 0); g.add(under);
     }
     return g;
   }
 
-  let coinGeo, coinMat, padGeo, padMat, hazGeo, hazMat;
+  // Sculpted 3D Superhero Character (Hops OUT of the car at the Chicago Gas & Nitrous Pit Stop!)
+  function buildHeroCharacter(h) {
+    const g = new THREE.Group();
+    const suit = new THREE.MeshStandardMaterial({ color: h.col, metalness: 0.55, roughness: 0.3 });
+    const trim = new THREE.MeshStandardMaterial({ color: h.neon, emissive: h.neon, emissiveIntensity: 0.7 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+
+    // Legs
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.32), dark); legL.position.set(-0.22, 0.45, 0); g.add(legL);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.32), dark); legR.position.set(0.22, 0.45, 0); g.add(legR);
+    // Hero Torso + Cape
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.05, 0.48), suit); torso.position.y = 1.4; torso.castShadow = true; g.add(torso);
+    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.25, 0.08), trim); cape.position.set(0, 1.32, 0.34); cape.rotation.x = 0.22; g.add(cape);
+    // Arms
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 0.26), suit); armL.position.set(-0.62, 1.35, 0); g.add(armL);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 0.26), suit); armR.position.set(0.62, 1.35, 0); g.add(armR);
+    // Glowing Hero Portrait Head Medallion
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), suit); head.position.y = 2.25; g.add(head);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), new THREE.MeshBasicMaterial({ map: heroTex[h.id], side: THREE.DoubleSide }));
+    face.position.set(0, 2.35, -0.38); g.add(face);
+    const faceBack = face.clone(); faceBack.position.set(0, 2.35, 0.38); g.add(faceBack);
+    g.userData = { legL, legR, armL, armR, cape };
+    g.visible = false;
+    return g;
+  }
+
+  // 3D Roadside CHICAGO GAS & NITROUS PIT-STOP FORECOURT!
+  function buildPitStation() {
+    const g = new THREE.Group();
+    // Illuminated concrete forecourt pad on the right shoulder
+    const pad = new THREE.Mesh(
+      new THREE.BoxGeometry(20, 0.24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.35 })
+    );
+    pad.position.set(0, 0.08, 0); pad.receiveShadow = true; g.add(pad);
+
+    // Overhead Glowing Canopy
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(16, 0.55, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.25 })
+    );
+    roof.position.set(1.5, 5.8, -1); g.add(roof);
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(16.4, 0.28, 16.4),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.5 })
+    );
+    trim.position.set(1.5, 5.48, -1); g.add(trim);
+    [[-5.5,-7],[8.5,-7],[-5.5,5],[8.5,5]].forEach(([px,pz]) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 5.6, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.3 }));
+      col.position.set(px, 2.8, pz); g.add(col);
+    });
+
+    // ⛽ GAS PUMP ISLAND (Left Zone: x = -2.2, z = -3.8)
+    const pump = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 2.5, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x16a34a, metalness: 0.5, roughness: 0.3 })
+    );
+    pump.position.set(-2.2, 1.35, -3.8); g.add(pump);
+    const pumpScreen = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 1.16), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    pumpScreen.position.set(-2.2, 1.85, -3.8); g.add(pumpScreen);
+    const gasZone = new THREE.Mesh(
+      new THREE.RingGeometry(1.4, 1.85, 28),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide })
+    );
+    gasZone.rotation.x = -Math.PI / 2; gasZone.position.set(-2.2, 0.25, -2.0); g.add(gasZone);
+
+    // 🔥 NITROUS & TUNING SHOP BOOTH (Right Zone: x = 4.6, z = -4.2)
+    const shop = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 3.6, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x1e1b4b, metalness: 0.55, roughness: 0.3 })
+    );
+    shop.position.set(4.6, 1.9, -5.2); g.add(shop);
+    const shopNeon = new THREE.Mesh(
+      new THREE.BoxGeometry(5.4, 0.35, 3.4),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.8 })
+    );
+    shopNeon.position.set(4.6, 3.55, -5.2); g.add(shopNeon);
+    // Giant glowing cyan Nitrous Tank outside shop!
+    const nosTank = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.55, 2.2, 14),
+      new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x0284c7, emissiveIntensity: 1.1, metalness: 0.85, roughness: 0.15 })
+    );
+    nosTank.position.set(2.0, 1.2, -3.4); g.add(nosTank);
+    const nosZone = new THREE.Mesh(
+      new THREE.RingGeometry(1.4, 1.85, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide })
+    );
+    nosZone.rotation.x = -Math.PI / 2; nosZone.position.set(4.2, 0.25, -2.0); g.add(nosZone);
+
+    const pitLight = new THREE.PointLight(0xffffff, 2.6, 28); pitLight.position.set(1, 5, -1); g.add(pitLight);
+    g.position.set(0, 0, -2);
+    g.visible = false;
+    return g;
+  }
+
+  function rebuildPlayerCar() {
+    if (use2D) return;
+    if (playerCar) scene.remove(playerCar);
+    playerCar = buildCar(chosen.col, chosen.neon, { isPlayer: true, isCop: raceMode === 'cop' });
+    playerCar.position.set(0, 0, 0);
+    scene.add(playerCar);
+  }
+  function rebuildHeroAvatar() {
+    if (use2D) return;
+    if (heroAvatar) scene.remove(heroAvatar);
+    heroAvatar = buildHeroCharacter(chosen);
+    scene.add(heroAvatar);
+  }
+
+  let padGeo, padMat;
   if (!use2D) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -182,38 +430,30 @@
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x05091c);
-    scene.fog = new THREE.FogExp2(0x070d26, 0.0052);
-    camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.3, 450);
+    scene.fog = new THREE.FogExp2(0x070d26, 0.0046);
+    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.3, 450);
 
-    scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.85));
+    scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.9));
     const dir = new THREE.DirectionalLight(0xffe599, 1.5);
-    dir.position.set(28, 45, 20);
-    dir.castShadow = true;
-    dir.shadow.mapSize.set(1024, 1024);
-    scene.add(dir);
-    const rim = new THREE.DirectionalLight(0x00f0ff, 0.9);
-    rim.position.set(-30, 18, -35);
-    scene.add(rim);
+    dir.position.set(28, 45, 20); dir.castShadow = true; dir.shadow.mapSize.set(1024, 1024); scene.add(dir);
+    const rim = new THREE.DirectionalLight(0x00f0ff, 0.95); rim.position.set(-30, 18, -35); scene.add(rim);
 
     function makeRoadTex() {
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
       const g = c.getContext('2d');
-      g.fillStyle = '#0e1526'; g.fillRect(0,0,512,512);
-      for (let i=0;i<2200;i++){ g.fillStyle = i%2?'rgba(255,255,255,0.03)':'rgba(0,240,255,0.02)'; g.fillRect(Math.random()*512,Math.random()*512,3,6); }
-      g.fillStyle = '#ffd54f'; g.fillRect(16,0,10,512); g.fillRect(486,0,10,512);
+      g.fillStyle = '#0e1526'; g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 2000; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,240,255,0.02)'; g.fillRect(Math.random()*512, Math.random()*512, 3, 6); }
+      g.fillStyle = '#ffd54f'; g.fillRect(14, 0, 10, 512); g.fillRect(488, 0, 10, 512);
       g.fillStyle = 'rgba(0,240,255,0.75)';
-      for (let y=0;y<512;y+=64) { g.fillRect(172,y,8,34); g.fillRect(332,y,8,34); }
+      for (let y = 0; y < 512; y += 64) { g.fillRect(136, y, 7, 34); g.fillRect(252, y, 7, 34); g.fillRect(368, y, 7, 34); }
       const t = new THREE.CanvasTexture(c);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 32); t.encoding = THREE.sRGBEncoding;
-      return t;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 32); t.encoding = THREE.sRGBEncoding; return t;
     }
-
     function makeBldgTex(accent) {
       const c = document.createElement('canvas'); c.width = 128; c.height = 256;
-      const g = c.getContext('2d');
-      g.fillStyle = '#080e24'; g.fillRect(0,0,128,256);
-      for (let r=8;r<244;r+=12) for (let col=8;col<120;col+=16) {
-        if (Math.random() > 0.35) { g.fillStyle = Math.random()>0.2 ? '#ffe599' : accent; g.fillRect(col, r, 10, 6); }
+      const g = c.getContext('2d'); g.fillStyle = '#080e24'; g.fillRect(0, 0, 128, 256);
+      for (let r = 8; r < 244; r += 12) for (let col = 8; col < 120; col += 16) {
+        if (Math.random() > 0.35) { g.fillStyle = Math.random() > 0.2 ? '#ffe599' : accent; g.fillRect(col, r, 10, 6); }
       }
       g.fillStyle = accent; g.fillRect(0, 6, 128, 4);
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
@@ -221,291 +461,550 @@
 
     roadTex = makeRoadTex();
     const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(24, 520),
-      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.28, metalness: 0.45 })
+      new THREE.PlaneGeometry(26, 520),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.26, metalness: 0.48 })
     );
-    road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -210); road.receiveShadow = true;
-    scene.add(road);
+    road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -210); road.receiveShadow = true; scene.add(road);
 
     const water = new THREE.Mesh(
       new THREE.PlaneGeometry(220, 560),
       new THREE.MeshStandardMaterial({ color: 0x072448, roughness: 0.12, metalness: 0.85, emissive: 0x04152e })
     );
-    water.rotation.x = -Math.PI / 2; water.position.set(122, -0.35, -210);
-    scene.add(water);
+    water.rotation.x = -Math.PI / 2; water.position.set(123, -0.35, -210); scene.add(water);
 
     const railMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.25, emissive: 0x00f0ff, emissiveIntensity: 0.35 });
-    [-12.4, 12.4].forEach(rx => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 520), railMat);
-      rail.position.set(rx, 0.45, -210);
-      scene.add(rail);
+    [-13.4, 13.4].forEach(rx => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 520), railMat); rail.position.set(rx, 0.45, -210); scene.add(rail);
     });
 
     const bldgAccents = ['#00f0ff', '#ffd54f', '#ec4899', '#a855f7', '#34d399'];
     const archMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 1.4, metalness: 0.8, roughness: 0.2 });
     for (let i = 0; i < 26; i++) {
-      const z = -i * 22;
-      const h = 24 + (i * 19) % 62;
-      const w = 10 + (i * 7) % 10;
+      const z = -i * 22, h = 24 + (i * 19) % 62, w = 10 + (i * 7) % 10;
       const bm = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, 12),
         new THREE.MeshStandardMaterial({ map: makeBldgTex(bldgAccents[i % bldgAccents.length]), roughness: 0.35, metalness: 0.6 })
       );
-      bm.position.set(-22 - w/2 - (i%3)*5, h/2 - 0.5, z);
-      scene.add(bm); scenery.push(bm);
-
+      bm.position.set(-23 - w/2 - (i % 3) * 5, h/2 - 0.5, z); scene.add(bm); scenery.push(bm);
       if (i % 3 === 0) {
         const arch = new THREE.Group();
-        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9, 0.4), railMat); pL.position.set(-12.5, 4.5, 0);
-        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9, 0.4), railMat); pR.position.set(12.5, 4.5, 0);
-        const top = new THREE.Mesh(new THREE.BoxGeometry(25.4, 0.42, 0.42), archMat); top.position.set(0, 9, 0);
-        arch.add(pL, pR, top); arch.position.z = z;
-        scene.add(arch); scenery.push(arch);
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9, 0.4), railMat); pL.position.set(-13.5, 4.5, 0);
+        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9, 0.4), railMat); pR.position.set(13.5, 4.5, 0);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(27.4, 0.42, 0.42), archMat); top.position.set(0, 9, 0);
+        arch.add(pL, pR, top); arch.position.z = z; scene.add(arch); scenery.push(arch);
       }
     }
 
+    padGeo = new THREE.PlaneGeometry(3.4, 8.0);
+    padMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.65 });
+    pitStation = buildPitStation();
+    scene.add(pitStation);
     rebuildPlayerCar();
-    coinGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.2, 16);
-    coinMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xd97706, emissiveIntensity: 0.6, metalness: 0.95, roughness: 0.15 });
-    padGeo = new THREE.PlaneGeometry(3.2, 7.5);
-    padMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.72 });
-    hazGeo = new THREE.OctahedronGeometry(0.95);
-    hazMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 1.1, metalness: 0.6, roughness: 0.25 });
+    rebuildHeroAvatar();
   }
 
-  function makeDummy(x, z, col) { return { position: { x, y: 0, z }, rotation: { x: 0, y: 0, z: 0 }, visible: true, col }; }
-
-  function spawnTrackObjects() {
-    if (!use2D) [...coins, ...pads, ...rivals, ...hazards].forEach(o => scene.remove(o.mesh));
-    coins.length = pads.length = rivals.length = hazards.length = 0;
-
-    for (let i = 0; i < 16; i++) {
-      const x = (Math.floor(Math.random()*5)-2)*3.8, z = -28 - i*28;
-      const m = use2D ? makeDummy(x, z, '#ffd54f') : new THREE.Mesh(coinGeo, coinMat);
-      if (!use2D) { m.rotation.z = Math.PI/2; m.position.set(x, 0.9, z); scene.add(m); }
-      coins.push({ mesh: m });
-    }
-    for (let i = 0; i < 6; i++) {
-      const x = (Math.floor(Math.random()*3)-1)*5.5, z = -60 - i*78;
-      const m = use2D ? makeDummy(x, z, '#00f0ff') : new THREE.Mesh(padGeo, padMat);
-      if (!use2D) { m.rotation.x = -Math.PI/2; m.position.set(x, 0.05, z); scene.add(m); }
-      pads.push({ mesh: m });
-    }
-    for (let i = 0; i < 8; i++) {
-      const x = (Math.floor(Math.random()*5)-2)*3.8, z = -75 - i*55;
-      const m = use2D ? makeDummy(x, z, '#ef4444') : new THREE.Mesh(hazGeo, hazMat);
-      if (!use2D) { m.position.set(x, 1.0, z); scene.add(m); }
-      hazards.push({ mesh: m });
-    }
-    const rCols = [0xef4444, 0x3b82f6, 0xec4899, 0x22c55e, 0xa855f7];
-    const rHex = ['#ef4444','#3b82f6','#ec4899','#22c55e','#a855f7'];
-    for (let i = 0; i < 5; i++) {
-      const lane = (i - 2) * 3.8, z = -45 - i * 58;
-      const m = use2D ? makeDummy(lane, z, rHex[i]) : buildHypercar(rCols[i], 0xffd54f, false);
-      if (!use2D) { m.position.set(lane, 0, z); scene.add(m); }
-      rivals.push({ mesh: m, spd: 0.72 + i * 0.04, dist: 120 + i * 90 });
-    }
-  }
-
-  const actx = new (window.AudioContext || window.webkitAudioContext)();
-  function sfx(f, d=0.12, t='triangle', v=0.1) {
+  // Police Siren Audio Engine
+  let actx = null, sirenTimer = 0;
+  function playSirenPulse() {
+    if (window.GGKVoice && !window.GGKVoice.isEnabled()) return;
     try {
-      if (actx.state==='suspended') actx.resume();
-      const o=actx.createOscillator(), g=actx.createGain();
-      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(v, actx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
-      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
-    } catch(e){}
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+      const t0 = actx.currentTime;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(640, t0);
+      o.frequency.linearRampToValueAtTime(980, t0 + 0.28);
+      o.frequency.linearRampToValueAtTime(640, t0 + 0.56);
+      g.gain.setValueAtTime(0.032, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.58);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t0); o.stop(t0 + 0.58);
+    } catch (_) {}
   }
 
-  const keys = { left:false, right:false, brake:false, nitro:false };
-  let running = false, speed = 0, dist = 0, lap = 1, lastAnnouncedLap = 1, nitroWasOn = false, nitroBurstT = 0, score = 0, coinCnt = 0, nitro = 100, px = 0, shake = 0;
-  const LAP_LEN = 2600;
+  let toastTimer = 0;
+  function showToast(msg, color = '#fde047') {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.style.color = color; el.classList.add('show');
+    toastTimer = 105;
+  }
+
+  function makeDummy(x, z, col, isCop = false) { return { position: { x, y: 0, z }, rotation: { x: 0, y: 0, z: 0 }, visible: true, col, isCop }; }
+
+  const RIVAL_ROSTER = [
+    { name: 'Viper GT', col: 0xef4444, hex: '#ef4444', neon: 0xffd54f, baseSpd: 1.48 },
+    { name: 'Neon Phantom', col: 0xec4899, hex: '#ec4899', neon: 0x00f0ff, baseSpd: 1.54 },
+    { name: 'Apex Cobalt', col: 0x3b82f6, hex: '#3b82f6', neon: 0x60a5fa, baseSpd: 1.60 },
+    { name: 'Emerald Fury', col: 0x22c55e, hex: '#22c55e', neon: 0x86efac, baseSpd: 1.66 },
+    { name: 'Shadow Apex', col: 0xa855f7, hex: '#a855f7', neon: 0xf43f5e, baseSpd: 1.72 }
+  ];
+
+  function spawnRacersAndPolice() {
+    if (!use2D) [...rivals, ...cops, ...boostPads].forEach(o => scene.remove(o.mesh));
+    rivals = []; cops = []; boostPads = [];
+
+    for (let i = 0; i < 6; i++) {
+      const x = (Math.floor(Math.random() * 3) - 1) * 6.0, z = -70 - i * 82;
+      const m = use2D ? makeDummy(x, z, '#00f0ff') : new THREE.Mesh(padGeo, padMat);
+      if (!use2D) { m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); scene.add(m); }
+      boostPads.push({ mesh: m });
+    }
+
+    RIVAL_ROSTER.forEach((rv, i) => {
+      const lane = (i - 2) * 4.4;
+      const startLead = 18 + i * 24;
+      const m = use2D ? makeDummy(lane, -startLead, rv.hex, false) : buildCar(rv.col, rv.neon, { isPlayer: false, isCop: false });
+      if (!use2D) { m.position.set(lane, 0, -startLead); scene.add(m); }
+      rivals.push({
+        mesh: m, name: rv.name, lane, targetLane: lane, laneTimer: 1.5 + i * 0.6,
+        spd: rv.baseSpd, baseSpd: rv.baseSpd, dist: startLead,
+        wasAhead: true, busted: false, hp: 2
+      });
+    });
+
+    if (raceMode === 'pursuit') {
+      for (let i = 0; i < 2; i++) {
+        const lane = i === 0 ? -5.5 : 5.5;
+        const startRel = i === 0 ? 18 : -48;
+        const m = use2D ? makeDummy(lane, startRel, '#ffffff', true) : buildCar(0x0f172a, 0x3b82f6, { isCop: true });
+        if (!use2D) { m.position.set(lane, 0, startRel); scene.add(m); }
+        cops.push({ mesh: m, lane, spd: 1.75 + i * 0.12, dist: -startRel, takedownCd: 0 });
+      }
+    }
+  }
+
+  // --- GAME STATE + ON-FOOT PIT-STOP STATE ---
+  const keys = { left: false, right: false, brake: false, nitro: false };
+  let running = false, onFoot = false;
+  let speed = 0, dist = 0, lap = 1, lastAnnouncedLap = 1;
+  let nitroWasOn = false, nitroBurstT = 0, score = 0, statCnt = 0;
+  let cash = 250, fuel = 100, nitro = 100, turboTier = 1;
+  let px = 0, shake = 0, bustMeter = 0, heatLvl = 1, slipTimer = 0;
+  let hx = -2.2, hz = 3.2, walkPhase = 0, zoneCd = 0; // On-foot superhero coords!
+  const LAP_LEN = 2900;
+
+  function cycleZoom() {
+    camIdx = (camIdx + 1) % CAM_MODES.length;
+    document.getElementById('btnZoom').textContent = `📷 ZOOM: ${CAM_MODES[camIdx].name}`;
+    showToast(`📷 CAMERA: ${CAM_MODES[camIdx].name}`, '#00f0ff');
+  }
+  document.getElementById('btnZoom').onclick = cycleZoom;
+
+  function buyFuelAction() {
+    if (fuel >= 99) { showToast('⛽ TANK IS ALREADY 100% FULL!', '#4ade80'); return; }
+    if (cash < 50) { showToast('💵 NEED $50 FOR GAS! PASS RIVALS!', '#fda4af'); return; }
+    cash -= 50; fuel = 100;
+    showToast('⛽ PREMIUM GAS FILLED TO 100%!', '#4ade80');
+    if (window.GGKVoice) { GGKVoice.sfx('powerup'); GGKVoice.say('Tank topped off with Chicago super fuel!', 'hero'); }
+  }
+  function buyNitroAction() {
+    if (nitro >= 99) { showToast('🔥 NITROUS BOTTLE ALREADY FULL!', '#fde047'); return; }
+    if (cash < 80) { showToast('💵 NEED $80 FOR NITROUS!', '#fda4af'); return; }
+    cash -= 80; nitro = 100;
+    showToast('🔥 FRESH NITROUS BOTTLE INSTALLED!', '#00f0ff');
+    if (window.GGKVoice) { GGKVoice.sfx('nitro'); GGKVoice.say('Fresh Nitrous Oxide installed!', 'hero'); }
+  }
+  function buyUpgradeAction() {
+    if (turboTier >= 2) { showToast('⚡ STAGE-2 SUPER TURBO ALREADY INSTALLED!', '#00f0ff'); return; }
+    if (cash < 150) { showToast('💵 NEED $150 FOR STAGE-2 TURBO!', '#fda4af'); return; }
+    cash -= 150; turboTier = 2; nitro = 100;
+    showToast('⚡ STAGE-2 SUPER NITROUS UNLOCKED (+25 MPH)!', '#fde047');
+    if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say('Stage Two Super Nitrous installed! Maximum horsepower!', 'announcer', true); }
+  }
+
+  function enterPitStop() {
+    if (!running || onFoot) return;
+    onFoot = true; speed = 0; bustMeter = 0;
+    hx = -1.6; hz = 2.6;
+    if (!use2D) {
+      pitStation.visible = true;
+      playerCar.position.set(0.8, 0, 2.2);
+      playerCar.rotation.set(0, 0.3, 0);
+      heroAvatar.visible = true;
+      heroAvatar.position.set(hx, 0, hz);
+      rivals.forEach(r => r.mesh.visible = false);
+      cops.forEach(c => c.mesh.visible = false);
+    }
+    document.getElementById('pitPanel').classList.add('show');
+    document.getElementById('btnPit').textContent = '🏎️ BACK IN CAR (E)';
+    document.getElementById('bNitroLbl').textContent = 'WALK ▲';
+    document.getElementById('bBrakeLbl').textContent = 'BACK ▼';
+    showToast(`🦸 ${chosen.name.toUpperCase()} STEPPED OUT! GET GAS & NITROUS!`, '#4ade80');
+    if (window.GGKVoice) { GGKVoice.sfx('powerup'); GGKVoice.say(`${chosen.name} steps out at the Chicago Gas and Nitrous Pit Stop! Walk to the pump or Nitrous shop!`, 'announcer', true); }
+  }
+
+  function exitPitStop() {
+    if (!onFoot) return;
+    onFoot = false; speed = 1.05;
+    if (!use2D) {
+      pitStation.visible = false;
+      heroAvatar.visible = false;
+      playerCar.position.set(px, 0, 0);
+      playerCar.rotation.set(0, 0, 0);
+    }
+    document.getElementById('pitPanel').classList.remove('show');
+    document.getElementById('btnPit').textContent = '⛽ EXIT CAR (E)';
+    document.getElementById('bNitroLbl').textContent = 'TURBO';
+    document.getElementById('bBrakeLbl').textContent = 'BRAKE';
+    showToast('🏎️ BACK ON LAKE SHORE DRIVE! HIT THE GAS!', '#ffd54f');
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Back in the driver seat! Full throttle!', 'hero'); }
+  }
+
+  document.getElementById('btnPit').onclick = () => { if (onFoot) exitPitStop(); else enterPitStop(); };
+  document.getElementById('btnBackInCar').onclick = exitPitStop;
+  document.getElementById('buyGas').onclick = buyFuelAction;
+  document.getElementById('buyNitro').onclick = buyNitroAction;
+  document.getElementById('buyUpgrade').onclick = buyUpgradeAction;
 
   function startRace() {
     window.focus();
-    running = true; speed = 0.6; dist = 0; lap = 1; lastAnnouncedLap = 1; nitroWasOn = false; nitroBurstT = 0; score = 0; coinCnt = 0; nitro = 100; px = 0; shake = 0;
-    rebuildPlayerCar(); spawnTrackObjects();
+    running = true; onFoot = false;
+    speed = 0.85; dist = 0; lap = 1; lastAnnouncedLap = 1;
+    nitroWasOn = false; nitroBurstT = 0; score = 0; statCnt = 0;
+    cash = 250; fuel = 100; nitro = 100; turboTier = 1;
+    px = 0; shake = 0; bustMeter = 0; heatLvl = 1; slipTimer = 0;
+
+    rebuildPlayerCar(); rebuildHeroAvatar(); spawnRacersAndPolice();
+    if (!use2D && pitStation) pitStation.visible = false;
+    document.getElementById('pitPanel').classList.remove('show');
+    document.getElementById('btnPit').textContent = '⛽ EXIT CAR (E)';
+    document.getElementById('bNitroLbl').textContent = 'TURBO';
+    document.getElementById('bBrakeLbl').textContent = 'BRAKE';
     document.getElementById('menuOv').classList.add('hidden');
     document.getElementById('finishOv').classList.add('hidden');
-    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say(`Welcome to Chicago Lake Shore Turbo 3D! ${chosen.name}, hit the gas! Three, two, one, GO!`, 'announcer', true); }
+
+    const isPursuit = raceMode === 'pursuit', isCop = raceMode === 'cop';
+    document.getElementById('uModeLbl').textContent = isPursuit ? 'POS / LAP • HOT PURSUIT' : isCop ? 'BUSTED / LAP • CHICAGO PD' : 'POS / LAP • STREET RACE';
+    document.getElementById('uSubLbl').textContent = isPursuit ? 'TAKEDOWNS' : isCop ? 'RACERS BUSTED' : 'OVERTAKES';
+    document.getElementById('heatHud').classList.toggle('show', isPursuit || isCop);
+    document.getElementById('bustWrap').classList.toggle('show', isPursuit);
+
+    if (window.GGKVoice) {
+      GGKVoice.sfx('start');
+      if (isPursuit) GGKVoice.say(`Chicago PD Dispatch! Suspect ${chosen.name} is racing on Lake Shore Drive! All units pursue!`, 'announcer', true);
+      else if (isCop) GGKVoice.say(`Officer ${chosen.name} in the Chicago Police Interceptor! Bust all five street racers!`, 'announcer', true);
+      else GGKVoice.say(`Chicago Street Race! ${chosen.name}, battle five rival drivers! Press E anytime to pull into the Gas and Nitrous Pit Stop!`, 'announcer', true);
+    }
   }
 
-  function finishRace(place) {
-    running = false;
-    const bonus = Math.max(500, (7 - place) * 1500);
-    score += bonus;
-    const ord = ['1st','2nd','3rd','4th','5th','6th'][place-1] || (place+'th');
-    if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`Checkered flag on Lake Shore Drive! ${chosen.name} finishes ${ord} place with ${Math.floor(score)} points!`, 'announcer', true); }
-    document.getElementById('finStats').textContent = `FINISHED ${ord} • FINAL SCORE: ${Math.floor(score).toLocaleString()} • 🪙 ${coinCnt}`;
+  function finishRace(won, customHeadline) {
+    running = false; onFoot = false;
+    document.getElementById('pitPanel').classList.remove('show');
+    const ord = ['1st','2nd','3rd','4th','5th','6th'][Math.min(5, Math.max(0, won - 1))] || (won + 'th');
+    document.getElementById('finTitle').textContent = customHeadline || (won === 1 ? '🏆 1ST PLACE! CHICAGO STREET KING!' : `🏁 FINISHED ${ord} ON LAKE SHORE DRIVE!`);
+    if (window.GGKVoice) {
+      GGKVoice.sfx(customHeadline && customHeadline.includes('BUSTED') ? 'gameover' : 'victory');
+      GGKVoice.say(customHeadline ? customHeadline.replace(/[^\w\s!]/g, '') : `Checkered flag! ${chosen.name} finishes ${ord} place with ${Math.floor(score)} points!`, 'announcer', true);
+    }
+    const statTag = raceMode === 'pursuit' ? `🚓 TAKEDOWNS: ${statCnt}` : raceMode === 'cop' ? `🚨 BUSTED: ${statCnt}/5` : `💨 OVERTAKES: ${statCnt}`;
+    document.getElementById('finStats').textContent = `FINAL SCORE: ${Math.floor(score).toLocaleString()} • ${statTag} • 💵 $${cash}`;
     document.getElementById('finSave').textContent = '';
     document.getElementById('finishOv').classList.remove('hidden');
-    fetch('/api/scores', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ game_id:'lakefront-runner', score: Math.floor(score), hero: chosen.name }) })
-      .then(r => r.ok ? (document.getElementById('finSave').textContent = '🏆 3D Race Score saved to Chicago Leaderboard!') : '').catch(()=>{});
+    fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: 'lakefront-runner', score: Math.floor(score), hero: chosen.name }) })
+      .then(r => r.ok ? (document.getElementById('finSave').textContent = '🏆 NFS Race Score saved to Chicago Leaderboard!') : '').catch(() => {});
   }
 
-  function render2D(boostOn) {
-    const W = cvs2d.width, H = cvs2d.height, hor = H * 0.36;
+  function render2D(boostOn, tNow) {
+    const W = cvs2d.width, H = cvs2d.height;
+    if (onFoot) {
+      ctx2d.fillStyle = '#0f172a'; ctx2d.fillRect(0, 0, W, H);
+      ctx2d.fillStyle = '#1e293b'; ctx2d.fillRect(W * 0.15, H * 0.2, W * 0.7, H * 0.6);
+      ctx2d.fillStyle = '#22c55e'; ctx2d.fillRect(W * 0.25, H * 0.28, 90, 55);
+      ctx2d.fillStyle = '#fff'; ctx2d.font = 'bold 14px Segoe UI'; ctx2d.fillText('⛽ GAS PUMP', W * 0.25 + 6, H * 0.28 + 32);
+      ctx2d.fillStyle = '#f59e0b'; ctx2d.fillRect(W * 0.58, H * 0.28, 120, 55);
+      ctx2d.fillStyle = '#050814'; ctx2d.fillText('🔥 NITROUS SHOP', W * 0.58 + 6, H * 0.28 + 32);
+      ctx2d.fillStyle = '#00f0ff'; ctx2d.beginPath(); ctx2d.arc(W * 0.5 + hx * 26, H * 0.52 + hz * 26, 18, 0, Math.PI * 2); ctx2d.fill();
+      return;
+    }
+    const hor = H * (camIdx === 2 ? 0.24 : camIdx === 1 ? 0.30 : 0.36);
     const g = ctx2d.createLinearGradient(0, 0, 0, hor);
     g.addColorStop(0, '#030612'); g.addColorStop(1, '#102145');
     ctx2d.fillStyle = g; ctx2d.fillRect(0, 0, W, hor);
     ctx2d.fillStyle = '#07142b'; ctx2d.fillRect(0, hor, W, H - hor);
-    // Perspective road
     ctx2d.fillStyle = '#0e1526';
-    ctx2d.beginPath();
-    ctx2d.moveTo(W * 0.44, hor); ctx2d.lineTo(W * 0.56, hor);
-    ctx2d.lineTo(W * 0.92, H); ctx2d.lineTo(W * 0.08, H);
-    ctx2d.closePath(); ctx2d.fill();
-    ctx2d.strokeStyle = '#ffd54f'; ctx2d.lineWidth = 4;
-    ctx2d.beginPath(); ctx2d.moveTo(W * 0.44, hor); ctx2d.lineTo(W * 0.08, H); ctx2d.moveTo(W * 0.56, hor); ctx2d.lineTo(W * 0.92, H); ctx2d.stroke();
+    ctx2d.beginPath(); ctx2d.moveTo(W * 0.43, hor); ctx2d.lineTo(W * 0.57, hor); ctx2d.lineTo(W * 0.94, H); ctx2d.lineTo(W * 0.06, H); ctx2d.closePath(); ctx2d.fill();
     const proj = (wx, wz) => {
       const depth = Math.max(0.02, Math.min(1, 1 + wz / 220));
       const p = Math.pow(depth, 2.3);
       const y = hor + (H - hor) * p;
-      const rw = W * (0.12 + 0.72 * p);
-      return { x: W * 0.5 + (wx / 12) * (rw * 0.46), y, s: p };
+      const rw = W * (0.14 + 0.74 * p);
+      return { x: W * 0.5 + (wx / 13) * (rw * 0.46), y, s: p };
     };
-    const drawObj = (wx, wz, col, sz, shape) => {
-      if (wz > 6 || wz < -210) return;
-      const pt = proj(wx, wz), r = Math.max(4, sz * pt.s);
-      ctx2d.fillStyle = col;
-      if (shape === 'circle') { ctx2d.beginPath(); ctx2d.arc(pt.x, pt.y, r, 0, Math.PI * 2); ctx2d.fill(); }
-      else ctx2d.fillRect(pt.x - r, pt.y - r * 0.65, r * 2, r * 1.1);
+    const drawCar2D = (wx, wz, col, isCop) => {
+      if (wz > 8 || wz < -200) return;
+      const pt = proj(wx, wz), w = Math.max(10, 88 * pt.s), h = w * 0.52;
+      ctx2d.fillStyle = isCop ? '#0f172a' : col;
+      ctx2d.fillRect(pt.x - w/2, pt.y - h, w, h);
+      if (isCop) { ctx2d.fillStyle = Math.floor(tNow * 10) % 2 ? '#ef4444' : '#3b82f6'; ctx2d.fillRect(pt.x - w * 0.35, pt.y - h - 5 * pt.s, w * 0.7, Math.max(3, 7 * pt.s)); }
     };
-    pads.forEach(p => drawObj(p.mesh.position.x, p.mesh.position.z, 'rgba(0,240,255,0.75)', 42, 'box'));
-    coins.forEach(c => drawObj(c.mesh.position.x, c.mesh.position.z, '#ffd54f', 16, 'circle'));
-    hazards.forEach(h => drawObj(h.mesh.position.x, h.mesh.position.z, '#ef4444', 22, 'circle'));
-    rivals.forEach(r => drawObj(r.mesh.position.x, r.mesh.position.z, r.mesh.col || '#ec4899', 46, 'box'));
-    // Player hypercar
-    const carX = W * 0.5 + (px / 12) * (W * 0.36), carY = H * 0.76;
-    ctx2d.fillStyle = '#' + chosen.col.toString(16).padStart(6, '0');
-    ctx2d.fillRect(carX - 42, carY - 22, 84, 40);
-    ctx2d.fillStyle = '#0b1020'; ctx2d.fillRect(carX - 28, carY - 32, 56, 18);
-    ctx2d.fillStyle = '#ff2244'; ctx2d.fillRect(carX - 36, carY + 8, 72, 6);
-    if (boostOn) {
-      ctx2d.fillStyle = '#00f0ff';
-      ctx2d.fillRect(carX - 26, carY + 18, 14, 24);
-      ctx2d.fillRect(carX + 12, carY + 18, 14, 24);
-    }
+    rivals.forEach(r => { if (!r.busted) drawCar2D(r.mesh.position.x, r.mesh.position.z, r.mesh.col, false); });
+    cops.forEach(c => drawCar2D(c.mesh.position.x, c.mesh.position.z, '#ffffff', true));
+    const carX = W * 0.5 + (px / 13) * (W * 0.38), carY = H * 0.76;
+    ctx2d.fillStyle = raceMode === 'cop' ? '#0f172a' : ('#' + chosen.col.toString(16).padStart(6, '0'));
+    ctx2d.fillRect(carX - 42, carY - 20, 84, 40);
+    if (boostOn) { ctx2d.fillStyle = '#00f0ff'; ctx2d.fillRect(carX - 24, carY + 20, 12, 22); ctx2d.fillRect(carX + 12, carY + 20, 12, 22); }
   }
 
   let t = 0;
   function animate() {
     requestAnimationFrame(animate);
     t += 0.016;
+    if (toastTimer > 0) { toastTimer--; if (toastTimer === 0) document.getElementById('toast').classList.remove('show'); }
+
+    const flashRed = Math.floor(t * 11) % 2 === 0;
+    const flashSiren = (car) => {
+      if (!car || !car.userData || !car.userData.siren) return;
+      const s = car.userData.siren;
+      s.lRed.material.color.setHex(flashRed ? 0xff1122 : 0x330505);
+      s.lBlu.material.color.setHex(flashRed ? 0x051133 : 0x1177ff);
+      s.pLight.color.setHex(flashRed ? 0xff1122 : 0x1177ff);
+    };
+
     if (!running) {
-      if (use2D) { render2D(false); return; }
-      // Showcase spin camera in menu
-      camera.position.set(Math.sin(t*0.5)*7.5, 3.2, Math.cos(t*0.5)*7.5);
-      camera.lookAt(0, 0.8, 0);
-      renderer.render(scene, camera);
+      if (!use2D) {
+        flashSiren(playerCar);
+        camera.position.set(Math.sin(t * 0.5) * 7.8, 3.3, Math.cos(t * 0.5) * 7.8);
+        camera.lookAt(0, 0.85, 0);
+        renderer.render(scene, camera);
+      } else render2D(false, t);
       return;
     }
 
-    if (nitroBurstT > 0) nitroBurstT--;
-    const boostOn = (keys.nitro || nitroBurstT > 0) && nitro > 2;
-    if (boostOn && !nitroWasOn && window.GGKVoice) { GGKVoice.sfx('nitro'); GGKVoice.say('Turbo Nitro engaged!', 'hero'); }
-    nitroWasOn = boostOn;
-    const targetSpd = keys.brake ? 0.55 : (boostOn ? 2.45 : 1.55);
-    speed += (targetSpd - speed) * 0.055;
-    if (boostOn) { nitro = Math.max(0, nitro - 0.85); } else { nitro = Math.min(100, nitro + 0.18); }
+    // --- ON-FOOT SUPERHERO WALKING AT CHICAGO GAS & NITROUS PIT STOP! ---
+    if (onFoot) {
+      const mx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      const mz = (keys.brake ? 1 : 0) - (keys.nitro ? 1 : 0); // W/Up = Forward (-z), S/Down = Back (+z)
+      if (mx !== 0 || mz !== 0) {
+        hx = Math.max(-7.5, Math.min(7.5, hx + mx * 0.14));
+        hz = Math.max(-3.6, Math.min(6.5, hz + mz * 0.14));
+        walkPhase += 0.24;
+      }
+      if (zoneCd > 0) zoneCd--;
+      // Step onto glowing green GAS PUMP ring!
+      if (zoneCd === 0 && Math.hypot(hx - (-2.2), hz - (-4.0)) < 2.2 && fuel < 99) {
+        buyFuelAction(); zoneCd = 65;
+      }
+      // Step onto glowing gold NITROUS SHOP ring!
+      if (zoneCd === 0 && Math.hypot(hx - 4.2, hz - (-4.0)) < 2.2 && nitro < 99) {
+        buyNitroAction(); zoneCd = 65;
+      }
 
-    const steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    px = Math.max(-9.8, Math.min(9.8, px + steer * 0.25 * (0.6 + speed*0.35)));
-    if (!use2D && playerCar) {
-      playerCar.position.x = px;
-      playerCar.rotation.y = -steer * 0.12;
-      playerCar.rotation.z = -steer * 0.06;
-      playerCar.userData.flames.forEach(fl => { fl.visible = boostOn || speed > 1.8; fl.scale.y = 0.8 + Math.random()*0.9; });
+      if (!use2D && heroAvatar) {
+        heroAvatar.position.set(hx, 0, hz);
+        if (mx !== 0 || mz !== 0) heroAvatar.rotation.y = Math.atan2(mx, mz);
+        const sw = (mx !== 0 || mz !== 0) ? Math.sin(walkPhase) * 0.45 : 0;
+        heroAvatar.userData.legL.rotation.x = sw;
+        heroAvatar.userData.legR.rotation.x = -sw;
+        heroAvatar.userData.armL.rotation.x = -sw;
+        heroAvatar.userData.armR.rotation.x = sw;
+        flashSiren(playerCar);
+        camera.fov += (62 - camera.fov) * 0.08;
+        camera.updateProjectionMatrix();
+        camera.position.set(hx * 0.5, 6.2, hz + 9.2);
+        camera.lookAt(hx * 0.4, 1.3, hz - 3.5);
+        renderer.render(scene, camera);
+      } else render2D(false, t);
+
+      document.getElementById('uCash').textContent = `$${cash}`;
+      document.getElementById('uSpd').textContent = '0';
+      document.getElementById('uFuel').style.width = fuel + '%';
+      document.getElementById('uNitro').style.width = nitro + '%';
+      return;
     }
 
-    const dz = speed * 1.9;
+    // --- HIGH-SPEED DRIVING MODE ---
+    if (nitroBurstT > 0) nitroBurstT--;
+    const boostOn = (keys.nitro || nitroBurstT > 0) && nitro > 2 && fuel > 0.5;
+    if (boostOn && !nitroWasOn && window.GGKVoice) { GGKVoice.sfx('nitro'); GGKVoice.say('Turbo Nitro engaged!', 'hero'); }
+    nitroWasOn = boostOn;
+
+    // Fuel consumption (smooth & fair so you can visit the Gas Station mid-race!)
+    fuel = Math.max(0, fuel - (boostOn ? 0.055 : 0.028));
+    document.getElementById('btnPit').classList.toggle('low', fuel < 25);
+
+    const slipBonus = slipTimer > 0 ? 0.25 : 0;
+    if (slipTimer > 0) slipTimer--;
+    const tierBoost = turboTier >= 2 ? 0.24 : 0;
+    const lowFuelCap = fuel <= 0.5 ? 0.72 : 99;
+    const targetSpd = Math.min(lowFuelCap, keys.brake ? 0.58 : (boostOn ? 2.52 + tierBoost : 1.66 + slipBonus));
+    speed += (targetSpd - speed) * 0.055;
+    if (boostOn) nitro = Math.max(0, nitro - (turboTier >= 2 ? 0.55 : 0.8));
+    else nitro = Math.min(100, nitro + (slipTimer > 0 ? 0.55 : 0.14));
+
+    const steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    px = Math.max(-10.5, Math.min(10.5, px + steer * 0.27 * (0.65 + speed * 0.35)));
+    if (!use2D && playerCar) {
+      playerCar.position.x = px;
+      playerCar.rotation.y = -steer * 0.13;
+      playerCar.rotation.z = -steer * 0.06;
+      playerCar.userData.flames.forEach(fl => { fl.visible = boostOn || speed > 1.85; fl.scale.y = 0.85 + Math.random() * 0.9; });
+      flashSiren(playerCar);
+    }
+
+    const dz = speed * 1.95;
     dist += dz;
     score += dz * (boostOn ? 1.8 : 1.0);
     if (!use2D && roadTex) roadTex.offset.y -= dz * 0.022;
-
-    // Scroll city & arches
     for (const s of scenery) { s.position.z += dz; if (s.position.z > 28) s.position.z -= 572; }
 
-    // Coins
-    for (const c of coins) {
-      c.mesh.position.z += dz; c.mesh.rotation.x += 0.07;
-      if (c.mesh.position.z > 12) { c.mesh.position.z -= 450; c.mesh.position.x = (Math.floor(Math.random()*5)-2)*3.8; }
-      if (Math.abs(c.mesh.position.z) < 2.4 && Math.abs(c.mesh.position.x - px) < 2.0) {
-        coinCnt++; score += 250; nitro = Math.min(100, nitro + 12);
-        if (window.GGKVoice) GGKVoice.sfx('coin');
-        c.mesh.position.z -= 450; c.mesh.position.x = (Math.floor(Math.random()*5)-2)*3.8;
-      }
-    }
-
-    // Boost pads
-    for (const p of pads) {
+    for (const p of boostPads) {
       p.mesh.position.z += dz;
-      if (p.mesh.position.z > 15) { p.mesh.position.z -= 470; p.mesh.position.x = (Math.floor(Math.random()*3)-1)*5.5; }
-      if (Math.abs(p.mesh.position.z) < 3.6 && Math.abs(p.mesh.position.x - px) < 2.3) {
-        speed = Math.min(2.7, speed + 0.5); nitro = Math.min(100, nitro + 28);
+      if (p.mesh.position.z > 16) { p.mesh.position.z -= 490; p.mesh.position.x = (Math.floor(Math.random() * 3) - 1) * 6.0; }
+      if (Math.abs(p.mesh.position.z) < 4.0 && Math.abs(p.mesh.position.x - px) < 2.4) {
+        speed = Math.min(2.85, speed + 0.45); nitro = Math.min(100, nitro + 24);
         if (window.GGKVoice) GGKVoice.sfx('powerup');
       }
     }
 
-    // Hazards
-    for (const h of hazards) {
-      h.mesh.position.z += dz; h.mesh.rotation.y += 0.06;
-      if (h.mesh.position.z > 14) { h.mesh.position.z -= 440; h.mesh.position.x = (Math.floor(Math.random()*5)-2)*3.8; }
-      if (Math.abs(h.mesh.position.z) < 2.2 && Math.abs(h.mesh.position.x - px) < 1.9) {
-        speed = Math.max(0.5, speed * 0.55); shake = 12;
-        if (window.GGKVoice) { GGKVoice.sfx('hit'); GGKVoice.say('Watch the shadow mines!', 'announcer'); }
-        h.mesh.position.z -= 440;
-      }
-    }
-
-    // Rivals
+    // Wheel-to-Wheel Rival Street Drivers
     let ahead = 0;
     for (const r of rivals) {
-      r.dist += r.spd * 1.9;
-      if (r.dist > dist) ahead++;
+      if (r.busted) { r.mesh.visible = false; continue; }
+      const gap = r.dist - dist;
+      let aiTargetSpd = r.baseSpd;
+      if (gap < -45) aiTargetSpd = Math.min(2.25, speed + 0.35);
+      else if (gap > 85) aiTargetSpd = Math.max(1.18, speed - 0.25);
+      r.spd += (aiTargetSpd - r.spd) * 0.03;
+      r.dist += r.spd * 1.95;
+
+      r.laneTimer -= 0.016;
+      if (r.laneTimer <= 0) {
+        r.laneTimer = 1.8 + Math.random() * 2.2;
+        r.targetLane = Math.max(-9.5, Math.min(9.5, (Math.floor(Math.random() * 5) - 2) * 4.2));
+      }
+      r.lane += (r.targetLane - r.lane) * 0.035;
+
+      if (r.dist > dist) { ahead++; r.wasAhead = true; }
+      else if (r.wasAhead && raceMode !== 'cop') {
+        r.wasAhead = false; statCnt++; score += 500; cash += 150; nitro = Math.min(100, nitro + 18);
+        showToast(`💨 PASSED ${r.name.toUpperCase()}! +$150`, '#00f0ff');
+        if (window.GGKVoice) GGKVoice.sfx('coin');
+      }
+
       const relZ = dist - r.dist;
-      r.mesh.position.z = Math.max(-240, Math.min(40, relZ));
-      r.mesh.visible = Math.abs(relZ) < 220;
-      if (Math.abs(relZ) < 3.5 && Math.abs(r.mesh.position.x - px) < 2.2) {
-        speed *= 0.84; shake = 8; if (window.GGKVoice) GGKVoice.sfx('hit');
-        px += (px < r.mesh.position.x ? -1.4 : 1.4);
+      r.mesh.position.set(r.lane, 0, Math.max(-220, Math.min(45, relZ)));
+      r.mesh.visible = Math.abs(relZ) < 200;
+      if (!use2D && r.mesh.userData && r.mesh.userData.flames) {
+        r.mesh.userData.flames.forEach(fl => { fl.visible = r.spd > 1.7; });
+      }
+      if (relZ < -5 && relZ > -22 && Math.abs(r.lane - px) < 2.1) slipTimer = 25;
+
+      if (Math.abs(relZ) < 4.2 && Math.abs(r.lane - px) < 2.3) {
+        if (raceMode === 'cop') {
+          r.hp -= (boostOn ? 2 : 1); shake = 10;
+          r.lane += (r.lane > px ? 2.6 : -2.6);
+          if (r.hp <= 0) {
+            r.busted = true; statCnt++; score += 1500; cash += 400; nitro = Math.min(100, nitro + 35);
+            showToast(`🚨 BUSTED ${r.name.toUpperCase()}! +$400`, '#38bdf8');
+            if (window.GGKVoice) { GGKVoice.sfx('explosion'); GGKVoice.say(`Suspect ${r.name} busted!`, 'announcer'); }
+            if (statCnt >= rivals.length) { finishRace(1, '🚨 ALL 5 STREET RACERS BUSTED! CHICAGO PD HERO!'); return; }
+          } else {
+            showToast(`💥 SLAMMED ${r.name.toUpperCase()}! HIT AGAIN!`, '#fde047');
+            if (window.GGKVoice) GGKVoice.sfx('hit');
+          }
+        } else {
+          shake = 7; speed *= 0.93;
+          const push = px < r.lane ? -1.1 : 1.1;
+          px = Math.max(-10.5, Math.min(10.5, px + push));
+          r.lane = Math.max(-10, Math.min(10, r.lane - push * 1.3));
+          if (window.GGKVoice) GGKVoice.sfx('hit');
+        }
       }
     }
 
-    // Lap & Finish check
+    // Chicago PD Hot Pursuit Interceptors
+    let copNear = false;
+    if (raceMode === 'pursuit') {
+      heatLvl = Math.min(5, 1 + lap + Math.floor(statCnt / 2));
+      document.getElementById('heatText').textContent = `🚨 CHICAGO PD PURSUIT • HEAT ${'★'.repeat(heatLvl)}${'☆'.repeat(5 - heatLvl)}`;
+
+      for (const c of cops) {
+        if (!use2D) flashSiren(c.mesh);
+        if (c.takedownCd > 0) {
+          c.takedownCd--; c.mesh.visible = false;
+          if (c.takedownCd === 0) { c.dist = dist - 42; c.lane = -px * 0.5; c.mesh.visible = true; }
+          continue;
+        }
+        const gap = c.dist - dist;
+        const desiredSpd = gap < -8 ? speed + 0.34 : gap > 14 ? speed - 0.16 : speed + 0.04;
+        c.spd += (Math.min(2.38, Math.max(1.0, desiredSpd)) - c.spd) * 0.045;
+        c.dist += c.spd * 1.95;
+        c.lane += (px - c.lane) * 0.028;
+
+        const relZ = dist - c.dist;
+        c.mesh.position.set(c.lane, 0, Math.max(-180, Math.min(48, relZ)));
+        c.mesh.visible = Math.abs(relZ) < 170;
+        if (Math.abs(relZ) < 22) copNear = true;
+
+        if (Math.abs(relZ) < 4.4 && Math.abs(c.lane - px) < 2.35) {
+          if (boostOn || speed > 2.05) {
+            c.takedownCd = 210; statCnt++; score += 1000; cash += 300; nitro = Math.min(100, nitro + 30); shake = 12; bustMeter = Math.max(0, bustMeter - 35);
+            showToast('💥 POLICE TAKEDOWN! +$300!', '#f43f5e');
+            if (window.GGKVoice) { GGKVoice.sfx('explosion'); GGKVoice.say('Police unit disabled! Takedown!', 'hero'); }
+          } else {
+            shake = 9; speed = Math.max(0.65, speed * 0.85); bustMeter = Math.min(100, bustMeter + 18);
+            const push = px < c.lane ? -1.4 : 1.4;
+            px = Math.max(-10.5, Math.min(10.5, px + push));
+            if (window.GGKVoice) GGKVoice.sfx('hit');
+          }
+        }
+      }
+      if (copNear) {
+        sirenTimer--; if (sirenTimer <= 0) { playSirenPulse(); sirenTimer = 42; }
+        if (speed < 1.25) bustMeter = Math.min(100, bustMeter + 0.55);
+        else bustMeter = Math.max(0, bustMeter - 0.35);
+      } else bustMeter = Math.max(0, bustMeter - 0.6);
+      document.getElementById('bustFill').style.width = bustMeter + '%';
+      if (bustMeter >= 100) { finishRace(6, '🚨 BUSTED BY CHICAGO PD! HIT TURBO TO ESCAPE!'); return; }
+    } else if (raceMode === 'cop') {
+      document.getElementById('heatText').textContent = `🚨 CHICAGO PD INTERCEPTOR • BUSTED ${statCnt} / 5 RACERS`;
+      sirenTimer--; if (sirenTimer <= 0) { playSirenPulse(); sirenTimer = 56; }
+    }
+
     lap = Math.min(3, Math.floor(dist / LAP_LEN) + 1);
     if (lap > lastAnnouncedLap) {
-      lastAnnouncedLap = lap;
+      lastAnnouncedLap = lap; cash += 100;
       if (window.GGKVoice) {
         GGKVoice.sfx('powerup');
-        GGKVoice.say(lap === 3 ? 'Final lap! Hit that Turbo Charge for Chicago glory!' : 'Lap two! Keep the speed up!', 'announcer', true);
+        GGKVoice.say(lap === 3 ? 'Final lap! Full Turbo for Lake Shore glory!' : 'Lap two! Bonus cash earned!', 'announcer', true);
       }
     }
-    if (dist >= LAP_LEN * 3) { finishRace(ahead + 1); return; }
+    if (dist >= LAP_LEN * 3) {
+      if (raceMode === 'cop') finishRace(statCnt >= 3 ? 1 : 3, `🚨 PATROL COMPLETE! BUSTED ${statCnt}/5 STREET RACERS!`);
+      else finishRace(ahead + 1);
+      return;
+    }
 
+    // Dynamic Zoomable Camera (CLOSE / WIDE / FAR SKY!)
     if (!use2D) {
-      // Dynamic PS3 Chase Camera (FOV widens on Nitro!)
-      const targetFov = boostOn ? 78 : 64 + speed * 3;
+      const cm = CAM_MODES[camIdx];
+      const targetFov = boostOn ? cm.fov + 10 : cm.fov + speed * 2.5;
       camera.fov += (targetFov - camera.fov) * 0.08;
       camera.updateProjectionMatrix();
-      const sx = shake > 0 ? (Math.random()-0.5)*0.45 : 0;
-      const sy = shake > 0 ? (Math.random()-0.5)*0.3 : 0;
+      const sx = shake > 0 ? (Math.random() - 0.5) * 0.45 : 0;
+      const sy = shake > 0 ? (Math.random() - 0.5) * 0.3 : 0;
       if (shake > 0) shake--;
-      camera.position.set(px * 0.65 + sx, 4.15 + sy, 9.4);
-      camera.lookAt(px * 0.35, 0.55, -22);
+      camera.position.x += (px * 0.65 + sx - camera.position.x) * 0.14;
+      camera.position.y += (cm.y + sy - camera.position.y) * 0.12;
+      camera.position.z += (cm.z - camera.position.z) * 0.12;
+      camera.lookAt(px * 0.35, 0.55, cm.lookZ);
       renderer.render(scene, camera);
     } else {
       if (shake > 0) shake--;
-      render2D(boostOn);
+      render2D(boostOn, t);
     }
 
-    const ord = ['1st','2nd','3rd','4th','5th','6th'][ahead] || ((ahead+1)+'th');
-    document.getElementById('uPos').textContent = ord;
+    const ord = ['1st','2nd','3rd','4th','5th','6th'][ahead] || ((ahead + 1) + 'th');
+    document.getElementById('uPos').textContent = raceMode === 'cop' ? `${statCnt}/5` : ord;
     document.getElementById('uLap').textContent = lap;
-    document.getElementById('uSpd').textContent = Math.round(speed * (chosen.top / 2.45));
+    document.getElementById('uCash').textContent = `$${cash}`;
+    document.getElementById('uSpd').textContent = Math.round(speed * ((chosen.top + (turboTier >= 2 ? 25 : 0)) / 2.48));
     document.getElementById('uScore').textContent = Math.floor(score).toLocaleString();
-    document.getElementById('uCoins').textContent = coinCnt;
+    document.getElementById('uStat').textContent = statCnt;
+    document.getElementById('uFuel').style.width = fuel + '%';
     document.getElementById('uNitro').style.width = nitro + '%';
   }
   animate();
@@ -520,32 +1019,31 @@
   window.addEventListener('keydown', e => {
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code) || ['arrowleft','arrowright','arrowup','arrowdown',' '].includes((e.key||'').toLowerCase())) e.preventDefault();
     if (!running && (e.code === 'Enter' || e.code === 'Space')) { startRace(); return; }
-    if (keyMatch(e, ['ArrowLeft','KeyA'], ['arrowleft','a'])) keys.left=true;
-    if (keyMatch(e, ['ArrowRight','KeyD'], ['arrowright','d'])) keys.right=true;
-    if (keyMatch(e, ['ArrowDown','KeyS'], ['arrowdown','s'])) keys.brake=true;
-    if (keyMatch(e, ['ArrowUp','KeyW','Space','ShiftLeft','ShiftRight'], ['arrowup','w',' ','shift'])) keys.nitro=true;
+    if (running && keyMatch(e, ['KeyC','KeyZ'], ['c','z']) && !e.repeat) { cycleZoom(); return; }
+    if (running && keyMatch(e, ['KeyE'], ['e']) && !e.repeat) { if (onFoot) exitPitStop(); else enterPitStop(); return; }
+    if (keyMatch(e, ['ArrowLeft','KeyA'], ['arrowleft','a'])) keys.left = true;
+    if (keyMatch(e, ['ArrowRight','KeyD'], ['arrowright','d'])) keys.right = true;
+    if (keyMatch(e, ['ArrowDown','KeyS'], ['arrowdown','s'])) keys.brake = true;
+    if (keyMatch(e, ['ArrowUp','KeyW','Space','ShiftLeft','ShiftRight'], ['arrowup','w',' ','shift'])) keys.nitro = true;
   });
   window.addEventListener('keyup', e => {
-    if (keyMatch(e, ['ArrowLeft','KeyA'], ['arrowleft','a'])) keys.left=false;
-    if (keyMatch(e, ['ArrowRight','KeyD'], ['arrowright','d'])) keys.right=false;
-    if (keyMatch(e, ['ArrowDown','KeyS'], ['arrowdown','s'])) keys.brake=false;
-    if (keyMatch(e, ['ArrowUp','KeyW','Space','ShiftLeft','ShiftRight'], ['arrowup','w',' ','shift'])) keys.nitro=false;
+    if (keyMatch(e, ['ArrowLeft','KeyA'], ['arrowleft','a'])) keys.left = false;
+    if (keyMatch(e, ['ArrowRight','KeyD'], ['arrowright','d'])) keys.right = false;
+    if (keyMatch(e, ['ArrowDown','KeyS'], ['arrowdown','s'])) keys.brake = false;
+    if (keyMatch(e, ['ArrowUp','KeyW','Space','ShiftLeft','ShiftRight'], ['arrowup','w',' ','shift'])) keys.nitro = false;
   });
   window.addEventListener('blur', () => { keys.left = keys.right = keys.brake = keys.nitro = false; });
   (use2D ? cvs2d : renderer.domElement).addEventListener('pointerdown', () => window.focus());
+
   const bind = (id, k) => {
     const b = document.getElementById(id);
     const down = e => {
       e.preventDefault(); e.stopPropagation(); window.focus();
       try { if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); } catch (_) {}
-      b.classList.add('held');
-      keys[k] = true;
-      if (k === 'nitro') nitroBurstT = 65; // Quick click/tap ALSO fires a 1-second turbo surge!
+      b.classList.add('held'); keys[k] = true;
+      if (k === 'nitro' && !onFoot) nitroBurstT = 65;
     };
-    const up = e => {
-      b.classList.remove('held');
-      keys[k] = false;
-    };
+    const up = () => { b.classList.remove('held'); keys[k] = false; };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up);
     b.addEventListener('pointercancel', up);

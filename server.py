@@ -183,12 +183,12 @@ GAMES = [
     },
     {
         "id": "lakefront-runner",
-        "title": "Chicago Lake Shore Turbo 3D",
-        "genre": "UPGRADED! PS3-Style Full 3D PBR Hypercar Racing",
-        "badge": "PS3 3D RACING",
+        "title": "Chicago Lake Shore Turbo 3D: Hot Pursuit",
+        "genre": "NEED FOR SPEED–STYLE 3D Street Racing & Police Chase",
+        "badge": "HOT PURSUIT 3D",
         "url": "/games/lakefront-runner/",
         "thumb": "/assets/heroes/ice_eli.jpg",
-        "desc": "REBUILT IN FULL 3D! Metallic PBR superhero hypercars, neon underglow, twin exhaust flames, sparkling Lake Michigan & rival 3D racers!",
+        "desc": "PURE STREET RACING — NO OBSTACLE MINES! Battle 5 rival drivers wheel-to-wheel, turn on 🚓 Police Hot Pursuit (flashing sirens, Heat levels & Takedowns), or drive the Chicago PD Interceptor yourself!",
     },
     {
         "id": "kombat-arena",

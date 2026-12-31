@@ -23,10 +23,11 @@
   // Per-game human-readable controller legend for the quick help popup
   const LEGENDS = {
     'lakefront-runner': [
-      ['Left Stick / D-Pad ◀ ▶', 'Steer Hypercar'],
-      ['RT (R2) / A (✕) / RB', 'Turbo Nitro Boost'],
-      ['LT (L2) / B (○)', 'Brake / Drift'],
-      ['Right Stick + A', 'Pick Hero Car on Menu'],
+      ['Left Stick / D-Pad ◀ ▶', 'Steer Hypercar (or Walk Superhero on Foot)'],
+      ['RT (R2) / A (✕) / RB', 'Turbo Nitro Boost (or Walk Forward on Foot)'],
+      ['LT (L2) / B (○)', 'Brake / Drift (or Walk Back on Foot)'],
+      ['Y (△) / LB (L1)', 'Zoom Camera (Close / Wide / Far Sky)'],
+      ['X (□) / Select', 'Exit Car / Pit Stop (Gas & Nitrous Shop)'],
       ['Start / Options', 'Start / Race Again']
     ],
     'kombat-arena': [
@@ -437,7 +438,9 @@
       setVirtualKey('ArrowLeft', left);
       setVirtualKey('ArrowRight', right);
       setVirtualKey('ArrowDown', bLT || bB || down);
-      setVirtualKey('Space', bRT || bA || bRB || bX || up);
+      setVirtualKey('Space', bRT || bA || bRB || up);
+      if (yJust || lbJust) tapVirtualKey('KeyC');
+      if (xJust || backJust) tapVirtualKey('KeyE');
       return;
     }
 
