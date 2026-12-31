@@ -67,10 +67,11 @@
   document.getElementById('uiBest').textContent = best;
 
   let running = false, score = 0, alt = 0, bonus = 0;
-  let player, plats, stars, drones, particles;
+  let player = null, plats = [], stars = [], drones = [], particles = [];
   const keys = { left: false, right: false };
 
   function reset() {
+    window.focus();
     score = 0; alt = 0; bonus = 0;
     player = { x: W/2, y: H - 140, vx: 0, vy: -14, w: 54, h: 64, face: 1, shield: 0 };
     plats = [{ x: W/2 - 55, y: H - 70, w: 110, type: 'solid', vx: 0 }];
@@ -229,7 +230,7 @@
 
     // Drones
     for (const d of drones) {
-      if (droneImg.complete) ctx.drawImage(droneImg, d.x - 24, d.y - 24, 48, 48);
+      if (droneImg.complete && droneImg.naturalWidth > 0) ctx.drawImage(droneImg, d.x - 24, d.y - 24, 48, 48);
       else { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(d.x, d.y, 18, 0, Math.PI*2); ctx.fill(); }
     }
 
@@ -245,7 +246,7 @@
         ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI*2); ctx.stroke();
       }
       ctx.scale(player.face, 1);
-      if (heroImg.complete) ctx.drawImage(heroImg, -30, -34, 60, 68);
+      if (heroImg.complete && heroImg.naturalWidth > 0) ctx.drawImage(heroImg, -30, -34, 60, 68);
       else { ctx.fillStyle = '#10b981'; ctx.fillRect(-20, -24, 40, 48); }
       ctx.restore();
     }
@@ -255,6 +256,8 @@
   loop();
 
   window.addEventListener('keydown', e => {
+    if (['ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+    if (!running && (e.code === 'Enter' || e.code === 'Space')) { reset(); return; }
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
   });
@@ -262,12 +265,13 @@
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
   });
+  window.addEventListener('blur', () => { keys.left = keys.right = false; });
   const bindTouch = (id, k) => {
     const b = document.getElementById(id);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); try { if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); } catch (_) {} keys[k] = true; });
     b.addEventListener('pointerup', () => keys[k] = false);
-    b.addEventListener('pointerleave', () => keys[k] = false);
     b.addEventListener('pointercancel', () => keys[k] = false);
+    b.addEventListener('lostpointercapture', () => keys[k] = false);
   };
   bindTouch('btnLeft', 'left'); bindTouch('btnRight', 'right');
   cv.addEventListener('pointermove', e => {
