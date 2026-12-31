@@ -283,11 +283,38 @@ GAMES = [
     {
         "id": "umbra-space-invaders",
         "title": "Defense of Lake Michigan: Shadow Fleet",
-        "genre": "NEW! HD Neon Wave Shooter",
-        "badge": "NEW SHOOTER",
+        "genre": "HD Neon Wave Shooter",
+        "badge": "SHOOTER",
         "url": "/games/umbra-space-invaders/",
         "thumb": "/assets/heroes/goddess_tt.jpg",
         "desc": "Blast descending waves of Lord Umbra's Shadow Fleet over Lake Michigan with Starlight Lasers & screen-clearing Nova Blasts!",
+    },
+    {
+        "id": "chicago-obby-3d",
+        "title": "Chicago Hero Mega Obby 3D",
+        "genre": "NEW! Roblox-Style 12-Stage 3D Obby",
+        "badge": "BLOCKY 3D OBBY",
+        "url": "/games/chicago-obby-3d/",
+        "thumb": "/assets/heroes/king.jpg",
+        "desc": "Pick your 3D Blocky Hero Avatar and leap across 12 colorful studded-brick Obby stages with Green Checkpoints, Bounce Pads & Red Laser Spinners!",
+    },
+    {
+        "id": "hero-tycoon-3d",
+        "title": "Chicago Superhero HQ Tycoon 3D",
+        "genre": "NEW! Roblox-Style 3D Base Tycoon",
+        "badge": "BLOCKY 3D TYCOON",
+        "url": "/games/hero-tycoon-3d/",
+        "thumb": "/assets/heroes/rakesha.jpg",
+        "desc": "Collect Hero Cash from Conveyor Droppers, step on glowing Floor Buy Pads & build your 3D Chicago Superhero HQ with Upgraders, Vaults & Golden Statue!",
+    },
+    {
+        "id": "blocky-survival-3d",
+        "title": "Chicago Floor Is Lava & Disaster Survival 3D",
+        "genre": "NEW! Roblox-Style 3D Disaster Survival",
+        "badge": "BLOCKY 3D LAVA",
+        "url": "/games/blocky-survival-3d/",
+        "thumb": "/assets/heroes/lucky7.jpg",
+        "desc": "Climb the colorful 3D Blocky Chicago Tower before Rising Lava floods the map, dodge blazing Meteor Showers & survive Mega Tornado Winds!",
     },
 ]
 
@@ -1220,6 +1247,9 @@ class GGKHandler(BaseHTTPRequestHandler):
                 ("/games/king-jr-brick-breaker/", "weekly", "0.9"),
                 ("/games/chicago-hero-wheel/", "weekly", "0.9"),
                 ("/games/umbra-space-invaders/", "weekly", "0.9"),
+                ("/games/chicago-obby-3d/", "weekly", "0.9"),
+                ("/games/hero-tycoon-3d/", "weekly", "0.9"),
+                ("/games/blocky-survival-3d/", "weekly", "0.9"),
                 ("/privacy", "monthly", "0.4"),
                 ("/data-deletion", "monthly", "0.4"),
             ]
@@ -1771,7 +1801,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Not found"}, 404)
 
         # Static website files (public/)
-        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/", "/games/super-elias-3d-brawler/", "/games/ice-eli-3d-freeze-run/", "/games/king-jr-brick-breaker/", "/games/chicago-hero-wheel/", "/games/umbra-space-invaders/"):
+        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/", "/games/super-elias-3d-brawler/", "/games/ice-eli-3d-freeze-run/", "/games/king-jr-brick-breaker/", "/games/chicago-hero-wheel/", "/games/umbra-space-invaders/", "/games/chicago-obby-3d/", "/games/hero-tycoon-3d/", "/games/blocky-survival-3d/"):
             self.record_visit(path, qs=qs)
         full = self.safe_join(PUBLIC_DIR, path)
         if full and os.path.isfile(full):
