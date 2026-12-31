@@ -217,9 +217,12 @@
     <div class="sec-head">
       <div>
         <h2 class="sec-title">🎮 <span>17-Game</span> 3D FPS, PS3-Style &amp; Blocky Hub</h2>
-        <div class="sec-sub">Play all 17 games FREE on PC or Phone — now featuring Duke-Style 3D First-Person Shooter, 3D Mega Obby, 3D Tycoon, 3D Racing &amp; 3D Tower Defense!</div>
+        <div class="sec-sub">Play all 17 games FREE on PC, Phone, or <b>Xbox / PlayStation / Switch Controller</b> — featuring 3D FPS, 3D Mega Obby, 3D Tycoon, 3D Racing &amp; 3D Tower Defense!</div>
       </div>
-      <a href="/directions#games" class="btn sm cyan" style="text-decoration:none">📖 Game Controls &amp; Directions</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="/directions#controller-guide" class="btn sm" style="background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;text-decoration:none">🎮 Controller Setup</a>
+        <a href="/directions#games" class="btn sm cyan" style="text-decoration:none">📖 Game Controls &amp; Directions</a>
+      </div>
     </div>
     <div class="game-grid" id="gameGrid"></div>
   </section>
@@ -542,7 +545,7 @@
       <button class="btn sm ghost" id="btnCloseGame">✕ Back to Hub</button>
     </div>
   </div>
-  <iframe id="gameFrame" class="game-frame" allow="fullscreen; autoplay"></iframe>
+  <iframe id="gameFrame" class="game-frame" allow="gamepad; fullscreen; autoplay"></iframe>
 </div>
 
 <!-- SHOPPING CART DRAWER -->

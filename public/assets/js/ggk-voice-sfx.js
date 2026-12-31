@@ -160,5 +160,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountToggle);
   else mountToggle();
 
+  // Auto-load Universal Plug-and-Play Controller / Gamepad Support across all 17 games!
+  if (!window.GGKGamepad && !document.querySelector('script[src*="ggk-gamepad.js"]')) {
+    const gs = document.createElement('script');
+    gs.src = '/assets/js/ggk-gamepad.js';
+    gs.defer = true;
+    (document.head || document.documentElement).appendChild(gs);
+  }
+
   window.GGKVoice = { say, sfx, isEnabled: () => enabled };
 })();
