@@ -6,6 +6,7 @@ Zero external pip dependencies required (Python 3.10+ stdlib only).
 """
 import base64
 import hashlib
+import hmac
 import http.cookies
 import json
 import mimetypes
@@ -59,6 +60,10 @@ SITE_URL = os.environ.get("SITE_URL", f"http://localhost:{PORT}").rstrip("/")
 PUBLIC_CANONICAL_URL = os.environ.get("SITE_URL", "https://godsgoddessesandkings.com").rstrip("/")
 INDEXNOW_KEY = "ggkchicago2026indexnow7777"
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
+PRINTFUL_API_TOKEN = os.environ.get("PRINTFUL_API_TOKEN", "").strip()
+PRINTFUL_STORE_ID = os.environ.get("PRINTFUL_STORE_ID", "19313295").strip()
+PRINTFUL_AUTO_CONFIRM = os.environ.get("PRINTFUL_AUTO_CONFIRM", "1").strip().lower() not in ("0", "false", "no")
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "7777").strip()
 ADMIN_TOKENS = set()
 
@@ -999,6 +1004,10 @@ def init_db():
         "ALTER TABLE custom_heroes ADD COLUMN movie_role_note TEXT DEFAULT ''",
         "ALTER TABLE custom_heroes ADD COLUMN consent_accepted INTEGER DEFAULT 0",
         "ALTER TABLE custom_heroes ADD COLUMN consent_at INTEGER DEFAULT 0",
+        "ALTER TABLE orders ADD COLUMN stripe_session_id TEXT DEFAULT ''",
+        "ALTER TABLE orders ADD COLUMN printful_order_id TEXT DEFAULT ''",
+        "ALTER TABLE orders ADD COLUMN printful_status TEXT DEFAULT ''",
+        "ALTER TABLE orders ADD COLUMN printful_error TEXT DEFAULT ''",
     ]:
         try:
             cur.execute(col_sql)
@@ -1161,6 +1170,237 @@ def stripe_api_get(endpoint):
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+# Verified live Printful Catalog Variant IDs (Gildan 18500 Hoodie, Bella+Canvas 3001 Tee, Black/White Glossy Mug, Yupoong Snapback)
+PF_HOODIE = {
+    "black":  {"S": 5530, "M": 5531, "L": 5532, "XL": 5533, "2XL": 5534, "3XL": 5535},
+    "navy":   {"S": 5594, "M": 5595, "L": 5596, "XL": 5597, "2XL": 5598, "3XL": 5599},
+    "purple": {"S": 21627, "M": 21628, "L": 21629, "XL": 21630, "2XL": 21631, "3XL": 21632},
+    "green":  {"S": 20570, "M": 20571, "L": 20572, "XL": 20573, "2XL": 20574, "3XL": 20575},
+}
+PF_TEE = {
+    "black":  {"S": 4016, "M": 4017, "L": 4018, "XL": 4019, "2XL": 4020, "3XL": 5295},
+    "navy":   {"S": 4111, "M": 4112, "L": 4113, "XL": 4114, "2XL": 4115, "3XL": 12874},
+    "purple": {"S": 4166, "M": 4167, "L": 4168, "XL": 4169, "2XL": 4170, "3XL": 21456},
+    "white":  {"S": 4011, "M": 4012, "L": 4013, "XL": 4014, "2XL": 4015, "3XL": 5294},
+}
+
+
+def pf_pick_size(size_str):
+    s = str(size_str or "").upper()
+    for sz in ("3XL", "2XL", "XL", "L", "M", "S"):
+        if re.search(rf"\b{sz}\b", s):
+            return sz
+    return "L"
+
+
+def pf_pick_color(color_str, allowed):
+    c = str(color_str or "").lower()
+    if "purple" in c or "violet" in c:
+        return "purple" if "purple" in allowed else "black"
+    if "navy" in c or "blue" in c or "ice" in c:
+        return "navy" if "navy" in allowed else "black"
+    if "white" in c or "prism" in c:
+        return "white" if "white" in allowed else "black"
+    if "green" in c or "emerald" in c or "forest" in c:
+        return "green" if "green" in allowed else "black"
+    return "black"
+
+
+def pf_logo_print_url(logo_name, prod_id):
+    ln = str(logo_name or "").lower()
+    for lg in OFFICIAL_LOGOS:
+        if lg["id"].lower() in ln or lg["name"].lower() in ln or lg["tag"].lower() in ln:
+            return f"{PUBLIC_CANONICAL_URL}{lg['png']}"
+    p = next((x for x in MERCH_PRODUCTS if x["id"] == prod_id), None)
+    if p and p.get("default_logo"):
+        lg = next((x for x in OFFICIAL_LOGOS if x["id"] == p["default_logo"]), None)
+        if lg:
+            return f"{PUBLIC_CANONICAL_URL}{lg['png']}"
+    return f"{PUBLIC_CANONICAL_URL}/assets/logos/logo_ggk_chicago_transparent.png"
+
+
+def map_cart_to_printful_items(items_list):
+    pf_items = []
+    for it in (items_list or []):
+        pid = str(it.get("id", ""))
+        qty = max(1, min(20, int(it.get("qty", 1) or 1)))
+        sz = pf_pick_size(it.get("size", ""))
+        logo_url = pf_logo_print_url(it.get("logo", ""), pid)
+        file_obj = [{"url": logo_url}]
+        if pid in ("hoodie-chicago", "hoodie-king-jr"):
+            col = pf_pick_color(it.get("color", ""), PF_HOODIE)
+            pf_items.append({"variant_id": PF_HOODIE[col][sz], "quantity": qty, "files": file_obj})
+        elif pid in ("tshirt-skyline", "tee-rakesha", "tee-eli-elias"):
+            col = pf_pick_color(it.get("color", ""), PF_TEE)
+            pf_items.append({"variant_id": PF_TEE[col][sz], "quantity": qty, "files": file_obj})
+        elif pid in ("mug-gold-rim", "mug-sky-hero-3d"):
+            vid = 9324 if "15oz" in str(it.get("size", "")).lower() else 9323
+            pf_items.append({"variant_id": vid, "quantity": qty, "files": file_obj})
+        elif pid == "tumbler-royal":
+            pf_items.append({"variant_id": 16586, "quantity": qty, "files": file_obj})
+        elif pid == "cap-snapback":
+            col = pf_pick_color(it.get("color", ""), {"black", "navy", "white"})
+            vid = 4802 if col == "navy" else (22453 if col == "white" else 4792)
+            pf_items.append({"variant_id": vid, "quantity": qty, "files": [{"type": "embroidery_front", "url": logo_url}]})
+        elif pid == "set-goddess-tt":
+            col = pf_pick_color(it.get("color", ""), PF_HOODIE)
+            pf_items.append({"variant_id": PF_HOODIE[col][sz], "quantity": qty, "files": file_obj})
+            pf_items.append({"variant_id": 9324, "quantity": qty, "files": file_obj})
+        elif pid == "hoodie-lucky7":
+            col = pf_pick_color(it.get("color", ""), PF_HOODIE)
+            pf_items.append({"variant_id": PF_HOODIE[col][sz], "quantity": qty, "files": file_obj})
+            pf_items.append({"variant_id": 9323, "quantity": qty, "files": file_obj})
+    return pf_items
+
+
+def printful_api_post(endpoint, payload_dict):
+    data = json.dumps(payload_dict).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {PRINTFUL_API_TOKEN}",
+        "Content-Type": "application/json",
+        "User-Agent": "GodsGoddessesAndKings/1.0",
+    }
+    if PRINTFUL_STORE_ID:
+        headers["X-PF-Store-Id"] = PRINTFUL_STORE_ID
+    req = urllib.request.Request(f"https://api.printful.com/{endpoint.lstrip('/')}", data=data, method="POST", headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def verify_stripe_webhook_sig(raw_body, sig_header):
+    if not STRIPE_WEBHOOK_SECRET:
+        return True
+    if not sig_header:
+        return False
+    parts = {}
+    for kv in sig_header.split(","):
+        if "=" in kv:
+            k, v = kv.split("=", 1)
+            parts.setdefault(k.strip(), []).append(v.strip())
+    ts = (parts.get("t") or [""])[0]
+    sigs = parts.get("v1") or []
+    if not ts or not sigs:
+        return False
+    signed = f"{ts}.".encode("utf-8") + raw_body
+    expected = hmac.new(STRIPE_WEBHOOK_SECRET.encode("utf-8"), signed, hashlib.sha256).hexdigest()
+    return any(hmac.compare_digest(expected, s) for s in sigs)
+
+
+def fulfill_order_to_printful(order_code, recipient_dict=None):
+    conn = db_conn()
+    row = conn.execute("SELECT * FROM orders WHERE order_code = ?", (order_code,)).fetchone()
+    if not row:
+        conn.close()
+        return {"ok": False, "error": "Order not found"}
+    if row["printful_order_id"]:
+        conn.close()
+        return {"ok": True, "already_sent": True, "printful_order_id": row["printful_order_id"]}
+    if not PRINTFUL_API_TOKEN:
+        conn.execute("UPDATE orders SET printful_status = ?, printful_error = ? WHERE id = ?", ("awaiting_token", "PRINTFUL_API_TOKEN not configured on server yet", row["id"]))
+        conn.commit()
+        conn.close()
+        return {"ok": False, "error": "PRINTFUL_API_TOKEN not configured"}
+    try:
+        items_list = json.loads(row["items_json"] or "[]")
+    except Exception:
+        items_list = []
+    pf_items = map_cart_to_printful_items(items_list)
+    if not pf_items:
+        conn.execute("UPDATE orders SET printful_status = ?, printful_error = ? WHERE id = ?", ("no_pf_items", "No Printful-mapped items in order", row["id"]))
+        conn.commit()
+        conn.close()
+        return {"ok": False, "error": "No Printful-mapped items"}
+    if not recipient_dict:
+        # Fallback parse from stored shipping_address ("line1, city, ST zip, US")
+        parts = [p.strip() for p in str(row["shipping_address"] or "").split(",") if p.strip()]
+        st_zip = (parts[2] if len(parts) > 2 else "IL 60601").split()
+        recipient_dict = {
+            "name": row["customer_name"] or "Chicago Fan",
+            "address1": parts[0] if len(parts) > 0 else "100 N State St",
+            "city": parts[1] if len(parts) > 1 else "Chicago",
+            "state_code": st_zip[0] if len(st_zip) > 0 else "IL",
+            "zip": st_zip[1] if len(st_zip) > 1 else "60601",
+            "country_code": parts[3] if len(parts) > 3 else "US",
+            "email": row["customer_email"] or "",
+        }
+    pf_payload = {
+        "external_id": order_code,
+        "recipient": recipient_dict,
+        "items": pf_items,
+    }
+    ep = "orders?confirm=true" if PRINTFUL_AUTO_CONFIRM else "orders"
+    try:
+        pf_resp = printful_api_post(ep, pf_payload)
+        res = pf_resp.get("result") or {}
+        pf_id = str(res.get("id", ""))
+        pf_st = str(res.get("status", "submitted"))
+        conn.execute(
+            "UPDATE orders SET status = ?, printful_order_id = ?, printful_status = ?, printful_error = '' WHERE id = ?",
+            ("sent_to_printful", pf_id, pf_st, row["id"]),
+        )
+        conn.commit()
+        conn.close()
+        return {"ok": True, "printful_order_id": pf_id, "printful_status": pf_st}
+    except urllib.error.HTTPError as he:
+        err_txt = he.read().decode("utf-8", errors="ignore")[:300]
+        conn.execute("UPDATE orders SET printful_status = 'error', printful_error = ? WHERE id = ?", (err_txt, row["id"]))
+        conn.commit()
+        conn.close()
+        return {"ok": False, "error": err_txt}
+    except Exception as ex:
+        conn.execute("UPDATE orders SET printful_status = 'error', printful_error = ? WHERE id = ?", (str(ex)[:300], row["id"]))
+        conn.commit()
+        conn.close()
+        return {"ok": False, "error": str(ex)}
+
+
+def process_paid_merch_session(sess):
+    meta = sess.get("metadata") or {}
+    order_code = meta.get("order_code", "")
+    sid = sess.get("id", "")
+    if not order_code and sid:
+        conn = db_conn()
+        r = conn.execute("SELECT order_code FROM orders WHERE stripe_session_id = ?", (sid,)).fetchone()
+        conn.close()
+        if r:
+            order_code = r["order_code"]
+    if not order_code:
+        return {"ok": False, "error": "Not a merch order session"}
+    ship = sess.get("shipping_details") or sess.get("customer_details") or {}
+    addr = ship.get("address") or {}
+    cust = sess.get("customer_details") or {}
+    name = ship.get("name") or cust.get("name") or "Chicago Fan"
+    email = cust.get("email") or sess.get("customer_email") or ""
+    addr_line = ", ".join(x for x in [
+        addr.get("line1"),
+        addr.get("line2"),
+        addr.get("city"),
+        f"{addr.get('state', '')} {addr.get('postal_code', '')}".strip(),
+        addr.get("country"),
+    ] if x)
+    conn = db_conn()
+    conn.execute(
+        "UPDATE orders SET customer_name = COALESCE(NULLIF(?, ''), customer_name), customer_email = COALESCE(NULLIF(?, ''), customer_email), shipping_address = COALESCE(NULLIF(?, ''), shipping_address), status = CASE WHEN status = 'sent_to_printful' THEN status ELSE 'paid' END WHERE order_code = ?",
+        (name, email, addr_line, order_code),
+    )
+    conn.commit()
+    conn.close()
+    recipient = None
+    if addr.get("line1") and addr.get("city"):
+        recipient = {
+            "name": name,
+            "address1": addr.get("line1", ""),
+            "address2": addr.get("line2") or "",
+            "city": addr.get("city", ""),
+            "state_code": addr.get("state") or "",
+            "country_code": addr.get("country") or "US",
+            "zip": addr.get("postal_code") or "",
+            "email": email,
+        }
+    pf_res = fulfill_order_to_printful(order_code, recipient)
+    return {"ok": True, "order_code": order_code, "printful": pf_res}
 
 
 # Thread-safe in-memory Global Drop-In Multiplayer Lobbies (ZERO room creation required!)
@@ -1645,7 +1885,13 @@ class GGKHandler(BaseHTTPRequestHandler):
 
         # Health & Catalog API
         if path == "/api/health":
-            return self.send_json({"ok": True, "stripe_enabled": bool(STRIPE_SECRET_KEY)})
+            return self.send_json({
+                "ok": True,
+                "stripe_enabled": bool(STRIPE_SECRET_KEY),
+                "printful_enabled": bool(PRINTFUL_API_TOKEN),
+                "printful_store_id": PRINTFUL_STORE_ID,
+                "webhook_enabled": bool(STRIPE_WEBHOOK_SECRET),
+            })
 
         if path == "/api/bootstrap":
             ref_param = (qs.get("ref", [""])[0] or "").strip()
@@ -2001,6 +2247,19 @@ class GGKHandler(BaseHTTPRequestHandler):
             except Exception as ex:
                 return self.send_json({"error": str(ex)}, 500)
 
+        if path == "/api/store/verify-order":
+            sid = qs.get("session_id", [""])[0]
+            if not sid or not STRIPE_SECRET_KEY:
+                return self.send_json({"error": "Invalid order verification request"}, 400)
+            try:
+                sess = stripe_api_get(f"checkout/sessions/{urllib.parse.quote(sid)}")
+                if sess.get("payment_status") == "paid" or sess.get("status") == "complete":
+                    res = process_paid_merch_session(sess)
+                    return self.send_json(res)
+                return self.send_json({"ok": False, "status": sess.get("payment_status")}, 402)
+            except Exception as ex:
+                return self.send_json({"error": str(ex)}, 500)
+
         # Episode MP4 Streaming with VIP Paywall + Range 206 support (Local MP4 or Cloud CDN redirect!)
         m_ep = re.match(r"^/media/episodes/(\d+)\.mp4$", path)
         if m_ep:
@@ -2235,6 +2494,25 @@ class GGKHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+
+        # Stripe Webhook (raw body required for HMAC-SHA256 signature verification)
+        if path == "/api/stripe/webhook":
+            n = int(self.headers.get("Content-Length", "0") or 0)
+            raw = self.rfile.read(min(n, 2_000_000)) if n > 0 else b""
+            sig = self.headers.get("Stripe-Signature", "")
+            if not verify_stripe_webhook_sig(raw, sig):
+                return self.send_json({"error": "Invalid Stripe webhook signature"}, 400)
+            try:
+                evt = json.loads(raw.decode("utf-8"))
+            except Exception:
+                return self.send_json({"error": "Invalid JSON"}, 400)
+            if evt.get("type") == "checkout.session.completed":
+                sess = (evt.get("data") or {}).get("object") or {}
+                if (sess.get("metadata") or {}).get("order_code"):
+                    res = process_paid_merch_session(sess)
+                    return self.send_json({"received": True, "result": res})
+            return self.send_json({"received": True})
+
         data = self.read_json()
 
         if path == "/api/mp/sync":
@@ -2303,6 +2581,15 @@ class GGKHandler(BaseHTTPRequestHandler):
 
         if path == "/api/admin/logout":
             return self.send_json({"ok": True}, extra_headers={"Set-Cookie": "ggk_admin=; Path=/; HttpOnly; Max-Age=0"})
+
+        if path == "/api/admin/retry-printful":
+            if not self.is_admin():
+                return self.send_json({"error": "Admin required"}, 401)
+            ocode = clean_text(data.get("order_code", ""), 40)
+            if not ocode:
+                return self.send_json({"error": "order_code required"}, 400)
+            res = fulfill_order_to_printful(ocode)
+            return self.send_json(res, 200 if res.get("ok") else 400)
 
         if path == "/api/admin/order-status":
             if not self.is_admin():
@@ -2875,10 +3162,12 @@ class GGKHandler(BaseHTTPRequestHandler):
 
             if STRIPE_SECRET_KEY:
                 origin = self.headers.get("Origin") or SITE_URL
+                order_code = "GGK-ORD-" + secrets.token_hex(3).upper()
                 fields = {
                     "mode": "payment",
-                    "success_url": f"{origin}/?merch_paid=1",
+                    "success_url": f"{origin}/?merch_paid=1&session_id={{CHECKOUT_SESSION_ID}}",
                     "cancel_url": f"{origin}/#merch",
+                    "metadata[order_code]": order_code,
                     "shipping_address_collection[allowed_countries][0]": "US",
                     "shipping_address_collection[allowed_countries][1]": "CA",
                     "shipping_address_collection[allowed_countries][2]": "GB",
@@ -2894,7 +3183,14 @@ class GGKHandler(BaseHTTPRequestHandler):
                     fields[f"line_items[{idx}][price_data][product_data][name]"] = f"{it['name']} ({it['size']} / {it['color']}{logo_suffix})"
                 try:
                     sess = stripe_api_post("checkout/sessions", fields)
-                    return self.send_json({"ok": True, "stripe_configured": True, "checkout_url": sess["url"]})
+                    conn = db_conn()
+                    conn.execute(
+                        "INSERT INTO orders (order_code, user_id, customer_name, customer_email, shipping_address, items_json, subtotal_cents, discount_cents, total_cents, status, stripe_session_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (order_code, user["id"] if user else None, cust_name or "Stripe Customer", cust_email, ship_addr or "Collected at Stripe Checkout", json.dumps(validated), subtotal, discount, total, "awaiting_stripe_payment", sess.get("id", ""), int(time.time())),
+                    )
+                    conn.commit()
+                    conn.close()
+                    return self.send_json({"ok": True, "stripe_configured": True, "order_code": order_code, "checkout_url": sess["url"]})
                 except Exception as ex:
                     return self.send_json({"error": f"Stripe merch checkout error: {ex}"}, 502)
 

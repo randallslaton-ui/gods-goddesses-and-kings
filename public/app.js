@@ -45,6 +45,18 @@
         alert('🎉 Welcome to Royal VIP! All Episodes, Gold Crown Chat & VIP Game Codes are now unlocked!');
       }
     }
+    if (qs.get('merch_paid') && qs.get('session_id')) {
+      const mr = await api('/api/store/verify-order?session_id=' + encodeURIComponent(qs.get('session_id')));
+      history.replaceState({}, '', '/#merch');
+      cart = [];
+      saveCart();
+      if (mr.ok && mr.data.ok) {
+        const pf = mr.data.printful || {};
+        alert(pf.ok
+          ? `🎉 Order ${mr.data.order_code} confirmed & sent straight to Printful (#${pf.printful_order_id}) for printing and shipping to your house!`
+          : `🎉 Payment received for Order ${mr.data.order_code}! Your Chicago Superhero merch order is confirmed and queued for Printful shipping!`);
+      }
+    }
 
     const bParams = new URLSearchParams();
     if (document.referrer) bParams.set('ref', document.referrer);

@@ -172,14 +172,23 @@
         <div class="row"><b>${esc(o.order_code)} — ${esc(o.customer_name)}</b><span class="pill ${o.status==='paid'?'paid':o.status==='shipped'?'ship':''}">${esc(o.status.toUpperCase())}</span></div>
         <div style="font-size:12px;color:#00f0ff">${esc(o.customer_email)} • 📍 ${esc(o.shipping_address)}</div>
         <div style="font-size:12px;color:#cbd5e1">${items}</div>
+        ${o.printful_order_id ? `<div style="font-size:11.5px;color:#86efac;font-weight:800">📦 Printful Auto-Ship ID: #${esc(o.printful_order_id)} (${esc(o.printful_status||'submitted')})</div>` : (o.printful_error ? `<div style="font-size:11px;color:#fda4af">⚠️ Printful: ${esc(o.printful_error)}</div>` : '')}
         <div class="row">
           <b style="color:#ffd54f">Total: ${usd(o.total_cents)}</b>
-          <div style="display:flex;gap:6px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${o.printful_order_id ? '' : `<button class="btn sm st-pf" style="background:#7c3aed;color:#fff">🚀 Send to Printful</button>`}
             <button class="btn sm cyan st-p">✓ Paid</button>
             <button class="btn sm st-s">📦 Shipped</button>
           </div>
         </div>
       `;
+      const pfBtn = c.querySelector('.st-pf');
+      if (pfBtn) pfBtn.onclick = async () => {
+        pfBtn.disabled = true; pfBtn.textContent = 'Sending...';
+        const pr = await api('/api/admin/retry-printful', { method:'POST', body:JSON.stringify({ order_code: o.order_code }) });
+        alert(pr.ok ? `📦 Sent to Printful! Order #${pr.data.printful_order_id}` : `Printful error: ${pr.data.error || 'Check PRINTFUL_API_TOKEN & Printful billing'}`);
+        loadDash();
+      };
       c.querySelector('.st-p').onclick = () => setOrderStatus(o.id, 'paid');
       c.querySelector('.st-s').onclick = () => setOrderStatus(o.id, 'shipped');
       ob.appendChild(c);
