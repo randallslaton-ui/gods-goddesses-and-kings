@@ -2,123 +2,577 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chicago Superhero Cosmic Wheel Arena — Gods, Goddesses &amp; Kings</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chicago Superhero Mega Wheel 777 — Gods, Goddesses &amp; Kings</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none}
-  body{background:radial-gradient(circle at top,#1b1440,#050814);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
-  .hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
-  .pill{background:#0b1126;border:1.5px solid rgba(255,213,79,.45);border-radius:12px;padding:7px 14px;font-weight:900;font-size:14px;color:#ffd54f}
-  .wheel-wrap{position:relative;width:320px;height:320px;margin:8px auto 14px}
-  .pointer{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:28px;z-index:5;filter:drop-shadow(0 0 8px #ffd54f)}
-  canvas{width:320px;height:320px;border-radius:50%;box-shadow:0 0 36px rgba(0,240,255,.45)}
-  .btn{background:linear-gradient(135deg,#ffd54f,#ec4899);color:#050814;border:none;border-radius:14px;padding:14px 32px;font-weight:900;font-size:18px;cursor:pointer;box-shadow:0 6px 20px rgba(236,72,153,.4)}
-  .btn:disabled{opacity:.5;cursor:not-allowed}
-  .log{margin-top:12px;min-height:46px;font-size:15px;font-weight:800;color:#00f0ff;max-width:440px}
+  body{
+    background:radial-gradient(circle at 50% 10%,#2e1065 0%,#0b0d26 52%,#040610 100%);
+    color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;padding:52px 14px 28px;overflow-x:hidden;
+  }
+  #fxCanvas{position:fixed;inset:0;pointer-events:none;z-index:80}
+  .top-banner{text-align:center;margin-bottom:12px;max-width:980px;width:100%}
+  .top-banner h1{
+    font-size:clamp(24px,4.2vw,40px);font-weight:900;letter-spacing:.8px;
+    background:linear-gradient(90deg,#fde047,#fb923c,#f43f5e,#fde047);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 3px 14px rgba(250,204,21,.45));
+  }
+  .top-banner p{color:#cbd5e1;font-size:13.5px;margin-top:4px}
+
+  .stage{
+    display:grid;grid-template-columns:minmax(310px,560px) minmax(280px,380px);
+    gap:22px;align-items:center;justify-content:center;max-width:1000px;width:100%;
+  }
+  @media(max-width:900px){.stage{grid-template-columns:1fr;justify-items:center}}
+
+  /* WHEEL CABINET */
+  .wheel-stage{
+    position:relative;width:min(92vw,540px);height:min(92vw,540px);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .wheel-glow{
+    position:absolute;inset:14px;border-radius:50%;
+    background:radial-gradient(circle,rgba(250,204,21,.35),rgba(168,85,247,.25) 55%,transparent 72%);
+    filter:blur(16px);pointer-events:none;
+  }
+  #cv{
+    width:100%;height:100%;border-radius:50%;position:relative;z-index:2;
+    filter:drop-shadow(0 18px 40px rgba(0,0,0,.78));
+  }
+  .pointer-wrap{
+    position:absolute;top:-10px;left:50%;transform:translateX(-50%);z-index:12;
+    transform-origin:50% 10px;transition:transform .06s ease-out;pointer-events:none;
+  }
+  .pointer-svg{width:46px;height:58px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.85))}
+  .center-spin-btn{
+    position:absolute;z-index:10;width:96px;height:96px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#fef08a,#f59e0b 58%,#92400e 100%);
+    border:5px solid #fff7ed;color:#1e1b4b;font-weight:900;font-size:15px;letter-spacing:.8px;
+    cursor:pointer;box-shadow:0 0 28px rgba(250,204,21,.8),inset 0 3px 6px rgba(255,255,255,.7);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;
+    transition:transform .12s;
+  }
+  .center-spin-btn:hover:not(:disabled){transform:scale(1.07)}
+  .center-spin-btn:disabled{opacity:.65;cursor:not-allowed}
+
+  /* SIDE CONTROL DASHBOARD */
+  .side-panel{
+    background:linear-gradient(175deg,rgba(15,23,42,.94),rgba(30,27,75,.92));
+    border:2.5px solid rgba(250,204,21,.6);border-radius:22px;padding:18px;width:100%;
+    box-shadow:0 16px 40px rgba(0,0,0,.65),0 0 26px rgba(168,85,247,.25);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .jackpot-bar{
+    background:linear-gradient(135deg,#7f1d1d,#991b1b 45%,#b45309);
+    border:2.5px solid #fde047;border-radius:16px;padding:11px 14px;text-align:center;
+    box-shadow:0 0 24px rgba(244,63,94,.45);
+  }
+  .jackpot-lbl{font-size:11px;font-weight:900;letter-spacing:1.4px;color:#fef08a}
+  .jackpot-val{font-size:28px;font-weight:900;color:#fff;font-family:Consolas,monospace;text-shadow:0 2px 0 #7f1d1d,0 0 14px #fde047}
+
+  .hud-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{
+    background:rgba(5,8,22,.85);border:1.5px solid rgba(148,163,184,.35);
+    border-radius:13px;padding:9px 10px;text-align:center;
+  }
+  .stat .k{font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:.7px}
+  .stat .v{font-size:21px;font-weight:900;color:#fde047;font-family:Consolas,monospace;margin-top:2px}
+
+  /* 7-7-7 BONUS METER */
+  .seven-meter{
+    background:rgba(6,10,28,.9);border:2px solid #f43f5e;border-radius:15px;padding:10px 12px;text-align:center;
+  }
+  .seven-title{font-size:11.5px;font-weight:900;color:#fda4af;letter-spacing:.8px;margin-bottom:7px}
+  .seven-slots{display:flex;justify-content:center;gap:10px}
+  .s-slot{
+    width:54px;height:54px;border-radius:12px;background:#0f172a;border:2.5px dashed rgba(244,63,94,.5);
+    display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:rgba(255,255,255,.22);
+    transition:all .25s;
+  }
+  .s-slot.lit{
+    background:linear-gradient(145deg,#dc2626,#f59e0b);border:2.5px solid #fef08a;color:#fff;
+    box-shadow:0 0 22px rgba(250,204,21,.95);transform:scale(1.08);text-shadow:0 2px 4px #000;
+  }
+
+  /* POWER METER */
+  .power-wrap{background:rgba(5,8,22,.85);border:1.5px solid rgba(0,240,255,.35);border-radius:12px;padding:8px 10px}
+  .power-head{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#67e8f9;margin-bottom:5px}
+  .power-track{height:12px;background:#0f172a;border-radius:99px;overflow:hidden;border:1px solid #334155}
+  .power-fill{height:100%;width:15%;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444);transition:width .05s linear}
+
+  .btn-main{
+    width:100%;background:linear-gradient(135deg,#fde047,#f59e0b 55%,#ec4899);color:#050814;
+    border:none;border-radius:15px;padding:15px 18px;font-weight:900;font-size:18px;cursor:pointer;
+    box-shadow:0 6px 0 #78350f,0 10px 26px rgba(236,72,153,.4);transition:transform .1s;
+  }
+  .btn-main:active:not(:disabled){transform:translateY(3px)}
+  .btn-main:disabled{opacity:.5;cursor:not-allowed}
+  .btn-alt{
+    width:100%;background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#050814;
+    border:none;border-radius:13px;padding:12px;font-weight:900;font-size:15px;cursor:pointer;display:none;
+  }
+
+  .log-box{
+    background:rgba(2,6,23,.85);border:1.5px solid rgba(250,204,21,.4);border-radius:13px;
+    padding:10px 12px;min-height:58px;font-size:13.5px;font-weight:800;color:#67e8f9;
+    display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.35;
+  }
+  .hist-row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+  .hist-tag{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.1);color:#e2e8f0}
+
+  /* 777 JACKPOT MODAL OVERLAY */
+  .bonus-banner{
+    position:fixed;inset:0;z-index:90;background:rgba(5,3,18,.84);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:18px;
+  }
+  .bonus-banner.show{display:flex}
+  .bonus-card{
+    background:radial-gradient(circle at top,#b91c1c,#450a0a 65%,#1e1b4b);
+    border:4px solid #fde047;border-radius:26px;padding:28px 24px;max-width:460px;width:100%;text-align:center;
+    box-shadow:0 0 60px rgba(250,204,21,.85);animation:popIn .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 </style>
 </head>
 <body>
-<h1 style="color:#ffd54f;font-size:clamp(22px,4vw,32px);margin-bottom:4px">🎡 CHICAGO COSMIC RELIC WHEEL</h1>
-<p style="color:#94a3b8;font-size:13px;margin-bottom:12px">You get <b>10 Spins</b> to rack up the highest Cosmic Score &amp; defeat Lord Umbra for the Chicago Leaderboard!</p>
-<div class="hud">
-  <div class="pill">🏆 SCORE: <span id="uScore">0</span></div>
-  <div class="pill" style="color:#00f0ff;border-color:#00f0ff">🎯 SPINS LEFT: <span id="uSpins">10</span></div>
-  <div class="pill" style="color:#c084fc">⚡ MULTIPLIER: <span id="uMult">1</span>x</div>
+<canvas id="fxCanvas"></canvas>
+
+<div class="top-banner">
+  <h1>🎡 CHICAGO SUPERHERO MEGA WHEEL 777</h1>
+  <p><b>16 Luxury Slices</b> • Hold <b>SPIN</b> to charge power • Collect three <b>7s</b> or land on <b>💎 777 MEGA</b> for the <b>+7,777 BONUS ROUND &amp; FREE SPINS!</b></p>
 </div>
-<div class="wheel-wrap">
-  <div class="pointer">🔻</div>
-  <canvas id="cv" width="360" height="360"></canvas>
+
+<div class="stage">
+  <div class="wheel-stage">
+    <div class="wheel-glow"></div>
+    <div class="pointer-wrap" id="pointerEl">
+      <svg class="pointer-svg" viewBox="0 0 46 58">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="55%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+        </defs>
+        <polygon points="23,56 4,10 23,2 42,10" fill="url(#pg)" stroke="#fff" stroke-width="2.5"/>
+        <circle cx="23" cy="13" r="5" fill="#dc2626" stroke="#fef08a" stroke-width="2"/>
+      </svg>
+    </div>
+    <canvas id="cv" width="600" height="600"></canvas>
+    <button class="center-spin-btn" id="btnCenterSpin"><span>SPIN</span><span style="font-size:11px;color:#991b1b">777</span></button>
+  </div>
+
+  <div class="side-panel">
+    <div class="jackpot-bar">
+      <div class="jackpot-lbl">🔥 LIVE 777 MEGA JACKPOT 🔥</div>
+      <div class="jackpot-val" id="uJackpot">77,777</div>
+    </div>
+
+    <div class="hud-grid">
+      <div class="stat"><div class="k">🏆 COSMIC SCORE</div><div class="v" id="uScore">0</div></div>
+      <div class="stat" style="border-color:#00f0ff"><div class="k">🎯 SPINS LEFT</div><div class="v" id="uSpins" style="color:#00f0ff">12</div></div>
+      <div class="stat" style="border-color:#c084fc"><div class="k">⚡ MULTIPLIER</div><div class="v" id="uMult" style="color:#c084fc">1×</div></div>
+      <div class="stat" style="border-color:#4ade80"><div class="k">🔥 BEST SPIN</div><div class="v" id="uBest" style="color:#4ade80">0</div></div>
+    </div>
+
+    <div class="seven-meter">
+      <div class="seven-title">🎰 7-7-7 BONUS METER (FILL 3 SEVENS = +7,777 + 3 FREE SPINS!)</div>
+      <div class="seven-slots">
+        <div class="s-slot" id="sev0">7</div>
+        <div class="s-slot" id="sev1">7</div>
+        <div class="s-slot" id="sev2">7</div>
+      </div>
+    </div>
+
+    <div class="power-wrap">
+      <div class="power-head"><span>⚡ SPIN POWER METER</span><span id="pwrTxt">HOLD OR TAP SPIN</span></div>
+      <div class="power-track"><div class="power-fill" id="pwrFill"></div></div>
+    </div>
+
+    <button class="btn-main" id="btnSpin">🎡 HOLD / TAP TO SPIN!</button>
+    <button class="btn-alt" id="btnAgain">🔄 PLAY 12 MORE SPINS</button>
+
+    <div class="log-box" id="log">Welcome to Mega Wheel 777! Land on 7 or 💎 777 MEGA to trigger explosive bonus rounds!</div>
+    <div class="hist-row" id="histRow"></div>
+  </div>
 </div>
-<button class="btn" id="btnSpin">⚡ SPIN COSMIC WHEEL!</button>
-<div class="log" id="log">Tap SPIN to unleash the powers of all 6 Chicago Family Heroes!</div>
-<button class="btn" id="btnAgain" style="display:none;margin-top:10px;background:linear-gradient(135deg,#00f0ff,#3b82f6)">🔄 PLAY 10 MORE SPINS</button>
+
+<!-- 777 BONUS POPUP -->
+<div class="bonus-banner" id="bonusOverlay">
+  <div class="bonus-card">
+    <div style="font-size:64px;line-height:1;margin-bottom:6px">🎰7️⃣7️⃣7️⃣🎰</div>
+    <h2 style="color:#fde047;font-size:32px;text-shadow:0 3px 0 #7f1d1d" id="bonusTitle">TRIPLE 777 BONUS!!</h2>
+    <p style="color:#fef3c7;font-size:16px;font-weight:800;margin:10px 0 18px" id="bonusBody">+7,777 BONUS POINTS + 3 FREE SPINS + 3× POWER BOOST!</p>
+    <button class="btn-main" id="btnBonusOk" style="font-size:16px;padding:13px">🔥 CLAIM 777 BONUS &amp; KEEP SPINNING!</button>
+  </div>
+</div>
 
 <script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
   const SLICES = [
-    { label:'👑 KING +1000', pts:1000, mult:0, col:'#f59e0b', msg:'The King Jr. Golden Sovereign Jackpot!' },
-    { label:'⭐ TT 2X MULT', pts:200, mult:2, col:'#9333ea', msg:'The Goddess TT activates 2X Starlight Multiplier!' },
-    { label:'🍀 LUCKY +777', pts:777, mult:0, col:'#10b981', msg:'Baby God Lucky #7 Miracle Bonus!' },
-    { label:'🦋 PRISM +500', pts:500, mult:0, col:'#06b6d4', msg:'Rakesha Prism Wing Rush!' },
-    { label:'❄️ ELI +400', pts:400, mult:0, col:'#2563eb', msg:'Kid Ice God Eli Cryo-Lightning Strike!' },
-    { label:'☄️ ELIAS +600', pts:600, mult:0, col:'#7c3aed', msg:'Super God Elias Star-Shield Slam!' },
-    { label:'🌑 UMBRA -200', pts:-200, mult:0, col:'#e11d48', msg:'Oh no! Lord Umbra Ambush! Spin back stronger!' },
-    { label:'💎 RELIC +1500', pts:1500, mult:0, col:'#eab308', msg:'FIVE COSMIC RELICS UNITE! MEGA JACKPOT!' }
+    { label:'777 MEGA', sub:'JACKPOT!', type:'777', pts:7777, c1:'#dc2626', c2:'#991b1b', txt:'#fde047', msg:'💎 TRIPLE 777 MEGA JACKPOT!!' },
+    { label:'KING JR', sub:'+1,200', type:'hero', hero:'king', pts:1200, c1:'#f59e0b', c2:'#b45309', txt:'#fff', msg:'👑 The King Jr. Golden Sovereign Strike!' },
+    { label:'LUCKY 7', sub:'+777 • 7★', type:'seven', pts:777, c1:'#059669', c2:'#065f46', txt:'#fef08a', msg:'🍀 LUCKY 7 BONUS! +1 Lit on the 7-7-7 Meter!' },
+    { label:'TT 2×', sub:'2× MULT', type:'mult', hero:'goddess_tt', pts:350, mult:2, c1:'#9333ea', c2:'#581c87', txt:'#fff', msg:'⭐ The Goddess TT unleashes 2× Starlight Multiplier!' },
+    { label:'RAKESHA', sub:'+900', type:'hero', hero:'rakesha', pts:900, c1:'#06b6d4', c2:'#0e7490', txt:'#fff', msg:'🦋 Rakesha Prism Wing Sky Bonus!' },
+    { label:'FREE +2', sub:'2 SPINS', type:'freespin', pts:300, extra:2, c1:'#ec4899', c2:'#9d174d', txt:'#fff', msg:'🎁 +2 FREE BONUS SPINS UNLOCKED!' },
+    { label:'ICE ELI', sub:'+800', type:'hero', hero:'ice_eli', pts:800, c1:'#2563eb', c2:'#1e3a8a', txt:'#fff', msg:'❄️ Kid Ice God Eli Cryo-Turbo Surge!' },
+    { label:'UMBRA', sub:'-250', type:'hazard', pts:-250, c1:'#1f2937', c2:'#090d16', txt:'#fb7185', msg:'🌑 Lord Umbra Ambush! Shake it off and spin back!' },
+    { label:'LUCKY 7', sub:'+777 • 7★', type:'seven', pts:777, c1:'#10b981', c2:'#047857', txt:'#fef08a', msg:'🍀 LUCKY 7 BONUS! +1 Lit on the 7-7-7 Meter!' },
+    { label:'ELIAS', sub:'+1,000', type:'hero', hero:'super_elias', pts:1000, c1:'#7c3aed', c2:'#4c1d95', txt:'#fff', msg:'☄️ Super God Elias Star-Shield Slam!' },
+    { label:'VAULT', sub:'MYSTERY', type:'mystery', pts:0, c1:'#d97706', c2:'#78350f', txt:'#fef08a', msg:'🧰 COSMIC MYSTERY VAULT OPENED!' },
+    { label:'3× BOOST', sub:'3× MULT', type:'mult', pts:400, mult:3, c1:'#a21caf', c2:'#701a75', txt:'#fde047', msg:'⚡ TRIPLE 3× COSMIC MULTIPLIER ACTIVATED!' },
+    { label:'LUCKY #7', sub:'+1,500', type:'seven', hero:'lucky7', pts:1500, c1:'#16a34a', c2:'#14532d', txt:'#fef08a', msg:'🍀 Baby God Lucky #7 Miracle! +1 Seven Meter!' },
+    { label:'RELICS', sub:'+2,000', type:'relic', pts:2000, c1:'#eab308', c2:'#a16207', txt:'#050814', msg:'👑 FIVE COSMIC RELICS UNITE! +2,000!' },
+    { label:'LUCKY 7', sub:'+777 • 7★', type:'seven', pts:777, c1:'#dc2626', c2:'#7f1d1d', txt:'#fde047', msg:'🔥 BLAZING RED 7 BONUS! +1 Seven Meter!' },
+    { label:'FREE +1', sub:'+500', type:'freespin', pts:500, extra:1, c1:'#0284c7', c2:'#0c4a6e', txt:'#fff', msg:'✨ EXTRA SPIN + 500 COSMIC BONUS!' }
   ];
-  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-  const cx=180, cy=180, R=170;
-  let angle=0, spinning=false, score=0, spins=10, mult=1;
+
+  // Preload hero portraits for wheel wedges
+  const heroImgs = {};
+  ['king','rakesha','goddess_tt','ice_eli','super_elias','lucky7'].forEach(k => {
+    const im = new Image(); im.src = `/assets/heroes/${k}.jpg`; heroImgs[k] = im;
+  });
+
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const cx = 300, cy = 300, R = 264;
+  let angle = 0, spinning = false, score = 0, spins = 12, mult = 1, bestSpin = 0, sevensLit = 0;
+  let jackpotPool = 77777, bulbPhase = 0, charging = false, power = 0.55, chargeDir = 1;
+  const hist = [];
+
+  // Confetti / Coin burst FX canvas
+  const fx = document.getElementById('fxCanvas'), fctx = fx.getContext('2d');
+  let particles = [];
+  function resizeFx(){ fx.width = window.innerWidth; fx.height = window.innerHeight; }
+  resizeFx(); window.addEventListener('resize', resizeFx);
+  function burstCoins(count = 70) {
+    const cols = ['#fde047','#f59e0b','#ef4444','#22c55e','#38bdf8','#e879f9'];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: fx.width * (0.25 + Math.random() * 0.5),
+        y: fx.height * 0.32,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -6 - Math.random() * 11,
+        r: 4 + Math.random() * 6,
+        col: cols[i % cols.length],
+        rot: Math.random() * 6,
+        vr: (Math.random() - 0.5) * 0.3,
+        life: 95 + Math.random() * 50,
+        is7: i % 5 === 0
+      });
+    }
+  }
 
   function drawWheel() {
-    ctx.clearRect(0,0,360,360);
-    const arc = Math.PI*2 / SLICES.length;
+    ctx.clearRect(0, 0, 600, 600);
+    // Outer brushed-gold bezel
+    const rimGrad = ctx.createRadialGradient(cx, cy, R - 4, cx, cy, R + 32);
+    rimGrad.addColorStop(0, '#78350f');
+    rimGrad.addColorStop(0.35, '#fde047');
+    rimGrad.addColorStop(0.7, '#d97706');
+    rimGrad.addColorStop(1, '#451a03');
+    ctx.beginPath(); ctx.arc(cx, cy, R + 28, 0, Math.PI * 2); ctx.fillStyle = rimGrad; ctx.fill();
+
+    // Inner dark ring
+    ctx.beginPath(); ctx.arc(cx, cy, R + 6, 0, Math.PI * 2); ctx.fillStyle = '#090d1e'; ctx.fill();
+
+    // 32 Animated LED Marquee Chasing Bulbs
+    for (let b = 0; b < 32; b++) {
+      const ba = (b / 32) * Math.PI * 2;
+      const bx = cx + Math.cos(ba) * (R + 17);
+      const by = cy + Math.sin(ba) * (R + 17);
+      const lit = ((b + Math.floor(bulbPhase)) % 2 === 0);
+      ctx.beginPath(); ctx.arc(bx, by, lit ? 5.2 : 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = lit ? (b % 4 === 0 ? '#fef08a' : '#38bdf8') : '#451a03';
+      if (lit) { ctx.shadowColor = '#fde047'; ctx.shadowBlur = 10; }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    const arc = (Math.PI * 2) / SLICES.length;
     SLICES.forEach((s, i) => {
-      const a0 = angle + i*arc, a1 = a0 + arc;
-      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,a0,a1); ctx.closePath();
-      ctx.fillStyle = s.col; ctx.fill();
-      ctx.strokeStyle = '#050814'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.save(); ctx.translate(cx,cy); ctx.rotate(a0 + arc/2);
-      ctx.fillStyle = '#fff'; ctx.font = '900 13px Segoe UI'; ctx.textAlign = 'right';
-      ctx.fillText(s.label, R - 14, 5);
+      const a0 = angle + i * arc, a1 = a0 + arc, mid = a0 + arc / 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
+      const gx = cx + Math.cos(mid) * R, gy = cy + Math.sin(mid) * R;
+      const wg = ctx.createLinearGradient(cx, cy, gx, gy);
+      wg.addColorStop(0.18, s.c2);
+      wg.addColorStop(0.72, s.c1);
+      wg.addColorStop(1, s.c2);
+      ctx.fillStyle = wg; ctx.fill();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Label & portrait on wedge
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(mid);
+      if (s.hero && heroImgs[s.hero] && heroImgs[s.hero].complete && heroImgs[s.hero].naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(R - 36, 0, 17, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(heroImgs[s.hero], R - 53, -17, 34, 34);
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(R - 36, 0, 17, 0, Math.PI * 2);
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+      } else if (s.type === '777' || s.type === 'seven') {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 20px Impact, Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.type === '777' ? '777' : '7', R - 34, 7);
+      }
+      ctx.fillStyle = s.txt;
+      ctx.font = '900 14px Segoe UI';
+      ctx.textAlign = 'right';
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 4;
+      const textX = (s.hero || s.type === '777' || s.type === 'seven') ? R - 58 : R - 20;
+      ctx.fillText(s.label, textX, -1);
+      ctx.font = '800 10.5px Segoe UI';
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillText(s.sub, textX, 12);
       ctx.restore();
+
+      // Brass rim peg between wedges
+      const px = cx + Math.cos(a0) * (R - 5), py = cy + Math.sin(a0) * (R - 5);
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a'; ctx.fill();
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5; ctx.stroke();
     });
-    ctx.beginPath(); ctx.arc(cx,cy,28,0,Math.PI*2); ctx.fillStyle='#050814'; ctx.fill();
-    ctx.strokeStyle='#ffd54f'; ctx.lineWidth=4; ctx.stroke();
-    ctx.fillStyle='#ffd54f'; ctx.font='900 14px sans-serif'; ctx.textAlign='center'; ctx.fillText('GGK', cx, cy+5);
+
+    // Glossy inner hub bevel
+    ctx.beginPath(); ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+    ctx.fillStyle = '#090d1e'; ctx.fill();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5; ctx.stroke();
   }
-  drawWheel();
 
-  const actx=new (window.AudioContext||window.webkitAudioContext)();
-  function tickSfx(f=620){try{if(actx.state==='suspended')actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0.08,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+0.05);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.05);}catch(e){}}
+  function animLoop() {
+    bulbPhase += spinning ? 0.45 : 0.08;
+    jackpotPool += spinning ? 7 : 1;
+    document.getElementById('uJackpot').textContent = jackpotPool.toLocaleString();
+    if (charging && !spinning) {
+      power += chargeDir * 0.032;
+      if (power >= 1) { power = 1; chargeDir = -1; }
+      if (power <= 0.18) { power = 0.18; chargeDir = 1; }
+      document.getElementById('pwrFill').style.width = Math.round(power * 100) + '%';
+      document.getElementById('pwrTxt').textContent = Math.round(power * 100) + '% POWER';
+    }
+    drawWheel();
 
-  document.getElementById('btnSpin').onclick = () => {
-    if (spinning || spins <= 0) return;
-    spinning = true; spins--;
-    document.getElementById('btnSpin').disabled = true;
+    // Update particles
+    if (particles.length) {
+      fctx.clearRect(0, 0, fx.width, fx.height);
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.34; p.rot += p.vr; p.life--;
+        fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot);
+        if (p.is7) {
+          fctx.fillStyle = '#fde047'; fctx.font = '900 18px Impact'; fctx.fillText('7', -5, 6);
+        } else {
+          fctx.fillStyle = p.col; fctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2);
+        }
+        fctx.restore();
+      }
+    } else {
+      fctx.clearRect(0, 0, fx.width, fx.height);
+    }
+    requestAnimationFrame(animLoop);
+  }
+  animLoop();
+
+  const actx = new (window.AudioContext || window.webkitAudioContext)();
+  function tickSfx(f = 580) {
+    try {
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.09, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.045);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.045);
+    } catch (e) {}
+  }
+
+  function updateHud() {
+    document.getElementById('uScore').textContent = score.toLocaleString();
     document.getElementById('uSpins').textContent = spins;
-    let vel = 0.36 + Math.random()*0.22;
+    document.getElementById('uMult').textContent = mult + '×';
+    document.getElementById('uBest').textContent = bestSpin.toLocaleString();
+    for (let i = 0; i < 3; i++) {
+      document.getElementById('sev' + i).classList.toggle('lit', i < sevensLit);
+    }
+    document.getElementById('histRow').innerHTML = hist.slice(0, 7).map(h => `<span class="hist-tag">${h}</span>`).join('');
+  }
+
+  function trigger777Bonus(reason) {
+    const bonusPts = 7777 * mult;
+    score += bonusPts;
+    if (bonusPts > bestSpin) bestSpin = bonusPts;
+    spins += 3;
+    mult = Math.min(12, mult + 2);
+    sevensLit = 0;
+    burstCoins(140);
+    document.getElementById('bonusTitle').textContent = reason;
+    document.getElementById('bonusBody').textContent = `+${bonusPts.toLocaleString()} BONUS POINTS • +3 FREE SPINS • MULTIPLIER NOW ${mult}×!`;
+    document.getElementById('bonusOverlay').classList.add('show');
+    if (window.GGKVoice) {
+      GGKVoice.sfx('victory');
+      GGKVoice.say(`Triple seven mega bonus! You won ${bonusPts} points and three free spins!`, 'announcer', true);
+    }
+    updateHud();
+  }
+
+  document.getElementById('btnBonusOk').onclick = () => {
+    document.getElementById('bonusOverlay').classList.remove('show');
+    if (spins > 0) {
+      document.getElementById('btnSpin').disabled = false;
+      document.getElementById('btnCenterSpin').disabled = false;
+    }
+  };
+
+  function doSpin() {
+    if (spinning || spins <= 0) return;
+    charging = false;
+    spinning = true;
+    spins--;
+    document.getElementById('btnSpin').disabled = true;
+    document.getElementById('btnCenterSpin').disabled = true;
+    updateHud();
+
+    let vel = 0.28 + power * 0.34 + Math.random() * 0.08;
     let lastIdx = -1;
+    const ptr = document.getElementById('pointerEl');
+
     function step() {
-      angle = (angle + vel) % (Math.PI*2);
-      vel *= 0.982;
-      drawWheel();
-      const norm = ((Math.PI*1.5 - angle) % (Math.PI*2) + Math.PI*2) % (Math.PI*2);
-      const idx = Math.floor(norm / (Math.PI*2 / SLICES.length)) % SLICES.length;
-      if (idx !== lastIdx) { lastIdx = idx; tickSfx(480 + idx*40); }
-      if (vel > 0.003) { requestAnimationFrame(step); return; }
+      angle = (angle + vel) % (Math.PI * 2);
+      vel *= 0.985;
+      const norm = ((Math.PI * 1.5 - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      const idx = Math.floor(norm / ((Math.PI * 2) / SLICES.length)) % SLICES.length;
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        tickSfx(460 + (idx % 8) * 45);
+        ptr.style.transform = 'translateX(-50%) rotate(-24deg)';
+        setTimeout(() => { ptr.style.transform = 'translateX(-50%) rotate(0deg)'; }, 55);
+      }
+      if (vel > 0.0028) { requestAnimationFrame(step); return; }
+
       spinning = false;
       const sl = SLICES[idx];
-      const delta = sl.pts > 0 ? sl.pts * mult : sl.pts;
-      score = Math.max(0, score + delta);
-      if (sl.mult) mult = Math.min(8, mult * sl.mult);
-      document.getElementById('uScore').textContent = score.toLocaleString();
-      document.getElementById('uMult').textContent = mult;
-      document.getElementById('log').textContent = `${sl.msg} (${delta>=0?'+':''}${delta} pts!)`;
-      if (window.GGKVoice) {
-        GGKVoice.sfx(sl.pts > 0 ? 'powerup' : 'hit');
+      let earned = 0;
+      let msg = sl.msg;
+      let triggeredBonus = false;
+
+      if (sl.type === '777') {
+        hist.unshift('💎 777 MEGA!');
+        triggeredBonus = true;
+        trigger777Bonus('💎 777 MEGA JACKPOT!!');
+      } else if (sl.type === 'seven') {
+        earned = sl.pts * mult;
+        score += earned;
+        sevensLit++;
+        hist.unshift(`🍀 7 (+${earned})`);
+        burstCoins(55);
+        if (sevensLit >= 3) {
+          triggeredBonus = true;
+          trigger777Bonus('🎰 7-7-7 METER COMPLETE!!');
+        } else {
+          msg = `${sl.msg} (+${earned.toLocaleString()} pts • ${sevensLit}/3 Sevens lit!)`;
+        }
+      } else if (sl.type === 'mystery') {
+        const rolls = [777, 1500, 2500, 3777];
+        const r = rolls[Math.floor(Math.random() * rolls.length)];
+        earned = r * mult;
+        score += earned;
+        if (r === 777 || r === 3777) sevensLit = Math.min(3, sevensLit + 1);
+        hist.unshift(`🧰 +${earned}`);
+        burstCoins(65);
+        if (sevensLit >= 3) {
+          triggeredBonus = true;
+          trigger777Bonus('🧰 MYSTERY 777 BONUS!!');
+        } else {
+          msg = `🧰 MYSTERY VAULT: +${earned.toLocaleString()} Cosmic Points!`;
+        }
+      } else if (sl.type === 'freespin') {
+        earned = sl.pts * mult;
+        score += earned;
+        spins += sl.extra;
+        hist.unshift(`🎁 +${sl.extra} SPINS`);
+        burstCoins(45);
+        msg = `${sl.msg} (+${earned.toLocaleString()} pts!)`;
+      } else if (sl.type === 'mult') {
+        earned = sl.pts * mult;
+        score += earned;
+        mult = Math.min(12, mult * sl.mult);
+        hist.unshift(`⚡ ${mult}×`);
+        burstCoins(45);
+        msg = `${sl.msg} (+${earned.toLocaleString()} pts • Now ${mult}×!)`;
+      } else if (sl.pts > 0) {
+        earned = sl.pts * mult;
+        score += earned;
+        hist.unshift(`${sl.label} +${earned}`);
+        if (earned >= 1200) burstCoins(45);
+        msg = `${sl.msg} (+${earned.toLocaleString()} pts!)`;
+      } else {
+        score = Math.max(0, score + sl.pts);
+        hist.unshift(`🌑 ${sl.pts}`);
+        msg = `${sl.msg} (${sl.pts} pts)`;
+      }
+
+      if (earned > bestSpin) bestSpin = earned;
+      updateHud();
+      document.getElementById('log').textContent = msg;
+
+      if (!triggeredBonus && window.GGKVoice) {
+        GGKVoice.sfx(sl.pts < 0 ? 'hit' : earned >= 1500 ? 'victory' : 'powerup');
         GGKVoice.say(sl.msg, sl.pts < 0 ? 'boss' : 'announcer', true);
       }
-      if (spins > 0) { document.getElementById('btnSpin').disabled = false; }
-      else {
-        document.getElementById('btnAgain').style.display = 'inline-block';
-        document.getElementById('log').textContent = `🏆 GAME OVER! Final Cosmic Score: ${score.toLocaleString()} — Saved to Leaderboard!`;
-        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`Wheel complete! Final cosmic score ${score} points!`, 'announcer', true); }
-        fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:'chicago-hero-wheel',score,hero:'Chicago Squad'})}).catch(()=>{});
+
+      if (spins > 0) {
+        if (!triggeredBonus) {
+          document.getElementById('btnSpin').disabled = false;
+          document.getElementById('btnCenterSpin').disabled = false;
+        }
+      } else if (!triggeredBonus) {
+        document.getElementById('btnAgain').style.display = 'block';
+        document.getElementById('log').textContent = `🏆 FINAL COSMIC SCORE: ${score.toLocaleString()} — Saved to Chicago Leaderboard!`;
+        if (window.GGKVoice) {
+          GGKVoice.sfx('victory');
+          GGKVoice.say(`Mega wheel complete! Final score ${score} points!`, 'announcer', true);
+        }
+        fetch('/api/scores', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ game_id: 'chicago-hero-wheel', score, hero: 'Chicago Mega Wheel 777' })
+        }).catch(() => {});
       }
     }
     step();
-  };
+  }
+
+  const btnSpin = document.getElementById('btnSpin');
+  const btnCenter = document.getElementById('btnCenterSpin');
+  function startCharge(e) {
+    if (spinning || spins <= 0) return;
+    if (e.type === 'touchstart') e.preventDefault();
+    charging = true; power = 0.22; chargeDir = 1;
+  }
+  function releaseCharge() {
+    if (!charging) return;
+    doSpin();
+  }
+  btnSpin.addEventListener('mousedown', startCharge);
+  btnSpin.addEventListener('touchstart', startCharge, { passive: false });
+  btnSpin.addEventListener('mouseup', releaseCharge);
+  btnSpin.addEventListener('touchend', releaseCharge);
+  btnSpin.addEventListener('click', () => { if (!charging && !spinning && spins > 0) { power = 0.65 + Math.random() * 0.3; doSpin(); } });
+  btnCenter.onclick = () => { if (!spinning && spins > 0) { power = 0.72 + Math.random() * 0.25; doSpin(); } };
 
   document.getElementById('btnAgain').onclick = () => {
-    score=0; spins=10; mult=1;
-    document.getElementById('uScore').textContent='0';
-    document.getElementById('uSpins').textContent='10';
-    document.getElementById('uMult').textContent='1';
-    document.getElementById('btnSpin').disabled=false;
-    document.getElementById('btnAgain').style.display='none';
-    document.getElementById('log').textContent='Fresh 10 Spins! Tap SPIN to beat your record!';
+    score = 0; spins = 12; mult = 1; bestSpin = 0; sevensLit = 0; hist.length = 0;
+    document.getElementById('btnSpin').disabled = false;
+    document.getElementById('btnCenterSpin').disabled = false;
+    document.getElementById('btnAgain').style.display = 'none';
+    document.getElementById('log').textContent = 'Fresh 12 Spins! Chase the 7-7-7 Bonus Meter & 💎 777 Mega Jackpot!';
+    updateHud();
   };
+  updateHud();
 })();
 </script>
 </body>

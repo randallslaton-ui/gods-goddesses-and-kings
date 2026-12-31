@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🔴 Chicago Crown Checkers — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#24104b,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #fde047;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(250,204,21,.3);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+  
+</style>
+</head>
+<body>
+<h1>🔴 Chicago Crown Checkers</h1>
+<p class="sub">Jump & capture all of Lord Umbra's Purple Shadow Checkers! Reach the top row to earn a Golden Crown King!</p>
+<div class="hud"><div class="pill">👑 YOUR PIECES: <span id="p1">12</span></div><div class="pill" style="color:#c084fc">😈 SHADOW: <span id="p2">12</span></div></div>
+<div id="board" style="display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,432px);aspect-ratio:1;border:4px solid #fde047;border-radius:12px;overflow:hidden"></div>
+<div class="bar"><button class="btn" id="btnNew">🔄 NEW CHECKERS MATCH</button></div>
+<div class="msg" id="msg">Tap a Gold Checker to highlight legal diagonal moves & jumps!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  let B,sel=null,moves=[],turn=1,over=false;
+  function init(){
+    B=Array.from({length:8},()=>Array(8).fill(0));
+    for(let r=0;r<3;r++)for(let c=0;c<8;c++)if((r+c)%2)B[r][c]=-1;
+    for(let r=5;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2)B[r][c]=1;
+    sel=null;moves=[];turn=1;over=false;render();
+  }
+  function getMoves(r,c){
+    const v=B[r][c];if(!v)return[];const side=Math.sign(v),king=Math.abs(v)===2;
+    const dirs=king?[[-1,-1],[-1,1],[1,-1],[1,1]]:side===1?[[-1,-1],[-1,1]]:[[1,-1],[1,1]];
+    const out=[];
+    dirs.forEach(([dr,dc])=>{
+      const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;
+      if(r1>=0&&r1<8&&c1>=0&&c1<8&&B[r1][c1]===0)out.push({r:r1,c:c1,jump:null});
+      if(r2>=0&&r2<8&&c2>=0&&c2<8&&Math.sign(B[r1]?.[c1]||0)===-side&&B[r2][c2]===0)out.push({r:r2,c:c2,jump:[r1,c1]});
+    });
+    return out;
+  }
+  function apply(r0,c0,m){
+    let v=B[r0][c0];B[r0][c0]=0;if(m.jump){B[m.jump[0]][m.jump[1]]=0;if(window.GGKVoice)GGKVoice.sfx('coin');}
+    if(v===1&&m.r===0)v=2;if(v===-1&&m.r===7)v=-2;B[m.r][m.c]=v;
+  }
+  function checkWin(){
+    const c1=B.flat().filter(x=>x>0).length,c2=B.flat().filter(x=>x<0).length;
+    document.getElementById('p1').textContent=c1;document.getElementById('p2').textContent=c2;
+    if(!c2){over=true;document.getElementById('msg').textContent='👑 YOU WON CROWN CHECKERS! +1200 pts!';if(window.GGKVoice)GGKVoice.sfx('victory');ggkPostScore('chicago-checkers-battle',1200+c1*100,'Crown Tactician');}
+    if(!c1){over=true;document.getElementById('msg').textContent='😈 Shadow Legion won! Tap NEW CHECKERS MATCH!';}
+  }
+  function ai(){
+    if(over)return;const all=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(B[r][c]<0)getMoves(r,c).forEach(m=>all.push({r,c,m,sc:(m.jump?20:0)+Math.random()*3}));
+    if(!all.length){over=true;document.getElementById('msg').textContent='👑 VICTORY! Shadow Legion has no moves!';return;}
+    all.sort((a,b)=>b.sc-a.sc);apply(all[0].r,all[0].c,all[0].m);turn=1;render();checkWin();
+  }
+  function render(){
+    const el=document.getElementById('board');el.innerHTML='';
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      const mv=moves.find(m=>m.r===r&&m.c===c),sq=document.createElement('button');
+      sq.style.cssText=`border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:${mv?'#22c55e':(r+c)%2?'#1e1b4b':'#334155'}`;
+      const v=B[r][c];
+      if(v){
+        const d=document.createElement('div');
+        d.style.cssText=`width:74%;height:74%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;background:${v>0?'linear-gradient(135deg,#fde047,#d97706)':'linear-gradient(135deg,#a855f7,#581c87)'};border:2.5px solid ${sel&&sel[0]===r&&sel[1]===c?'#00f0ff':'#fff'};color:#050814`;
+        d.textContent=Math.abs(v)===2?'👑':'';sq.appendChild(d);
+      }
+      sq.onclick=()=>{
+        if(over||turn!==1)return;
+        if(mv&&sel){apply(sel[0],sel[1],mv);sel=null;moves=[];turn=-1;render();checkWin();setTimeout(ai,300);}
+        else if(B[r][c]>0){sel=[r,c];moves=getMoves(r,c);render();}
+        else{sel=null;moves=[];render();}
+      };
+      el.appendChild(sq);
+    }
+    checkWin();
+  }
+  document.getElementById('btnNew').onclick=init;init();
+})();
+</script>
+</body>
+</html>

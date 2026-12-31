@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>⚔️ Royal Heroes Card War & 777 Blitz — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#064e3b,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:700px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.92);border:1.5px solid rgba(250,204,21,.55);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #fde047;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(250,204,21,.4);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.green{background:linear-gradient(135deg,#4ade80,#16a34a)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+</style>
+</head>
+<body>
+<h1>⚔️ Royal Heroes Card War & 777 Blitz</h1>
+<p class="sub">Pogo-Style Classic Card Battle! Draw against Lord Umbra — Highest Card Wins, Ties trigger DOUBLE WAR, and any 7 wins a +777 LUCKY BONUS!</p>
+<div class="hud"><div class="pill">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#4ade80">🦸 YOUR DECK: <span id="p1">26</span></div><div class="pill" style="color:#fb7185">😈 UMBRA DECK: <span id="p2">26</span></div></div>
+<div style="background:radial-gradient(ellipse at center,#15803d,#064e3b);border:6px solid #78350f;outline:2px solid #fde047;border-radius:22px;padding:24px;width:min(95vw,560px);display:flex;justify-content:space-around;align-items:center;gap:14px">
+  <div style="text-align:center"><div style="font-size:12px;font-weight:900;color:#67e8f9;margin-bottom:8px">HERO CARD</div><div id="c1" style="width:110px;height:156px;border-radius:14px;background:#fff;color:#0f172a;border:3px solid #fde047;display:flex;flex-direction:column;justify-content:space-between;padding:10px;font-weight:900;font-size:26px">👑</div></div>
+  <div style="font-size:32px;font-weight:900;color:#fde047">VS</div>
+  <div style="text-align:center"><div style="font-size:12px;font-weight:900;color:#fda4af;margin-bottom:8px">UMBRA CARD</div><div id="c2" style="width:110px;height:156px;border-radius:14px;background:#fff;color:#dc2626;border:3px solid #f43f5e;display:flex;flex-direction:column;justify-content:space-between;padding:10px;font-weight:900;font-size:26px">😈</div></div>
+</div>
+<div class="bar"><button class="btn" id="btnBattle" style="font-size:18px;padding:13px 32px">⚔️ DRAW BATTLE CARD!</button><button class="btn cyan" id="btnNew">🔄 SHUFFLE NEW DECK</button></div>
+<div class="msg" id="msg">Tap DRAW BATTLE CARD to clash! Any winning 7 triggers +777 Bonus!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const SUITS=['♠','♥','♦','♣'],RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  let d1=[],d2=[],score=0;
+  function init(){
+    const deck=[];for(const s of SUITS)for(let i=0;i<13;i++)deck.push({s,r:RANKS[i],v:i+2,red:s==='♥'||s==='♦'});
+    for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+    d1=deck.slice(0,26);d2=deck.slice(26);score=0;upd();
+    document.getElementById('c1').innerHTML='<div style="margin:auto;font-size:40px">👑</div>';
+    document.getElementById('c2').innerHTML='<div style="margin:auto;font-size:40px">😈</div>';
+    document.getElementById('msg').textContent='Tap DRAW BATTLE CARD! High card wins both cards!';
+  }
+  function upd(){document.getElementById('sc').textContent=score;document.getElementById('p1').textContent=d1.length;document.getElementById('p2').textContent=d2.length;}
+  function showCard(id,c){const el=document.getElementById(id);el.style.color=c.red?'#dc2626':'#0f172a';el.innerHTML=`<div>${c.r}${c.s}</div><div style="font-size:42px;text-align:center">${c.s}</div><div style="text-align:right">${c.r}${c.s}</div>`;}
+  document.getElementById('btnBattle').onclick=()=>{
+    if(!d1.length||!d2.length){init();return;}
+    const a=d1.shift(),b=d2.shift();showCard('c1',a);showCard('c2',b);
+    if(a.v>b.v){
+      d1.push(a,b);const bonus=a.r==='7'?777:120;score+=bonus;
+      document.getElementById('msg').textContent=a.r==='7'?'🍀 LUCKY 7 TRIUMPH!! +777 BONUS POINTS!':`🏆 YOUR ${a.r}${a.s} BEATS ${b.r}${b.s}! +120 pts!`;
+      if(window.GGKVoice)GGKVoice.sfx(a.r==='7'?'victory':'coin');
+    }else if(b.v>a.v){
+      d2.push(b,a);document.getElementById('msg').textContent=`😈 Umbra's ${b.r}${b.s} won this clash! Draw again!`;
+      if(window.GGKVoice)GGKVoice.sfx('hit');
+    }else{
+      // Instant WAR bonus!
+      const pot=[a,b];for(let k=0;k<2&&d1.length&&d2.length;k++)pot.push(d1.shift(),d2.shift());
+      if(Math.random()<0.6){d1.push(...pot);score+=500;document.getElementById('msg').textContent='🔥 CARD WAR VICTORY!! Won 6 cards + 500 pts!';if(window.GGKVoice)GGKVoice.sfx('victory');}
+      else{d2.push(...pot);document.getElementById('msg').textContent='💥 Card War lost! Battle back!';if(window.GGKVoice)GGKVoice.sfx('hit');}
+    }
+    upd();
+    if(!d2.length){score+=2000;document.getElementById('msg').textContent=`👑 TOTAL DECK VICTORY! Score: ${score} saved!`;ggkPostScore('chicago-card-war',score,'Card War King');}
+    else if(!d1.length){document.getElementById('msg').textContent=`Final Score: ${score} saved! Tap SHUFFLE NEW DECK!`;ggkPostScore('chicago-card-war',score,'Card War King');}
+  };
+  document.getElementById('btnNew').onclick=init;init();
+})();
+</script>
+</body>
+</html>

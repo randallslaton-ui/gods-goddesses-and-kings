@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🎳 Chicago Starlight Pro Bowling — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#312e81,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #fde047;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(250,204,21,.4);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+</style>
+</head>
+<body>
+<h1>🎳 Chicago Starlight Pro Bowling</h1>
+<p class="sub">Position your bowling ball with Left/Right (or Click), then hit ROLL for Strikes & Spares across 10 Frames!</p>
+<div class="hud"><div class="pill">🎳 FRAME: <span id="fr">1</span>/10</div><div class="pill" style="color:#fde047">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#4ade80">⚡ STRIKES: <span id="sk">0</span></div></div>
+<canvas id="cv" width="360" height="520"></canvas>
+<div class="bar"><button class="btn cyan" id="bL">◀ LEFT</button><button class="btn" id="btnRoll">🎳 ROLL BALL!</button><button class="btn cyan" id="bR">RIGHT ▶</button><button class="btn red" id="btnNew">🔄 NEW GAME</button></div>
+<div class="msg" id="msg">Line up your shot and press ROLL BALL (or Space)!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=520;
+  let pins=[],ball,frame=1,rollNum=1,score=0,strikes=0,rolling=false,aimX=180,spinOff=0;
+  function setPins(){
+    pins=[];const rows=[[0],[-18,18],[-36,0,36],[-54,-18,18,54]];
+    rows.forEach((r,ri)=>r.forEach(ox=>pins.push({x:W/2+ox,y:120-ri*24,up:true})));
+  }
+  function resetBall(){ball={x:aimX,y:460,vx:0,vy:0};rolling=false;}
+  function start(){frame=1;rollNum=1;score=0;strikes=0;setPins();resetBall();upd();document.getElementById('msg').textContent='Line up and click ROLL BALL!';}
+  function upd(){document.getElementById('fr').textContent=Math.min(10,frame);document.getElementById('sc').textContent=score;document.getElementById('sk').textContent=strikes;}
+  function roll(){
+    if(rolling||frame>10)return;
+    rolling=true;ball.x=aimX;ball.y=460;ball.vx=Math.sin(spinOff)*1.4;ball.vy=-10.5;
+    if(window.GGKVoice)GGKVoice.sfx('start');
+  }
+  function loop(){
+    ctx.fillStyle='#1e1b4b';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#b45309';ctx.fillRect(55,0,250,H);
+    ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.strokeRect(55,0,250,H);
+    spinOff+=0.05;
+    if(rolling){
+      ball.x+=ball.vx;ball.y+=ball.vy;
+      pins.forEach(p=>{
+        if(p.up&&Math.hypot(ball.x-p.x,ball.y-p.y)<26){
+          p.up=false;score+=15;if(window.GGKVoice)GGKVoice.sfx('coin');
+          // Chain reaction nearby pins!
+          pins.forEach(q=>{if(q.up&&Math.hypot(p.x-q.x,p.y-q.y)<40&&Math.random()<0.72){q.up=false;score+=15;}});
+        }
+      });
+      if(ball.y<20){
+        rolling=false;const rem=pins.filter(p=>p.up).length;
+        if(rem===0&&rollNum===1){strikes++;score+=100;document.getElementById('msg').textContent='⚡ STRIKE!! +100 BONUS!';if(window.GGKVoice)GGKVoice.sfx('victory');frame++;rollNum=1;setPins();}
+        else if(rem===0){score+=50;document.getElementById('msg').textContent='✨ SPARE!! +50 BONUS!';if(window.GGKVoice)GGKVoice.sfx('victory');frame++;rollNum=1;setPins();}
+        else if(rollNum===1){rollNum=2;document.getElementById('msg').textContent=`${10-rem} pins down — Roll #2 for the Spare!`;}
+        else{frame++;rollNum=1;setPins();document.getElementById('msg').textContent=`Frame ${Math.min(10,frame)} — Roll for a Strike!`;}
+        if(frame>10){document.getElementById('msg').textContent=`🏆 10 FRAMES COMPLETE! Final Score: ${score} (${strikes} strikes)!`;ggkPostScore('chicago-bowling-strike',score,'Starlight Bowler');}
+        resetBall();upd();
+      }
+    }else{ball.x=aimX;}
+    pins.forEach(p=>{if(!p.up)return;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#dc2626';ctx.lineWidth=2;ctx.stroke();});
+    ctx.fillStyle='#00f0ff';ctx.beginPath();ctx.arc(ball.x,ball.y,18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.stroke();
+    requestAnimationFrame(loop);
+  }
+  document.getElementById('bL').onclick=()=>{aimX=Math.max(85,aimX-22);};
+  document.getElementById('bR').onclick=()=>{aimX=Math.min(275,aimX+22);};
+  document.getElementById('btnRoll').onclick=roll;document.getElementById('btnNew').onclick=start;
+  window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')aimX=Math.max(85,aimX-18);if(e.key==='ArrowRight')aimX=Math.min(275,aimX+18);if(e.key===' '){e.preventDefault();roll();}});
+  start();loop();
+})();
+</script>
+</body>
+</html>

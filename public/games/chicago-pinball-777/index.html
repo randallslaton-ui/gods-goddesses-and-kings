@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🎰 Chicago Heroes 777 Neon Pinball — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#3b0764,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #f43f5e;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(244,63,94,.4);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+  
+</style>
+</head>
+<body>
+<h1>🎰 Chicago Heroes 777 Neon Pinball</h1>
+<p class="sub">Left/Right Arrows (or Z / M / Buttons) control Flippers — smash the 777 Bumpers for Mega Jackpot Combos!</p>
+<div class="hud"><div class="pill">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#00f0ff">⚪ BALLS: <span id="bl">3</span></div><div class="pill" style="color:#f43f5e">🔥 777 HITS: <span id="h7">0</span></div></div>
+<canvas id="cv" width="400" height="580"></canvas>
+<div class="bar"><button class="btn cyan" id="bLF">◀ LEFT FLIPPER (Z)</button><button class="btn" id="btnLaunch">🚀 LAUNCH</button><button class="btn cyan" id="bRF">RIGHT FLIPPER (M) ▶</button></div>
+<div class="msg" id="msg">Tap LAUNCH (or Space) and keep the glowing pinball alive!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=400,H=580;
+  const BUMPERS=[{x:200,y:135,r:34,pts:777,lbl:'777',c:'#dc2626'},{x:110,y:220,r:26,pts:250,lbl:'7',c:'#f59e0b'},{x:290,y:220,r:26,pts:250,lbl:'7',c:'#9333ea'},{x:200,y:285,r:24,pts:300,lbl:'★',c:'#06b6d4'}];
+  let ball,balls=3,score=0,hits7=0,lFlip=false,rFlip=false,inPlay=false;
+  function launch(){
+    if(balls<=0){balls=3;score=0;hits7=0;}
+    if(inPlay)return;
+    ball={x:W-34,y:480,vx:-2.2-Math.random()*2.5,vy:-15.5-Math.random()*2.5};inPlay=true;upd();
+    if(window.GGKVoice)GGKVoice.sfx('start');
+  }
+  function upd(){document.getElementById('sc').textContent=score.toLocaleString();document.getElementById('bl').textContent=balls;document.getElementById('h7').textContent=hits7;}
+  function loop(){
+    ctx.fillStyle='#080a1c';ctx.fillRect(0,0,W,H);
+    // Side walls & sloped gutters
+    ctx.strokeStyle='#fde047';ctx.lineWidth=4;ctx.strokeRect(8,8,W-16,H-16);
+    BUMPERS.forEach(b=>{
+      ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font='900 16px Impact';ctx.textAlign='center';ctx.fillText(b.lbl,b.x,b.y+6);
+    });
+    // Flippers
+    const la=lFlip?-0.45:0.32, ra=rFlip?Math.PI+0.45:Math.PI-0.32;
+    [[110,515,la],[290,515,ra]].forEach(([fx,fy,fa])=>{
+      ctx.save();ctx.translate(fx,fy);ctx.rotate(fa);
+      ctx.fillStyle='#38bdf8';ctx.fillRect(0,-7,78,14);ctx.restore();
+    });
+    if(inPlay&&ball){
+      ball.x+=ball.vx;ball.y+=ball.vy;ball.vy+=0.26;
+      if(ball.x<20){ball.x=20;ball.vx=Math.abs(ball.vx)*0.92;}
+      if(ball.x>W-20){ball.x=W-20;ball.vx=-Math.abs(ball.vx)*0.92;}
+      if(ball.y<20){ball.y=20;ball.vy=Math.abs(ball.vy)*0.9;}
+      BUMPERS.forEach(b=>{
+        const dx=ball.x-b.x,dy=ball.y-b.y,d=Math.hypot(dx,dy);
+        if(d<b.r+11&&d>0){
+          const nx=dx/d,ny=dy/d;ball.x=b.x+nx*(b.r+12);ball.y=b.y+ny*(b.r+12);
+          ball.vx=nx*8.5;ball.vy=ny*8.5;score+=b.pts;if(b.lbl.includes('7'))hits7++;
+          if(window.GGKVoice)GGKVoice.sfx(b.pts>=777?'victory':'coin');upd();
+        }
+      });
+      // Flipper bounce zone
+      if(ball.y>485&&ball.y<535){
+        if(ball.x>=95&&ball.x<=195&&lFlip){ball.vy=-13.5;ball.vx+=2.2;if(window.GGKVoice)GGKVoice.sfx('laser');}
+        else if(ball.x>=205&&ball.x<=305&&rFlip){ball.vy=-13.5;ball.vx-=2.2;if(window.GGKVoice)GGKVoice.sfx('laser');}
+        else if(ball.x<95){ball.vx=3.5;ball.vy=-2;}
+        else if(ball.x>305){ball.vx=-3.5;ball.vy=-2;}
+      }
+      if(ball.y>H+10){
+        inPlay=false;balls--;upd();if(window.GGKVoice)GGKVoice.sfx('hit');
+        if(balls<=0){document.getElementById('msg').textContent=`🏆 GAME OVER! Score: ${score.toLocaleString()} saved!`;ggkPostScore('chicago-pinball-777',score,'Pinball 777');}
+        else document.getElementById('msg').textContent=`${balls} ball(s) left — tap LAUNCH!`;
+      }
+      ctx.fillStyle='#fef08a';ctx.shadowColor='#fde047';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(ball.x,ball.y,11,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    }
+    requestAnimationFrame(loop);
+  }
+  const bL=document.getElementById('bLF'),bR=document.getElementById('bRF');
+  bL.onpointerdown=()=>lFlip=true;bL.onpointerup=bL.onpointerleave=()=>lFlip=false;
+  bR.onpointerdown=()=>rFlip=true;bR.onpointerup=bR.onpointerleave=()=>rFlip=false;
+  document.getElementById('btnLaunch').onclick=launch;
+  window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='z')lFlip=true;if(e.key==='ArrowRight'||e.key==='m')rFlip=true;if(e.key===' '){e.preventDefault();launch();}});
+  window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='z')lFlip=false;if(e.key==='ArrowRight'||e.key==='m')rFlip=false;});
+  loop();
+})();
+</script>
+</body>
+</html>

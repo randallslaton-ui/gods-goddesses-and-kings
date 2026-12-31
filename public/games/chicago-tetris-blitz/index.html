@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🏙️ Willis Tower Block Drop — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#0c2d48,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #00f0ff;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(0,240,255,.35);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+  
+</style>
+</head>
+<body>
+<h1>🏙️ Willis Tower Block Drop</h1>
+<p class="sub">Stack & clear glowing neon skyscraper floors! Left/Right = Move, Up = Rotate, Down = Soft Drop, Space = Hard Drop!</p>
+<div class="hud"><div class="pill">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#00f0ff">🧱 LINES: <span id="ln">0</span></div><div class="pill" style="color:#c084fc">⚡ LEVEL: <span id="lv">1</span></div></div>
+<canvas id="cv" width="300" height="540"></canvas>
+<div class="bar"><button class="btn" id="btnStart">▶ PLAY</button><button class="btn cyan" id="bL">◀</button><button class="btn cyan" id="bRot">↻</button><button class="btn cyan" id="bR">▶</button><button class="btn red" id="bDrop">⬇ DROP</button></div>
+<div class="msg" id="msg">Clear 4 lines at once for a Chicago Skyscraper Tetris!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=10,H=18,S=30;
+  const SHAPES=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
+  const COLS=['#00f0ff','#fde047','#c084fc','#f59e0b','#3b82f6','#22c55e','#f43f5e'];
+  let grid,cur,score=0,lines=0,level=1,running=false,timer=0,last=0;
+  function newPiece(){const i=Math.floor(Math.random()*SHAPES.length);return{m:SHAPES[i].map(r=>[...r]),c:COLS[i],x:3,y:0};}
+  function collide(p,ox=0,oy=0,m=p.m){
+    for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x]){
+      const nx=p.x+x+ox,ny=p.y+y+oy;
+      if(nx<0||nx>=W||ny>=H||(ny>=0&&grid[ny][nx]))return true;
+    }return false;
+  }
+  function merge(){cur.m.forEach((r,y)=>r.forEach((v,x)=>{if(v&&cur.y+y>=0)grid[cur.y+y][cur.x+x]=cur.c;}));}
+  function sweep(){
+    let cleared=0;
+    for(let y=H-1;y>=0;y--){if(grid[y].every(v=>v)){grid.splice(y,1);grid.unshift(Array(W).fill(0));cleared++;y++;}}
+    if(cleared){lines+=cleared;score+=[0,150,400,900,2000][cleared]*level;level=1+Math.floor(lines/8);
+      if(window.GGKVoice)GGKVoice.sfx(cleared>=4?'victory':'coin');updateHud();}
+  }
+  function updateHud(){document.getElementById('sc').textContent=score;document.getElementById('ln').textContent=lines;document.getElementById('lv').textContent=level;}
+  function drop(){
+    if(!running)return;
+    if(!collide(cur,0,1)){cur.y++;return;}
+    merge();sweep();cur=newPiece();
+    if(collide(cur,0,0)){running=false;document.getElementById('msg').textContent=`🏙️ Tower Complete! Score: ${score} saved!`;if(window.GGKVoice)GGKVoice.sfx('gameover');ggkPostScore('chicago-tetris-blitz',score,'Willis Builder');}
+  }
+  function rotate(){const m=cur.m[0].map((_,i)=>cur.m.map(r=>r[i]).reverse());if(!collide(cur,0,0,m))cur.m=m;}
+  function draw(){
+    ctx.fillStyle='#050816';ctx.fillRect(0,0,300,540);
+    ctx.strokeStyle='rgba(255,255,255,.06)';
+    for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*S,0);ctx.lineTo(x*S,540);ctx.stroke();}
+    for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*S);ctx.lineTo(300,y*S);ctx.stroke();}
+    if(grid)grid.forEach((r,y)=>r.forEach((c,x)=>{if(c){ctx.fillStyle=c;ctx.fillRect(x*S+1,y*S+1,S-2,S-2);}}));
+    if(cur){
+      let gy=cur.y;while(!collide(cur,0,gy-cur.y+1))gy++;
+      cur.m.forEach((r,y)=>r.forEach((v,x)=>{if(v){ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect((cur.x+x)*S+2,(gy+y)*S+2,S-4,S-4);}}));
+      cur.m.forEach((r,y)=>r.forEach((v,x)=>{if(v){ctx.fillStyle=cur.c;ctx.fillRect((cur.x+x)*S+1,(cur.y+y)*S+1,S-2,S-2);}}));
+    }
+  }
+  function loop(t){if(!last)last=t;const dt=t-last;last=t;if(running){timer+=dt;if(timer>Math.max(110,560-level*45)){timer=0;drop();}}draw();requestAnimationFrame(loop);}
+  function start(){grid=Array.from({length:H},()=>Array(W).fill(0));cur=newPiece();score=0;lines=0;level=1;running=true;updateHud();document.getElementById('msg').textContent='Build & clear lines!';if(window.GGKVoice)GGKVoice.sfx('start');}
+  document.getElementById('btnStart').onclick=start;
+  document.getElementById('bL').onclick=()=>{if(running&&!collide(cur,-1,0))cur.x--;};
+  document.getElementById('bR').onclick=()=>{if(running&&!collide(cur,1,0))cur.x++;};
+  document.getElementById('bRot').onclick=()=>{if(running)rotate();};
+  document.getElementById('bDrop').onclick=()=>{if(!running)return;while(!collide(cur,0,1))cur.y++;drop();};
+  window.addEventListener('keydown',e=>{if(!running)return;if(e.key==='ArrowLeft'){e.preventDefault();if(!collide(cur,-1,0))cur.x--;}else if(e.key==='ArrowRight'){e.preventDefault();if(!collide(cur,1,0))cur.x++;}else if(e.key==='ArrowUp'){e.preventDefault();rotate();}else if(e.key==='ArrowDown'){e.preventDefault();drop();}else if(e.key===' '){e.preventDefault();while(!collide(cur,0,1))cur.y++;drop();}});
+  grid=Array.from({length:H},()=>Array(W).fill(0));requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

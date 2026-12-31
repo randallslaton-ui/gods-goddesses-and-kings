@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>👑 Chicago Hero Relic 2048 — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#24104b,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #fde047;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(250,204,21,.3);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+  
+</style>
+</head>
+<body>
+<h1>👑 Chicago Hero Relic 2048</h1>
+<p class="sub">Slide with Arrow Keys / WASD / Swipe to merge matching Chicago Hero Relics all the way to the 2048 Sovereign Crown!</p>
+<div class="hud"><div class="pill">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#4ade80">👑 BEST: <span id="bs">0</span></div></div>
+<div id="board" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#0b1126;border:3px solid #fde047;border-radius:18px;padding:12px;width:min(94vw,430px);aspect-ratio:1"></div>
+<div class="bar"><button class="btn" id="btnNew">🔄 NEW GAME</button><button class="btn cyan" id="mL">◀</button><button class="btn cyan" id="mU">▲</button><button class="btn cyan" id="mD">▼</button><button class="btn cyan" id="mR">▶</button></div>
+<div class="msg" id="msg">Merge matching numbers to forge the 2048 Crown of Stars!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const COLS={0:'#111833',2:'#1e3a8a',4:'#1d4ed8',8:'#0284c7',16:'#0d9488',32:'#059669',64:'#65a30d',128:'#ca8a04',256:'#d97706',512:'#ea580c',1024:'#dc2626',2048:'#9333ea'};
+  let grid,score=0,best=+localStorage.getItem('ggk_2048_best')||0;
+  document.getElementById('bs').textContent=best;
+  function init(){grid=Array.from({length:4},()=>[0,0,0,0]);score=0;addTile();addTile();render();document.getElementById('msg').textContent='Slide tiles with Arrow Keys or buttons!';}
+  function addTile(){const emp=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!grid[r][c])emp.push([r,c]);if(!emp.length)return;const[r,c]=emp[Math.floor(Math.random()*emp.length)];grid[r][c]=Math.random()<0.9?2:4;}
+  function render(){
+    const b=document.getElementById('board');b.innerHTML='';
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+      const v=grid[r][c],d=document.createElement('div');
+      d.style.cssText=`background:${COLS[v]||'#be123c'};border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:${v>=1024?24:v>=128?28:34}px;color:${v?'#fff':'transparent'};box-shadow:${v?'0 4px 14px rgba(0,0,0,.5)':'inset 0 0 12px rgba(0,0,0,.6)'};border:2px solid ${v>=128?'#fde047':'rgba(255,255,255,.12)'}`;
+      d.textContent=v||'';b.appendChild(d);
+    }
+    document.getElementById('sc').textContent=score;
+    if(score>best){best=score;localStorage.setItem('ggk_2048_best',best);document.getElementById('bs').textContent=best;}
+  }
+  function slideRow(row){
+    let a=row.filter(v=>v),pts=0;
+    for(let i=0;i<a.length-1;i++){if(a[i]===a[i+1]){a[i]*=2;pts+=a[i];a.splice(i+1,1);}}
+    while(a.length<4)a.push(0);return{a,pts};
+  }
+  function move(dir){
+    let moved=false,pts=0;
+    const rot=()=>grid=grid[0].map((_,c)=>grid.map(r=>r[c]).reverse());
+    const times={left:0,up:3,right:2,down:1}[dir];
+    for(let t=0;t<times;t++)rot();
+    for(let r=0;r<4;r++){const res=slideRow(grid[r]);if(res.a.join()!==grid[r].join())moved=true;grid[r]=res.a;pts+=res.pts;}
+    for(let t=0;t<(4-times)%4;t++)rot();
+    if(moved){
+      score+=pts;if(pts&&window.GGKVoice)GGKVoice.sfx('coin');addTile();render();
+      if(grid.flat().includes(2048))document.getElementById('msg').textContent='👑 YOU FORGED THE 2048 CROWN! Keep going for an even higher score!';
+      let can=false;
+      for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!grid[r][c]||(c<3&&grid[r][c]===grid[r][c+1])||(r<3&&grid[r][c]===grid[r+1][c]))can=true;
+      if(!can){document.getElementById('msg').textContent=`🏆 No moves left! Final Score: ${score} saved!`;ggkPostScore('chicago-hero-2048',score,'Chicago Relic Master');}
+    }
+  }
+  document.getElementById('btnNew').onclick=init;
+  document.getElementById('mL').onclick=()=>move('left');document.getElementById('mR').onclick=()=>move('right');
+  document.getElementById('mU').onclick=()=>move('up');document.getElementById('mD').onclick=()=>move('down');
+  window.addEventListener('keydown',e=>{const m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down'}[e.key];if(m){e.preventDefault();move(m);}});
+  init();
+})();
+</script>
+</body>
+</html>

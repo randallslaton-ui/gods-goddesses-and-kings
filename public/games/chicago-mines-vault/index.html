@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>💣 Shadow Mine Sweeper Vault — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#24104b,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #fde047;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(250,204,21,.3);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+</style>
+</head>
+<body>
+<h1>💣 Shadow Mine Sweeper Vault</h1>
+<p class="sub">Clear all safe Chicago Vault tiles without triggering Lord Umbra's Shadow Mines! Toggle Flag Mode to mark mines.</p>
+<div class="hud"><div class="pill">💣 MINES: <span id="mn">12</span></div><div class="pill" style="color:#4ade80">✅ SAFE LEFT: <span id="sf">69</span></div><div class="pill" style="color:#00f0ff">⏱ TIME: <span id="tm">0</span>s</div></div>
+<div id="board" style="display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(95vw,414px);background:#0b1126;padding:10px;border:3px solid #fde047;border-radius:16px"></div>
+<div class="bar"><button class="btn" id="btnNew">🔄 NEW VAULT</button><button class="btn cyan" id="btnFlag">🚩 FLAG MODE: OFF</button></div>
+<div class="msg" id="msg">First click is always safe! Reveal all 69 safe tiles to win!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const N=9,MINES=12;let B,rev,flag,first,over,flagMode=false,sec=0,tm=null;
+  function init(){
+    B=Array.from({length:N},()=>Array(N).fill(0));rev=Array.from({length:N},()=>Array(N).fill(false));flag=Array.from({length:N},()=>Array(N).fill(false));
+    first=true;over=false;sec=0;clearInterval(tm);document.getElementById('tm').textContent='0';render();
+  }
+  function plant(sr,sc){
+    let p=0;while(p<MINES){const r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N);if(B[r][c]===-1||(Math.abs(r-sr)<=1&&Math.abs(c-sc)<=1))continue;B[r][c]=-1;p++;}
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(B[r][c]!==-1){let cnt=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(B[r+dr]?.[c+dc]===-1)cnt++;B[r][c]=cnt;}
+    tm=setInterval(()=>{sec++;document.getElementById('tm').textContent=sec;},1000);
+  }
+  function open(r,c){
+    if(r<0||r>=N||c<0||c>=N||rev[r][c]||flag[r][c])return;
+    rev[r][c]=true;
+    if(B[r][c]===0)for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)open(r+dr,c+dc);
+  }
+  function render(){
+    const el=document.getElementById('board');el.innerHTML='';let safeLeft=0,flags=0;
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      if(B[r][c]!==-1&&!rev[r][c])safeLeft++;if(flag[r][c])flags++;
+      const b=document.createElement('button');
+      const v=B[r][c],openCell=rev[r][c];
+      const cols=['','#38bdf8','#4ade80','#f43f5e','#c084fc','#fde047','#fb923c','#fff','#fff'];
+      b.style.cssText=`aspect-ratio:1;border-radius:7px;border:1.5px solid ${openCell?'rgba(148,163,184,.25)':'rgba(250,204,21,.4)'};background:${openCell?(v===-1?'#991b1b':'#0f172a'):'#1e293b'};font-weight:900;font-size:16px;color:${cols[v]||'#fff'};cursor:pointer`;
+      b.textContent=openCell?(v===-1?'💣':v||''):(flag[r][c]?'🚩':'');
+      b.onclick=()=>{
+        if(over)return;
+        if(flagMode){if(!rev[r][c]){flag[r][c]=!flag[r][c];render();}return;}
+        if(flag[r][c])return;
+        if(first){first=false;plant(r,c);}
+        if(B[r][c]===-1){over=true;clearInterval(tm);for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(B[i][j]===-1)rev[i][j]=true;document.getElementById('msg').textContent='💥 BOOM! Shadow Mine triggered! Tap NEW VAULT!';if(window.GGKVoice)GGKVoice.sfx('gameover');render();return;}
+        open(r,c);if(window.GGKVoice)GGKVoice.sfx('coin');render();
+      };
+      el.appendChild(b);
+    }
+    document.getElementById('mn').textContent=Math.max(0,MINES-flags);document.getElementById('sf').textContent=safeLeft;
+    if(!first&&!over&&safeLeft===0){over=true;clearInterval(tm);const sc=Math.max(500,2500-sec*10);document.getElementById('msg').textContent=`🏆 VAULT CLEARED IN ${sec}s! Score: ${sc}!`;if(window.GGKVoice)GGKVoice.sfx('victory');ggkPostScore('chicago-mines-vault',sc,'Vault Defuser');}
+  }
+  document.getElementById('btnNew').onclick=init;
+  document.getElementById('btnFlag').onclick=()=>{flagMode=!flagMode;document.getElementById('btnFlag').textContent=flagMode?'🚩 FLAG MODE: ON':'🚩 FLAG MODE: OFF';};
+  init();
+})();
+</script>
+</body>
+</html>

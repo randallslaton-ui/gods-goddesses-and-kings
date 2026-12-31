@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🎤 Gods, Goddesses & Kings Quiz Show — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#24104b,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #fde047;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(250,204,21,.3);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+</style>
+</head>
+<body>
+<h1>🎤 Gods, Goddesses & Kings Quiz Show</h1>
+<p class="sub">Test your Chicago & Superhero knowledge across 10 fast rounds with a 50/50 Lifeline & Streak Bonus!</p>
+<div class="hud"><div class="pill">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#00f0ff">❓ Q: <span id="qn">1</span>/10</div><div class="pill" style="color:#4ade80">🔥 STREAK: <span id="st">0</span></div></div>
+<div style="background:rgba(10,15,35,.94);border:3px solid #fde047;border-radius:20px;padding:22px;width:min(95vw,580px)">
+  <h2 id="qTxt" style="color:#fff;font-size:19px;margin-bottom:14px;text-align:center">Press START QUIZ to enter the spotlight!</h2>
+  <div id="opts" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+  <div class="bar"><button class="btn" id="btnStart">🎤 START QUIZ SHOW</button><button class="btn cyan" id="btn50">⚡ 50/50 LIFELINE</button></div>
+</div>
+<div class="msg" id="msg">Answer all 10 questions to become a Chicago Trivia Sovereign!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const QS=[
+    ['What city are Gods, Goddesses & Kings based in?',['Chicago, Illinois','Miami, Florida','Seattle, Washington','Boston, Massachusetts'],0],
+    ['Which hero wields radiant cyan-magenta prism wings?',['Rakesha','Lord Umbra','General Obsidian','Magma Dragon'],0],
+    ['What number glows on Baby God Lucky's emerald suit?',['Number 7','Number 3','Number 9','Number 12'],0],
+    ['Which hero wears royal-purple & silver star armor with stylish black glasses?',['The Goddess TT','Silver Empress','Shadow Titan','Ice Eli'],0],
+    ['What famous Chicago landmark towers over the heroes' skyline?',['Willis Tower','Space Needle','Empire State','Golden Gate'],0],
+    ['Who is the main villain commanding the Shadow Fortress?',['Lord Umbra','The King Jr.','Super God Elias','Lucky #7'],0],
+    ['Which kid hero uses cryo-lightning & winged Boots of Starlight?',['Kid Ice God Eli','Super God Elias','Baby God Lucky #7','The King Jr.'],0],
+    ['What relic did Baby God Lucky #7 claim in Episode 2?',['Crown of Stars','Shield of Ice','Sword of Fog','Ring of Sand'],0],
+    ['What great lake borders Chicago's Lakefront?',['Lake Michigan','Lake Tahoe','Lake Superior','Lake Erie'],0],
+    ['In Episode 5, where does The King Jr. say their true power comes from?',['Standing together as a family','A secret bank vault','Alien fuel cells','A magic spellbook'],0]
+  ];
+  let idx=0,score=0,streak=0,used50=false,active=false;
+  function show(){
+    if(idx>=QS.length){active=false;document.getElementById('qTxt').textContent=`🏆 QUIZ COMPLETE! Final Score: ${score.toLocaleString()} pts!`;document.getElementById('opts').innerHTML='';if(window.GGKVoice)GGKVoice.sfx('victory');ggkPostScore('chicago-trivia-showdown',score,'Quiz Sovereign');return;}
+    const[q,opts,ans]=QS[idx];document.getElementById('qn').textContent=idx+1;document.getElementById('qTxt').textContent=q;
+    const box=document.getElementById('opts');box.innerHTML='';
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button');b.className='btn cyan';b.style.cssText='padding:12px;font-size:14px;color:#050814';b.textContent=o;b.dataset.i=i;
+      b.onclick=()=>{
+        if(!active)return;
+        if(i===ans){streak++;score+=250+streak*50;document.getElementById('msg').textContent='✅ CORRECT!! +Points!';if(window.GGKVoice)GGKVoice.sfx('coin');}
+        else{streak=0;document.getElementById('msg').textContent=`❌ Correct answer: ${opts[ans]}`;if(window.GGKVoice)GGKVoice.sfx('hit');}
+        document.getElementById('sc').textContent=score;document.getElementById('st').textContent=streak;idx++;setTimeout(show,750);
+      };
+      box.appendChild(b);
+    });
+  }
+  document.getElementById('btnStart').onclick=()=>{idx=0;score=0;streak=0;used50=false;active=true;document.getElementById('btn50').disabled=false;document.getElementById('sc').textContent='0';document.getElementById('st').textContent='0';show();};
+  document.getElementById('btn50').onclick=()=>{
+    if(!active||used50||idx>=QS.length)return;used50=true;document.getElementById('btn50').disabled=true;
+    const ans=QS[idx][2];const wrong=[...document.querySelectorAll('#opts button')].filter(b=>+b.dataset.i!==ans);
+    wrong.slice(0,2).forEach(b=>{b.disabled=true;b.style.opacity='0.25';});
+  };
+})();
+</script>
+</body>
+</html>

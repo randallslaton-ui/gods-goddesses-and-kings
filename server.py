@@ -273,12 +273,12 @@ GAMES = [
     },
     {
         "id": "chicago-hero-wheel",
-        "title": "Chicago Cosmic Relic Wheel",
-        "genre": "NEW! Neon Spin & Multiplier Battle",
-        "badge": "NEW SPIN GAME",
+        "title": "Chicago Superhero Mega Wheel 777",
+        "genre": "UPGRADED! 16-Slice Vegas LED Wheel + 7 & 777 Bonus Round",
+        "badge": "MEGA WHEEL 777",
         "url": "/games/chicago-hero-wheel/",
         "thumb": "/assets/logos/logo_king_jr.jpg",
-        "desc": "10 thrilling spins to trigger The King Jr. Jackpots, Goddess TT 2X Multipliers & Lucky #7 Miracles for the Chicago Leaderboard!",
+        "desc": "REBUILT BIGGER & MORE DETAILED! 16-slice gold LED wheel with Power Meter, hero portrait wedges, 7-7-7 Bonus Meter & +7,777 Triple Seven Jackpot Round!",
     },
     {
         "id": "umbra-space-invaders",
@@ -324,6 +324,214 @@ GAMES = [
         "url": "/games/chicago-fps-3d/",
         "thumb": "/assets/heroes/king.jpg",
         "desc": "Classic Duke-style 3D First-Person Shooter! Blast waves of Shadow Aliens & Lord Umbra with Plasma Blaster, Star-Shotgun, Cryo-Rockets, Live Radar & Hero One-Liners!",
+    },
+    # === 23 NEW POGO-STYLE CASUAL, CARD, TILE, BOARD, PUZZLE, SPORTS & ARCADE GAMES (TOTAL 40 GAMES!) ===
+    {
+        "id": "chicago-bubble-pop",
+        "title": "Chicago Starlight Bubble Pop",
+        "genre": "POGO-STYLE Bubble Shooter & Poppit Classic",
+        "badge": "POGO CLASSIC",
+        "url": "/games/chicago-bubble-pop/",
+        "thumb": "/assets/heroes/goddess_tt.jpg",
+        "desc": "Pogo-style neon Bubble Shooter! Aim bank-shots off the walls to pop clusters of 3+ Cosmic Orbs and drop entire rows for mega combos!",
+    },
+    {
+        "id": "chicago-solitaire-tripeaks",
+        "title": "Willis Tower Tri-Peaks Solitaire",
+        "genre": "POGO-STYLE Tri-Peaks Card Solitaire",
+        "badge": "POGO SOLITAIRE",
+        "url": "/games/chicago-solitaire-tripeaks/",
+        "thumb": "/assets/heroes/king.jpg",
+        "desc": "Classic Pogo Tri-Peaks Solitaire! Clear 3 glowing Chicago card peaks with +1/-1 streaks, combo multipliers & a Wild Lucky #7 card!",
+    },
+    {
+        "id": "chicago-mahjong-relics",
+        "title": "Chicago Relic Mahjong Garden",
+        "genre": "POGO-STYLE Shanghai Mahjong Tile Match",
+        "badge": "POGO MAHJONG",
+        "url": "/games/chicago-mahjong-relics/",
+        "thumb": "/assets/heroes/rakesha.jpg",
+        "desc": "Pogo-style Mahjong Garden! Match identical free-edge Cosmic Relic tiles with built-in Hint & Shuffle to clear all 48 tiles!",
+    },
+    {
+        "id": "chicago-bingo-777",
+        "title": "Chicago Hero Mega Bingo 777",
+        "genre": "POGO-STYLE B-I-N-G-O + Lucky 777 Bonus Ball",
+        "badge": "POGO BINGO 777",
+        "url": "/games/chicago-bingo-777/",
+        "thumb": "/assets/heroes/lucky7.jpg",
+        "desc": "Pogo-style Mega Bingo! Auto-call or manual B-I-N-G-O balls, daub rows/columns/diagonals & score +777 Bonus Points on Lucky 7 balls!",
+    },
+    {
+        "id": "chicago-card-war",
+        "title": "Royal Heroes Card War & 777 Blitz",
+        "genre": "POGO-STYLE Classic Card Battle",
+        "badge": "POGO CARDS",
+        "url": "/games/chicago-card-war/",
+        "thumb": "/assets/heroes/super_elias.jpg",
+        "desc": "Fast Pogo-style Card War against Lord Umbra! High card wins the pot, ties trigger Double Card War & any winning 7 pays +777 Bonus!",
+    },
+    {
+        "id": "chicago-word-scramble",
+        "title": "Chicago Word Whomp Blitz",
+        "genre": "POGO-STYLE Word Scramble & Anagram Challenge",
+        "badge": "POGO WORD GAME",
+        "url": "/games/chicago-word-scramble/",
+        "thumb": "/assets/logos/logo_ggk_chicago.jpg",
+        "desc": "Pogo Word Whomp–inspired 60-second superhero word unscrambler! Solve Chicago & hero anagrams fast to build unstoppable streak bonuses!",
+    },
+    {
+        "id": "chicago-pinball-777",
+        "title": "Chicago Heroes 777 Neon Pinball",
+        "genre": "NEW! Arcade Flipper Pinball + 777 Bumpers",
+        "badge": "PINBALL 777",
+        "url": "/games/chicago-pinball-777/",
+        "thumb": "/assets/heroes/lucky7.jpg",
+        "desc": "Classic neon arcade Pinball with left/right flippers, glowing 7 & 777 Mega Bumpers, and 3-ball high-score battles!",
+    },
+    {
+        "id": "chicago-hero-2048",
+        "title": "Chicago Hero Relic 2048",
+        "genre": "Classic Sliding Tile Merge Puzzle",
+        "badge": "PUZZLE 2048",
+        "url": "/games/chicago-hero-2048/",
+        "thumb": "/assets/logos/logo_king_jr.jpg",
+        "desc": "Slide and merge glowing Chicago Relic tiles from 2 all the way to the 2048 Sovereign Crown!",
+    },
+    {
+        "id": "chicago-tetris-blitz",
+        "title": "Willis Tower Block Drop",
+        "genre": "Classic Falling Block Puzzle",
+        "badge": "BLOCK DROP",
+        "url": "/games/chicago-tetris-blitz/",
+        "thumb": "/assets/logos/logo_sky_hero_3d.jpg",
+        "desc": "Stack and rotate neon skyscraper blocks with Ghost Piece preview & Hard Drop — clear 4 lines at once for a Chicago Tetris!",
+    },
+    {
+        "id": "chicago-snake-neon",
+        "title": "The Goddess TT's Starlight Snake",
+        "genre": "Neon Arcade Snake + Shadow Mines",
+        "badge": "NEON ARCADE",
+        "url": "/games/chicago-snake-neon/",
+        "thumb": "/assets/heroes/goddess_tt.jpg",
+        "desc": "Guide The Goddess TT's glowing violet starlight trail to collect Golden Orbs while dodging crimson Shadow Mines!",
+    },
+    {
+        "id": "chicago-pac-maze",
+        "title": "Lucky #7's Loop Maze Chase",
+        "genre": "Classic Arcade Maze & Power-Orb Chase",
+        "badge": "MAZE CHASE",
+        "url": "/games/chicago-pac-maze/",
+        "thumb": "/assets/heroes/lucky7.jpg",
+        "desc": "Chomp every Golden 7 Orb across the neon Chicago Loop maze and grab Power Relics to turn chasing Shadow Ghosts blue!",
+    },
+    {
+        "id": "chicago-asteroids-360",
+        "title": "Cosmic Asteroid Defense 360",
+        "genre": "360° Space Thrust & Plasma Shooter",
+        "badge": "SPACE 360",
+        "url": "/games/chicago-asteroids-360/",
+        "thumb": "/assets/heroes/rakesha.jpg",
+        "desc": "Pilot your 360-degree Chicago Starfighter in orbit! Shatter splitting Obsidian Meteors across escalating waves!",
+    },
+    {
+        "id": "chicago-hoops-arcade",
+        "title": "Chicago Hero Slam Dunk Hoops",
+        "genre": "60-Second Arcade Basketball Shootout",
+        "badge": "SPORTS HOOPS",
+        "url": "/games/chicago-hoops-arcade/",
+        "thumb": "/assets/heroes/king.jpg",
+        "desc": "Aim and shoot swishes on the Chicago court! Chain 3+ makes in a row to ignite Fireball Mode for double points!",
+    },
+    {
+        "id": "chicago-air-hockey",
+        "title": "Cryo-Ice Neon Air Hockey",
+        "genre": "60fps Neon Table Air Hockey vs AI",
+        "badge": "AIR HOCKEY",
+        "url": "/games/chicago-air-hockey/",
+        "thumb": "/assets/heroes/ice_eli.jpg",
+        "desc": "Kid Ice God Eli vs Lord Umbra on a glowing Cryo-Ice rink! Ricochet high-speed shots — First to 7 Goals wins!",
+    },
+    {
+        "id": "chicago-chess-royals",
+        "title": "Royal Gods & Kings Chess",
+        "genre": "POGO-STYLE Full Board Chess vs AI",
+        "badge": "BOARD CHESS",
+        "url": "/games/chicago-chess-royals/",
+        "thumb": "/assets/logos/logo_king_jr.jpg",
+        "desc": "Command the Golden Chicago Royals in classic Chess vs Shadow Legion AI with legal-move highlights & captures!",
+    },
+    {
+        "id": "chicago-checkers-battle",
+        "title": "Chicago Crown Checkers",
+        "genre": "POGO-STYLE Classic Checkers vs AI",
+        "badge": "BOARD CHECKERS",
+        "url": "/games/chicago-checkers-battle/",
+        "thumb": "/assets/heroes/super_elias.jpg",
+        "desc": "Jump and capture Lord Umbra's Purple Shadow Checkers across the neon board and crown your Golden Kings!",
+    },
+    {
+        "id": "chicago-connect-four",
+        "title": "Cosmic Four-in-a-Row",
+        "genre": "POGO-STYLE Strategy Drop-4 vs AI",
+        "badge": "FOUR IN A ROW",
+        "url": "/games/chicago-connect-four/",
+        "thumb": "/assets/logos/logo_eli_elias.jpg",
+        "desc": "Drop Golden Hero Tokens to connect 4 horizontally, vertically, or diagonally before the Crimson AI blocks you!",
+    },
+    {
+        "id": "chicago-mines-vault",
+        "title": "Shadow Mine Sweeper Vault",
+        "genre": "POGO-STYLE Classic Minesweeper Puzzle",
+        "badge": "MINESWEEPER",
+        "url": "/games/chicago-mines-vault/",
+        "thumb": "/assets/heroes/ice_eli.jpg",
+        "desc": "Use logic and Flag Mode to clear all 69 safe Chicago Vault tiles without detonating Lord Umbra's 12 Shadow Mines!",
+    },
+    {
+        "id": "chicago-simon-relics",
+        "title": "Goddess TT's Starlight Simon",
+        "genre": "Musical Memory Sequence Challenge",
+        "badge": "MEMORY MUSIC",
+        "url": "/games/chicago-simon-relics/",
+        "thumb": "/assets/heroes/goddess_tt.jpg",
+        "desc": "Watch and listen to the 4 glowing Cosmic Relic pads and repeat the growing musical melody!",
+    },
+    {
+        "id": "chicago-trivia-showdown",
+        "title": "Gods, Goddesses & Kings Quiz Show",
+        "genre": "POGO-STYLE 10-Round Trivia Game Show",
+        "badge": "TRIVIA SHOW",
+        "url": "/games/chicago-trivia-showdown/",
+        "thumb": "/assets/logos/logo_ggk_chicago.jpg",
+        "desc": "Step into the Chicago Quiz spotlight! Answer 10 franchise & Chicago trivia questions with a 50/50 Lifeline & Streak Bonus!",
+    },
+    {
+        "id": "chicago-rhythm-beats",
+        "title": "Chicago Hero DJ Beat Drop",
+        "genre": "4-Lane Neon Music Rhythm Game",
+        "badge": "MUSIC RHYTHM",
+        "url": "/games/chicago-rhythm-beats/",
+        "thumb": "/assets/heroes/rakesha.jpg",
+        "desc": "Hit D / F / J / K or tap the 4 neon DJ pads right on the beat to rack up Perfect musical combos!",
+    },
+    {
+        "id": "chicago-golf-lakefront",
+        "title": "Lakefront Mini-Golf Championship",
+        "genre": "POGO-STYLE 9-Hole Physics Mini-Golf",
+        "badge": "MINI-GOLF",
+        "url": "/games/chicago-golf-lakefront/",
+        "thumb": "/assets/heroes/king.jpg",
+        "desc": "Drag back and putt across 9 custom Lakefront Mini-Golf courses packed with golden bank-shot bumpers!",
+    },
+    {
+        "id": "chicago-bowling-strike",
+        "title": "Chicago Starlight Pro Bowling",
+        "genre": "POGO-STYLE 10-Frame Arcade Bowling",
+        "badge": "PRO BOWLING",
+        "url": "/games/chicago-bowling-strike/",
+        "thumb": "/assets/heroes/lucky7.jpg",
+        "desc": "Line up your glowing neon hero ball and roll Strikes & Spares across a full 10-frame Chicago Bowling League match!",
     },
 ]
 
@@ -864,6 +1072,18 @@ def init_db():
             "INSERT INTO news_posts (title, category, author, image_url, body, created_at) VALUES (?,?,?,?,?,?)",
             seed_news,
         )
+    if not cur.execute("SELECT 1 FROM news_posts WHERE title LIKE '%Episode 5: The Shadow Fortress (3D Edition)%' LIMIT 1").fetchone():
+        cur.execute(
+            "INSERT INTO news_posts (title, category, author, image_url, body, created_at) VALUES (?,?,?,?,?,?)",
+            (
+                "NOW STREAMING: Episode 5: The Shadow Fortress (3D Edition!) Starring The Goddess TT!",
+                "3D Episode Premiere",
+                "Randall Slaton • Chicago HQ",
+                "/assets/ep5_3d_thumb.jpg",
+                "Episode 5: The Shadow Fortress (3D Edition!) is officially LIVE at https://godsgoddessesandkings.com/episodes/5! Watch all six Chicago family heroes — The King Jr., Rakesha, The Goddess TT, Kid Ice God Eli, Super God Elias & Baby God Lucky #7 — unite above downtown Chicago against Lord Umbra's Shadow Fortress in full 3D! Stream it now and play all 17 free browser games at godsgoddessesandkings.com!",
+                int(time.time()),
+            ),
+        )
     if cur.execute("SELECT COUNT(*) FROM polls").fetchone()[0] == 0:
         now = int(time.time())
         seed_polls = [
@@ -1267,26 +1487,15 @@ class GGKHandler(BaseHTTPRequestHandler):
                 ("/rss.xml", "daily", "0.7"),
                 ("/downloads", "weekly", "0.8"),
                 ("/casino", "weekly", "0.8"),
-                ("/games/sky-hero-3d/", "weekly", "0.9"),
-                ("/games/lakefront-runner/", "weekly", "0.9"),
-                ("/games/kombat-arena/", "weekly", "0.9"),
-                ("/games/bean-defense/", "weekly", "0.9"),
-                ("/games/starlight-match/", "weekly", "0.9"),
-                ("/games/lucky-sky-jump/", "weekly", "0.9"),
-                ("/games/prism-wing-dash/", "weekly", "0.9"),
-                ("/games/hero-memory-match/", "weekly", "0.9"),
-                ("/games/super-elias-3d-brawler/", "weekly", "0.9"),
-                ("/games/ice-eli-3d-freeze-run/", "weekly", "0.9"),
-                ("/games/king-jr-brick-breaker/", "weekly", "0.9"),
-                ("/games/chicago-hero-wheel/", "weekly", "0.9"),
-                ("/games/umbra-space-invaders/", "weekly", "0.9"),
-                ("/games/chicago-obby-3d/", "weekly", "0.9"),
-                ("/games/hero-tycoon-3d/", "weekly", "0.9"),
-                ("/games/blocky-survival-3d/", "weekly", "0.9"),
-                ("/games/chicago-fps-3d/", "weekly", "0.9"),
+                ("/episodes/1", "weekly", "0.9"),
+                ("/episodes/2", "weekly", "0.9"),
+                ("/episodes/3", "weekly", "0.9"),
+                ("/episodes/4", "weekly", "0.9"),
+                ("/episodes/5", "daily", "1.0"),
+                ("/episodes/6", "weekly", "0.9"),
                 ("/privacy", "monthly", "0.4"),
                 ("/data-deletion", "monthly", "0.4"),
-            ]
+            ] + [(g["url"], "weekly", "0.9") for g in GAMES]
             items = "\n".join(
                 f"  <url><loc>{PUBLIC_CANONICAL_URL}{u}</loc><lastmod>{today}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>"
                 for u, cf, pr in urls
@@ -1326,7 +1535,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 '<rss version="2.0"><channel>\n'
                 f'  <title>Gods, Goddesses &amp; Kings — Chicago Superhero News &amp; Games</title>\n'
                 f'  <link>{PUBLIC_CANONICAL_URL}/news</link>\n'
-                f'  <description>Official news, animated episodes, 13 free browser games, digital comics, and merch updates from Gods, Goddesses &amp; Kings in Chicago, Illinois.</description>\n'
+                f'  <description>Official news, 3D animated episodes, 40 free browser games (including Pogo-style classics), digital comics, and merch updates from Gods, Goddesses &amp; Kings in Chicago, Illinois.</description>\n'
                 f'  <language>en-us</language>\n'
                 f'{items_xml}\n'
                 '</channel></rss>\n'
@@ -1873,6 +2082,16 @@ class GGKHandler(BaseHTTPRequestHandler):
                     self.record_visit(f"/games/{gid}/", qs=qs)
                     return self.serve_game_html_with_og(g_index, gid)
 
+        # Dedicated SEO & Social/Blog Share Page for each Episode (/episodes/1 .. /episodes/6)
+        m_ep_page = re.match(r"^/episodes/(\d+)/?$", path)
+        if m_ep_page:
+            ep_num = int(m_ep_page.group(1))
+            ep_info = next((e for e in EPISODES if e["ep"] == ep_num), None)
+            if not ep_info:
+                return self.send_json({"error": "Episode not found"}, 404)
+            self.record_visit(f"/episodes/{ep_num}", qs=qs)
+            return self.serve_episode_share_page(ep_info)
+
         # Static website files (public/)
         if path == "/":
             self.record_visit(path, qs=qs)
@@ -1880,6 +2099,101 @@ class GGKHandler(BaseHTTPRequestHandler):
         if full and os.path.isfile(full):
             return self.serve_file(full, support_range=True)
         return self.serve_file(os.path.join(PUBLIC_DIR, "index.html"))
+
+    def serve_episode_share_page(self, ep):
+        def h_esc(s):
+            return str(s or "").replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+        ep_num = ep["ep"]
+        ep_url = f"{PUBLIC_CANONICAL_URL}/episodes/{ep_num}"
+        watch_url = f"{PUBLIC_CANONICAL_URL}/?ep={ep_num}#episodes"
+        img_url = f"{PUBLIC_CANONICAL_URL}{ep['thumb']}"
+        title = f"Episode {ep_num}: {ep['title']} — Gods, Goddesses & Kings"
+        desc = ep["synopsis"]
+        u_enc = urllib.parse.quote(ep_url, safe="")
+        t_enc = urllib.parse.quote(f"🎬 Watch {title} — Chicago Family Superhero Series! {desc}", safe="")
+        i_enc = urllib.parse.quote(img_url, safe="")
+        embed_code = h_esc(f'<a href="{ep_url}" target="_blank" rel="noopener"><img src="{img_url}" alt="{title}" style="max-width:100%;border-radius:12px"><br><strong>🎬 Watch {title}</strong></a>')
+        ld_json = json.dumps({
+            "@context": "https://schema.org",
+            "@type": "TVEpisode",
+            "episodeNumber": ep_num,
+            "name": ep["title"],
+            "description": desc,
+            "image": img_url,
+            "url": ep_url,
+            "partOfSeries": {
+                "@type": "TVSeries",
+                "name": "Gods, Goddesses & Kings",
+                "url": PUBLIC_CANONICAL_URL,
+            },
+        })
+        html = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{h_esc(title)}</title>
+<meta name="description" content="{h_esc(desc)}">
+<link rel="canonical" href="{h_esc(ep_url)}">
+<meta property="og:type" content="video.episode">
+<meta property="og:site_name" content="Gods, Goddesses &amp; Kings">
+<meta property="og:title" content="{h_esc('🎬 ' + title)}">
+<meta property="og:description" content="{h_esc(desc)}">
+<meta property="og:url" content="{h_esc(ep_url)}">
+<meta property="og:image" content="{h_esc(img_url)}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{h_esc('🎬 ' + title)}">
+<meta name="twitter:description" content="{h_esc(desc)}">
+<meta name="twitter:image" content="{h_esc(img_url)}">
+<script type="application/ld+json">{ld_json}</script>
+<style>
+  body{{margin:0;background:#070c1c;color:#f8fafc;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}}
+  .card{{max-width:860px;width:100%;background:linear-gradient(160deg,#0f172a,#1e1b4b);border:1px solid rgba(255,213,79,.35);border-radius:22px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.6)}}
+  .hero-img{{width:100%;display:block;max-height:460px;object-fit:cover}}
+  .body{{padding:26px 28px}}
+  .pill{{display:inline-block;background:{h_esc(ep.get('accent','#981C38'))};color:#fff;font-weight:800;font-size:12px;padding:5px 12px;border-radius:999px;letter-spacing:.5px}}
+  h1{{margin:12px 0 10px;color:#ffd54f;font-size:clamp(24px,4vw,34px);line-height:1.2}}
+  p{{color:#cbd5e1;font-size:16px;line-height:1.6;margin:0 0 20px}}
+  .cta-row{{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}}
+  .btn{{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:12px;font-weight:800;text-decoration:none;cursor:pointer;border:none;font-size:15px}}
+  .btn.gold{{background:linear-gradient(90deg,#fbbf24,#f59e0b);color:#0f172a}}
+  .btn.ghost{{background:rgba(15,23,42,.85);color:#e2e8f0;border:1px solid rgba(148,163,184,.35)}}
+  .share-grid{{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px;border-top:1px solid rgba(148,163,184,.2)}}
+  .sbtn{{padding:8px 13px;border-radius:10px;font-size:13px;font-weight:700;color:#fff;text-decoration:none;border:none;cursor:pointer}}
+  .embed-box{{margin-top:14px;background:#020617;border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:10px;font-size:12px;color:#94a3b8;word-break:break-all}}
+</style></head><body>
+<div class="card">
+  <img class="hero-img" src="{h_esc(img_url)}" alt="{h_esc(title)}">
+  <div class="body">
+    <span class="pill">SEASON {ep['season']} • EPISODE {ep_num} • {h_esc(ep['badge'])} • ⏱ {h_esc(ep['duration'])}</span>
+    <h1>{h_esc(ep['title'])}</h1>
+    <p>{h_esc(desc)}</p>
+    <div class="cta-row">
+      <a class="btn gold" href="{h_esc(watch_url)}">▶ Watch Episode {ep_num} Now</a>
+      <a class="btn ghost" href="{h_esc(PUBLIC_CANONICAL_URL)}/#arcade">🎮 Play 17 Free Games</a>
+      <a class="btn ghost" href="{h_esc(PUBLIC_CANONICAL_URL)}/">🏠 Visit Chicago HQ</a>
+    </div>
+    <div style="font-size:13px;font-weight:800;color:#ffd54f;margin-bottom:8px">📣 Share Episode {ep_num} to Social Media &amp; Blogs:</div>
+    <div class="share-grid">
+      <a class="sbtn" style="background:#1877f2" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={u_enc}">📘 Facebook</a>
+      <a class="sbtn" style="background:#0f172a;border:1px solid #475569" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url={u_enc}&amp;text={t_enc}">𝕏 Post on X</a>
+      <a class="sbtn" style="background:#ff4500" target="_blank" rel="noopener" href="https://www.reddit.com/submit?url={u_enc}&amp;title={t_enc}">👽 Reddit</a>
+      <a class="sbtn" style="background:#0a66c2" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url={u_enc}">💼 LinkedIn</a>
+      <a class="sbtn" style="background:#e60023" target="_blank" rel="noopener" href="https://pinterest.com/pin/create/button/?url={u_enc}&amp;media={i_enc}&amp;description={t_enc}">📌 Pinterest</a>
+      <a class="sbtn" style="background:#35465c" target="_blank" rel="noopener" href="https://www.tumblr.com/widgets/share/tool?canonicalUrl={u_enc}&amp;title={t_enc}">📝 Tumblr Blog</a>
+      <a class="sbtn" style="background:#25d366;color:#052e16" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text={t_enc}%20{u_enc}">💬 WhatsApp</a>
+      <button class="sbtn" style="background:#7c3aed" onclick="navigator.clipboard.writeText('{h_esc(ep_url)}');this.textContent='✓ Link Copied!'">🔗 Copy Link</button>
+    </div>
+    <div class="embed-box"><strong>Blog Embed HTML:</strong> <code>{embed_code}</code></div>
+  </div>
+</div>
+</body></html>"""
+        data = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(data)
 
     def serve_game_html_with_og(self, file_path, game_id):
         try:

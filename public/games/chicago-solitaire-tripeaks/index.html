@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🃏 Willis Tower Tri-Peaks Solitaire — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#064e3b,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:700px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.92);border:1.5px solid rgba(250,204,21,.55);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #4ade80;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(74,222,128,.35);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.green{background:linear-gradient(135deg,#4ade80,#16a34a)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+</style>
+</head>
+<body>
+<h1>🃏 Willis Tower Tri-Peaks Solitaire</h1>
+<p class="sub">Pogo-Style Tri-Peaks Solitaire! Tap any uncovered card 1 higher or 1 lower than the Waste Card (A wraps to K) — build huge streaks!</p>
+<div class="hud"><div class="pill">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#4ade80">🔥 STREAK: <span id="st">0</span>×</div><div class="pill" style="color:#00f0ff">🂠 STOCK: <span id="dk">23</span></div></div>
+<div id="table" style="background:radial-gradient(ellipse at center,#15803d,#064e3b);border:6px solid #78350f;outline:2px solid #fde047;border-radius:22px;padding:18px;width:min(96vw,780px);min-height:430px;position:relative">
+  <div id="peaks" style="position:relative;height:255px;margin:0 auto;max-width:720px"></div>
+  <div style="display:flex;justify-content:center;align-items:center;gap:18px;margin-top:16px">
+    <button id="btnStock" style="width:76px;height:108px;border-radius:12px;border:3px solid #fde047;background:repeating-linear-gradient(45deg,#1e1b4b,#1e1b4b 7px,#581c87 7px,#581c87 14px);color:#fde047;font-size:28px;cursor:pointer;font-weight:900">👑</button>
+    <div id="wasteSlot"></div>
+    <button class="btn" id="btnWild" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff">🍀 WILD #7 (<span id="wl">1</span>)</button>
+  </div>
+</div>
+<div class="bar"><button class="btn" id="btnNew">🔄 NEW TRI-PEAKS DEAL</button></div>
+<div class="msg" id="msg">Tap any bright open card ±1 from the center Waste Card, or tap the Stock deck!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  let cards=[],stock=[],waste=null,score=0,streak=0,wilds=1;
+  function makeDeck(){const d=[];for(const s of SUITS)for(let i=0;i<13;i++)d.push({s,r:RANKS[i],v:i+1,red:s==='♥'||s==='♦'});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+  function init(){
+    const d=makeDeck();cards=[];score=0;streak=0;wilds=1;
+    // 28 Tri-Peaks layout coordinates (normalized 0..9 cols, 0..3 rows)
+    const pos=[
+      [1.5,0],[4.5,0],[7.5,0],
+      [1,1],[2,1],[4,1],[5,1],[7,1],[8,1],
+      [0.5,2],[1.5,2],[2.5,2],[3.5,2],[4.5,2],[5.5,2],[6.5,2],[7.5,2],[8.5,2],
+      [0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3]
+    ];
+    pos.forEach(([x,y],i)=>cards.push({id:i,x,y,c:d.pop(),gone:false}));
+    waste=d.pop();stock=d;render();document.getElementById('msg').textContent='Clear all 3 Chicago Peaks for a +2,500 Grand Bonus!';
+  }
+  function isOpen(node){
+    if(node.gone)return false;
+    return !cards.some(o=>!o.gone&&o.y===node.y+1&&Math.abs(o.x-node.x)<0.85);
+  }
+  function matches(a,b){const diff=Math.abs(a.v-b.v);return diff===1||diff===12;}
+  function render(){
+    const box=document.getElementById('peaks');box.innerHTML='';
+    const bw=box.clientWidth||700, stepX=bw/10.2;
+    cards.forEach(n=>{
+      if(n.gone)return;
+      const open=isOpen(n);
+      const el=document.createElement('button');
+      el.style.cssText=`position:absolute;left:${n.x*stepX+6}px;top:${n.y*52}px;width:${Math.min(68,stepX*0.95)}px;height:94px;border-radius:10px;border:2.5px solid ${open?'#fde047':'#475569'};background:${open?'#fff':'repeating-linear-gradient(45deg,#1e1b4b,#1e1b4b 6px,#3b0764 6px,#3b0764 12px)'};color:${open?(n.c.red?'#dc2626':'#0f172a'):'#fde047'};font-weight:900;font-size:17px;cursor:${open?'pointer':'default'};box-shadow:0 5px 12px rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:space-between;padding:5px;z-index:${n.y+1}`;
+      el.innerHTML=open?`<span>${n.c.r}${n.c.s}</span><span style="font-size:24px;text-align:center">${n.c.s}</span>`:`<span style="margin:auto;font-size:20px">👑</span>`;
+      if(open)el.onclick=()=>{
+        if(waste.wild||matches(n.c,waste)){
+          n.gone=true;waste=n.c;streak++;const pts=100+streak*50;score+=pts;
+          if(window.GGKVoice)GGKVoice.sfx(streak>=5?'victory':'coin');
+          document.getElementById('msg').textContent=`✨ STREAK ${streak}×! +${pts} pts!`;
+          if(cards.every(x=>x.gone)){score+=2500+stock.length*150;document.getElementById('msg').textContent=`👑 ALL 3 PEAKS CLEARED!! Total Score: ${score.toLocaleString()}!`;if(window.GGKVoice)GGKVoice.sfx('victory');ggkPostScore('chicago-solitaire-tripeaks',score,'Tri-Peaks Champ');}
+          render();
+        }else if(window.GGKVoice)GGKVoice.sfx('hit');
+      };
+      box.appendChild(el);
+    });
+    const ws=document.getElementById('wasteSlot');
+    ws.innerHTML=`<div style="width:78px;height:108px;border-radius:12px;border:3px solid #fde047;background:${waste.wild?'linear-gradient(135deg,#10b981,#047857)':'#fff'};color:${waste.wild?'#fef08a':(waste.red?'#dc2626':'#0f172a')};font-weight:900;font-size:20px;display:flex;flex-direction:column;justify-content:space-between;padding:7px;box-shadow:0 0 20px rgba(250,204,21,.6)"><span>${waste.wild?'7★':waste.r+waste.s}</span><span style="font-size:30px;text-align:center">${waste.wild?'🍀':waste.s}</span></div>`;
+    document.getElementById('sc').textContent=score;document.getElementById('st').textContent=streak;
+    document.getElementById('dk').textContent=stock.length;document.getElementById('wl').textContent=wilds;
+  }
+  document.getElementById('btnStock').onclick=()=>{
+    if(!stock.length){document.getElementById('msg').textContent=`No stock left! Final Score: ${score} saved — Tap NEW DEAL!`;ggkPostScore('chicago-solitaire-tripeaks',score,'Tri-Peaks Champ');return;}
+    waste=stock.pop();streak=0;if(window.GGKVoice)GGKVoice.sfx('coin');render();
+  };
+  document.getElementById('btnWild').onclick=()=>{
+    if(wilds<=0)return;wilds--;waste={r:'7',s:'🍀',v:7,wild:true};if(window.GGKVoice)GGKVoice.sfx('powerup');document.getElementById('msg').textContent='🍀 LUCKY #7 WILD ACTIVE! Tap ANY open card!';render();
+  };
+  document.getElementById('btnNew').onclick=init;window.addEventListener('resize',render);init();
+})();
+</script>
+</body>
+</html>

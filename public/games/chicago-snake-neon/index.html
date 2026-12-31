@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>⭐ The Goddess TT's Starlight Snake — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#3b0764,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #c084fc;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(192,132,252,.4);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+  
+</style>
+</head>
+<body>
+<h1>⭐ The Goddess TT's Starlight Snake</h1>
+<p class="sub">Collect glowing Starlight Orbs with Arrow Keys / WASD / Swipe — avoid walls, your tail & crimson Shadow Mines!</p>
+<div class="hud"><div class="pill">⭐ SCORE: <span id="sc">0</span></div><div class="pill" style="color:#c084fc">🔥 LENGTH: <span id="ln">4</span></div><div class="pill" style="color:#4ade80">🏆 BEST: <span id="bs">0</span></div></div>
+<canvas id="cv" width="480" height="480"></canvas>
+<div class="bar"><button class="btn" id="btnStart">▶ PLAY / RESTART</button><button class="btn cyan" id="bU">▲</button><button class="btn cyan" id="bL">◀</button><button class="btn cyan" id="bD">▼</button><button class="btn cyan" id="bR">▶</button></div>
+<div class="msg" id="msg">Press PLAY or any Arrow Key to launch Starlight Trail!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),G=20,N=24;
+  let snake=[],dir={x:1,y:0},ndir={x:1,y:0},food={x:12,y:12},mines=[],score=0,best=+localStorage.getItem('ggk_snake_best')||0,alive=false,tick=null;
+  document.getElementById('bs').textContent=best;
+  function randCell(){return {x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};}
+  function spawnFood(){
+    do{food=randCell();}while(snake.some(s=>s.x===food.x&&s.y===food.y)||mines.some(m=>m.x===food.x&&m.y===food.y));
+  }
+  function start(){
+    snake=[{x:8,y:12},{x:7,y:12},{x:6,y:12},{x:5,y:12}];dir={x:1,y:0};ndir={x:1,y:0};mines=[];score=0;alive=true;
+    spawnFood();updateHud();document.getElementById('msg').textContent='Collect Golden Starlight Orbs — dodge red Shadow Mines!';
+    if(tick)clearInterval(tick);tick=setInterval(step,105);
+    if(window.GGKVoice)GGKVoice.sfx('start');
+  }
+  function updateHud(){
+    document.getElementById('sc').textContent=score;document.getElementById('ln').textContent=snake.length;
+    if(score>best){best=score;localStorage.setItem('ggk_snake_best',best);document.getElementById('bs').textContent=best;}
+  }
+  function setDir(x,y){if(!alive)start();if(x===-dir.x&&y===-dir.y)return;ndir={x,y};}
+  function step(){
+    if(!alive)return;dir=ndir;
+    const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+    if(h.x<0||h.x>=N||h.y<0||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)||mines.some(m=>m.x===h.x&&m.y===h.y)){
+      alive=false;clearInterval(tick);
+      document.getElementById('msg').textContent=`💥 Game Over! Score: ${score} — Hit PLAY to beat ${best}!`;
+      if(window.GGKVoice)GGKVoice.sfx('gameover');
+      ggkPostScore('chicago-snake-neon',score,'The Goddess TT');return;
+    }
+    snake.unshift(h);
+    if(h.x===food.x&&h.y===food.y){
+      score+=100;if(window.GGKVoice)GGKVoice.sfx('coin');
+      if(score%500===0&&mines.length<7){let m=randCell();if(!snake.some(s=>s.x===m.x&&s.y===m.y))mines.push(m);}
+      spawnFood();updateHud();
+    }else snake.pop();
+    draw();
+  }
+  function draw(){
+    ctx.fillStyle='#06091a';ctx.fillRect(0,0,480,480);
+    ctx.strokeStyle='rgba(192,132,252,.1)';
+    for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(i*G,0);ctx.lineTo(i*G,480);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*G);ctx.lineTo(480,i*G);ctx.stroke();}
+    mines.forEach(m=>{ctx.fillStyle='#f43f5e';ctx.beginPath();ctx.arc(m.x*G+10,m.y*G+10,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('✕',m.x*G+10,m.y*G+14);});
+    ctx.fillStyle='#fde047';ctx.shadowColor='#fde047';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(food.x*G+10,food.y*G+10,8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    snake.forEach((s,i)=>{
+      ctx.fillStyle=i===0?'#e879f9':i%2?'#a855f7':'#7c3aed';
+      ctx.fillRect(s.x*G+2,s.y*G+2,G-4,G-4);
+    });
+  }
+  draw();
+  document.getElementById('btnStart').onclick=start;
+  document.getElementById('bU').onclick=()=>setDir(0,-1);document.getElementById('bD').onclick=()=>setDir(0,1);
+  document.getElementById('bL').onclick=()=>setDir(-1,0);document.getElementById('bR').onclick=()=>setDir(1,0);
+  window.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp'||e.key==='w'){e.preventDefault();setDir(0,-1);}
+    if(e.key==='ArrowDown'||e.key==='s'){e.preventDefault();setDir(0,1);}
+    if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();setDir(-1,0);}
+    if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();setDir(1,0);}
+  });
+})();
+</script>
+</body>
+</html>

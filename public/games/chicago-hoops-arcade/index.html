@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🏀 Chicago Hero Slam Dunk Hoops — Gods, Goddesses &amp; Kings</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{background:radial-gradient(circle at 50% 0%,#431407,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
+  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
+  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
+  canvas{background:#050816;border:3px solid #f97316;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(249,115,22,.4);max-width:100%;touch-action:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  .btn:active{transform:translateY(2px)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
+  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
+  
+</style>
+</head>
+<body>
+<h1>🏀 Chicago Hero Slam Dunk Hoops</h1>
+<p class="sub">Click / Drag on the court to aim & shoot swishes! Rack up 3-Point Streaks & On-Fire Multipliers in 60 seconds!</p>
+<div class="hud"><div class="pill">🏀 POINTS: <span id="sc">0</span></div><div class="pill" style="color:#fb923c">🔥 STREAK: <span id="st">0</span></div><div class="pill" style="color:#00f0ff">⏱ TIME: <span id="tm">60</span>s</div></div>
+<canvas id="cv" width="540" height="440"></canvas>
+<div class="bar"><button class="btn" id="btnStart">🏀 START 60s SHOOTOUT</button></div>
+<div class="msg" id="msg">Click & drag backward from the basketball (or tap toward the hoop) to shoot!</div>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+function ggkPostScore(gid, sc, hero){
+  if (sc <= 0) return;
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+}
+(()=>{
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=540,H=440;
+  let ball={x:270,y:370,vx:0,vy:0,flying:false,scored:false},hoopX=270,hoopDir=1.6,score=0,streak=0,timeLeft=60,running=false,drag=null,tm=null;
+  function resetBall(){ball={x:120+Math.random()*300,y:375,vx:0,vy:0,flying:false,scored:false};}
+  function start(){
+    score=0;streak=0;timeLeft=60;running=true;resetBall();upd();
+    clearInterval(tm);tm=setInterval(()=>{
+      timeLeft--;upd();
+      if(timeLeft<=0){running=false;clearInterval(tm);document.getElementById('msg').textContent=`🏆 BUZZER! Final Score: ${score} pts saved!`;if(window.GGKVoice)GGKVoice.sfx('victory');ggkPostScore('chicago-hoops-arcade',score,'Chicago Hoops Star');}
+    },1000);
+    if(window.GGKVoice)GGKVoice.sfx('start');
+  }
+  function upd(){document.getElementById('sc').textContent=score;document.getElementById('st').textContent=streak;document.getElementById('tm').textContent=timeLeft;}
+  function pos(e){const r=cv.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return{x:(p.clientX-r.left)*W/r.width,y:(p.clientY-r.top)*H/r.height};}
+  cv.addEventListener('pointerdown',e=>{if(!running||ball.flying)return;drag=pos(e);});
+  cv.addEventListener('pointerup',e=>{
+    if(!running||ball.flying||!drag)return;
+    const p=pos(e),dx=p.x-ball.x,dy=p.y-ball.y;
+    ball.vx=Math.max(-9,Math.min(9,dx*0.045));ball.vy=-13.2-Math.min(3.5,Math.abs(dy)*0.01);ball.flying=true;drag=null;
+    if(window.GGKVoice)GGKVoice.sfx('laser');
+  });
+  function loop(){
+    ctx.fillStyle='#140a24';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#78350f';ctx.fillRect(0,395,W,45);
+    hoopX+=hoopDir*(score>=15?1.5:1);if(hoopX>W-70||hoopX<70)hoopDir*=-1;
+    // Backboard & Rim
+    ctx.fillStyle='rgba(255,255,255,.15)';ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.fillRect(hoopX-52,62,104,68);ctx.strokeRect(hoopX-52,62,104,68);
+    ctx.strokeStyle='#f97316';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(hoopX-34,122);ctx.lineTo(hoopX+34,122);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;
+    for(let i=-28;i<=28;i+=14){ctx.beginPath();ctx.moveTo(hoopX+i,122);ctx.lineTo(hoopX+i*0.6,158);ctx.stroke();}
+    if(ball.flying){
+      ball.x+=ball.vx;ball.y+=ball.vy;ball.vy+=0.42;
+      if(!ball.scored&&ball.vy>0&&Math.abs(ball.y-125)<14&&Math.abs(ball.x-hoopX)<30){
+        ball.scored=true;streak++;const pts=2+(streak>=3?2:0);score+=pts;
+        document.getElementById('msg').textContent=streak>=3?`🔥 ON FIRE SWISH! +${pts} PTS (${streak} streak!)`:`🏀 SWISH! +${pts} PTS!`;
+        if(window.GGKVoice)GGKVoice.sfx(streak>=3?'victory':'coin');upd();
+      }
+      if(ball.y>H+25||ball.x<-25||ball.x>W+25){if(!ball.scored){streak=0;upd();}resetBall();}
+    }
+    ctx.fillStyle=streak>=3?'#fde047':'#f97316';ctx.beginPath();ctx.arc(ball.x,ball.y,18,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#050814';ctx.lineWidth=2;ctx.stroke();
+    requestAnimationFrame(loop);
+  }
+  document.getElementById('btnStart').onclick=start;loop();
+})();
+</script>
+</body>
+</html>

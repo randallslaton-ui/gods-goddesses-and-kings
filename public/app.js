@@ -36,6 +36,8 @@
   async function bootstrap() {
     // Check if returning from Stripe Checkout success!
     const qs = new URLSearchParams(location.search);
+    const reqEp = parseInt(qs.get('ep') || '0', 10);
+    if (reqEp >= 1 && reqEp <= 50) activeEp = reqEp;
     if (qs.get('stripe_session')) {
       const vr = await api('/api/billing/verify-session?session_id=' + encodeURIComponent(qs.get('stripe_session')));
       if (vr.ok && vr.data.ok) {
@@ -207,13 +209,23 @@
         <div class="ep-body">
           <h3>Ep ${ep.ep}: ${escapeHtml(ep.title)}</h3>
           <p>${escapeHtml(ep.synopsis)}</p>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#00f0ff;font-weight:800">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#00f0ff;font-weight:800;gap:6px">
             <span>⏱ ${ep.duration} • HD MP4</span>
-            <span>${ep.unlocked ? '▶ WATCH NOW' : '👑 VIP ONLY'}</span>
+            <span style="display:inline-flex;align-items:center;gap:6px">
+              <button type="button" class="ep-share-btn" data-ep="${ep.ep}" style="background:rgba(124,58,237,.35);border:1px solid rgba(196,181,253,.45);color:#f5f3ff;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer">📣 Share</button>
+              <span>${ep.unlocked ? '▶ WATCH NOW' : '👑 VIP ONLY'}</span>
+            </span>
           </div>
         </div>
       `;
-      card.onclick = () => selectEpisode(ep.ep, true);
+      card.onclick = (ev) => {
+        if (ev.target && ev.target.closest('.ep-share-btn')) {
+          ev.stopPropagation();
+          window.open(location.origin + '/episodes/' + ep.ep, '_blank', 'noopener');
+          return;
+        }
+        selectEpisode(ep.ep, true);
+      };
       grid.appendChild(card);
     });
   }
