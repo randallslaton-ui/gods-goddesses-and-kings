@@ -52,7 +52,13 @@
 <script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
-  const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+  let renderer = null;
+  for (const opts of [
+    { antialias: true, powerPreference: 'high-performance' },
+    { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false }
+  ]) {
+    try { renderer = new THREE.WebGLRenderer(opts); if (renderer && renderer.getContext()) break; } catch (_) { renderer = null; }
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -99,11 +105,16 @@
   );
   lava.rotation.x = -Math.PI/2; lava.position.y = -2; scene.add(lava);
 
-  // Blocky Hero Avatar
+  // Blocky Hero Avatar (fixed proper Three.js .position.set()!)
   const hero = new THREE.Group();
-  hero.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.85,0.85,0.85), new THREE.MeshStandardMaterial({color:0x6b4423})), { position: new THREE.Vector3(0,2.55,0) }));
-  hero.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1.2,1.25,0.68), new THREE.MeshStandardMaterial({color:0x10b981})), { position: new THREE.Vector3(0,1.45,0) }));
-  hero.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.95,0.28,0.95), new THREE.MeshStandardMaterial({color:0xffd54f, emissive:0xd97706})), { position: new THREE.Vector3(0,3.1,0) }));
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.85,0.85,0.85), new THREE.MeshStandardMaterial({color:0x6b4423}));
+  head.position.set(0, 2.55, 0); head.castShadow = true; hero.add(head);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2,1.25,0.68), new THREE.MeshStandardMaterial({color:0x10b981}));
+  torso.position.set(0, 1.45, 0); torso.castShadow = true; hero.add(torso);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.95,0.28,0.95), new THREE.MeshStandardMaterial({color:0xffd54f, emissive:0xd97706}));
+  crown.position.set(0, 3.1, 0); hero.add(crown);
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.36,1.0,0.36), new THREE.MeshStandardMaterial({color:0x10b981})); armL.position.set(-0.82,1.45,0); hero.add(armL);
+  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.36,1.0,0.36), new THREE.MeshStandardMaterial({color:0x10b981})); armR.position.set(0.82,1.45,0); hero.add(armR);
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.95,0.48), new THREE.MeshStandardMaterial({color:0xf8fafc})); legL.position.set(-0.3,0.48,0); hero.add(legL);
   const legR = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.95,0.48), new THREE.MeshStandardMaterial({color:0xf8fafc})); legR.position.set(0.3,0.48,0); hero.add(legR);
   scene.add(hero);
@@ -131,6 +142,7 @@
 
   let secInt = null;
   function start() {
+    window.focus();
     round=1; score=0; px=0; py=1.2; pz=8; vx=vy=vz=0;
     running=true; nextDisaster();
     clearInterval(secInt);
@@ -221,11 +233,13 @@
 
   window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
   window.addEventListener('keydown', e => {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+    if (!running && (e.code === 'Enter' || e.code === 'Space')) { start(); return; }
     if (e.code==='KeyW'||e.code==='ArrowUp') keys.up=true;
     if (e.code==='KeyS'||e.code==='ArrowDown') keys.down=true;
     if (e.code==='KeyA'||e.code==='ArrowLeft') keys.left=true;
     if (e.code==='KeyD'||e.code==='ArrowRight') keys.right=true;
-    if (e.code==='Space') { e.preventDefault(); keys.jump=true; }
+    if (e.code==='Space') keys.jump=true;
   });
   window.addEventListener('keyup', e => {
     if (e.code==='KeyW'||e.code==='ArrowUp') keys.up=false;
@@ -234,12 +248,13 @@
     if (e.code==='KeyD'||e.code==='ArrowRight') keys.right=false;
     if (e.code==='Space') keys.jump=false;
   });
+  window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = keys.jump = false; });
   const bind = (id, k) => {
     const b = document.getElementById(id);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k]=true; });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); try { if (e.pointerId !== undefined) b.setPointerCapture(e.pointerId); } catch (_) {} keys[k]=true; });
     b.addEventListener('pointerup', () => keys[k]=false);
-    b.addEventListener('pointerleave', () => keys[k]=false);
     b.addEventListener('pointercancel', () => keys[k]=false);
+    b.addEventListener('lostpointercapture', () => keys[k]=false);
   };
   bind('mUp','up'); bind('mDown','down'); bind('mLeft','left'); bind('mRight','right'); bind('bJump','jump');
   document.getElementById('btnPlay').onclick = start;
