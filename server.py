@@ -1460,16 +1460,16 @@ class GGKHandler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Sign in to view your profile"}, 401)
             conn = db_conn()
             scores = [dict(r) for r in conn.execute(
-                "SELECT game_id, MAX(score) as best_score, COUNT(*) as plays, MAX(created_at) as last_played FROM scores WHERE user_id = ? GROUP BY game_id ORDER BY best_score DESC",
-                (user["id"],),
+                "SELECT game_id, MAX(score) as best_score, COUNT(*) as plays, MAX(created_at) as last_played FROM scores WHERE LOWER(username) = LOWER(?) GROUP BY game_id ORDER BY best_score DESC",
+                (user["username"],),
             ).fetchall()]
-            total_scores = conn.execute("SELECT COUNT(*) FROM scores WHERE user_id = ?", (user["id"],)).fetchone()[0]
+            total_scores = conn.execute("SELECT COUNT(*) FROM scores WHERE LOWER(username) = LOWER(?)", (user["username"],)).fetchone()[0]
             heroes = [dict(r) for r in conn.execute(
                 "SELECT id, hero_name, power_theme, tagline, image_url, created_at FROM custom_heroes WHERE user_id = ? ORDER BY id DESC LIMIT 12",
                 (user["id"],),
             ).fetchall()]
             friends_cnt = conn.execute(
-                "SELECT COUNT(*) FROM friendships WHERE status='accepted' AND (requester_id=? OR addressee_id=?)",
+                "SELECT COUNT(*) FROM friendships WHERE status='accepted' AND (user_id=? OR friend_id=?)",
                 (user["id"], user["id"]),
             ).fetchone()[0]
             orders = [dict(r) for r in conn.execute(
