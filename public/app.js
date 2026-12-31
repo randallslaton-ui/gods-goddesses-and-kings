@@ -957,6 +957,17 @@
     });
   }
 
+  function resetAuthPassVisibility() {
+    const passEl = document.getElementById('authPass');
+    const togBtn = document.getElementById('btnToggleAuthPass');
+    if (passEl) passEl.type = 'password';
+    if (togBtn) {
+      togBtn.textContent = '👁️ Show';
+      togBtn.setAttribute('aria-label', 'Show password');
+      togBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
+
   function openAuth(mode = 'register') {
     authMode = mode;
     document.getElementById('authModal').classList.remove('hidden');
@@ -966,10 +977,35 @@
     document.getElementById('tabReg').className = 'btn sm ' + (mode === 'register' ? 'cyan' : 'ghost');
     document.getElementById('tabLogin').className = 'btn sm ' + (mode === 'login' ? 'cyan' : 'ghost');
     document.getElementById('authErr').textContent = '';
+    resetAuthPassVisibility();
   }
   document.getElementById('tabReg').onclick = () => openAuth('register');
   document.getElementById('tabLogin').onclick = () => openAuth('login');
-  document.getElementById('btnCloseAuth').onclick = () => document.getElementById('authModal').classList.add('hidden');
+  document.getElementById('btnCloseAuth').onclick = () => {
+    resetAuthPassVisibility();
+    document.getElementById('authModal').classList.add('hidden');
+  };
+  const btnToggleAuthPass = document.getElementById('btnToggleAuthPass');
+  if (btnToggleAuthPass) {
+    btnToggleAuthPass.onclick = () => {
+      const passEl = document.getElementById('authPass');
+      const showing = passEl.type === 'text';
+      passEl.type = showing ? 'password' : 'text';
+      btnToggleAuthPass.textContent = showing ? '👁️ Show' : '🙈 Hide';
+      btnToggleAuthPass.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      btnToggleAuthPass.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      passEl.focus();
+    };
+  }
+  ['authUser', 'authEmail', 'authPass'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btnAuthSubmit').click();
+      }
+    });
+  });
   document.getElementById('btnAuthSubmit').onclick = async () => {
     const err = document.getElementById('authErr');
     const payload = {
@@ -984,6 +1020,7 @@
       err.textContent = res.data.error || 'Authentication failed';
       return;
     }
+    resetAuthPassVisibility();
     document.getElementById('authModal').classList.add('hidden');
     bootstrap();
   };

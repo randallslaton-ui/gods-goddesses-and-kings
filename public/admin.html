@@ -62,7 +62,10 @@
     <div style="font-size:38px">👑</div>
     <h2 style="color:#ffd54f">Founder Backend Control</h2>
     <p style="font-size:13px;color:#94a3b8">Enter your Founder Admin PIN to manage Merch &amp; Action Figure Orders, Royal VIP Members, Episodes, Chat &amp; Hero Wall from your phone.</p>
-    <input class="input" id="adminPin" type="password" inputmode="numeric" placeholder="Enter Founder PIN (Default: 7777)" style="text-align:center;font-size:18px;letter-spacing:4px">
+    <div style="position:relative;display:flex;align-items:center;width:100%">
+      <input class="input" id="adminPin" type="password" inputmode="numeric" placeholder="Enter Founder PIN (Default: 7777)" style="width:100%;text-align:center;font-size:18px;letter-spacing:4px;padding-right:86px;padding-left:86px">
+      <button type="button" id="btnToggleAdminPin" aria-label="Show PIN" aria-pressed="false" style="position:absolute;right:6px;background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px">👁️ Show</button>
+    </div>
     <button class="btn" id="btnPinLogin">🔓 Unlock Backend App</button>
     <div id="loginErr" style="font-size:12px;color:#fda4af"></div>
   </div>
@@ -447,10 +450,26 @@
     if (!document.getElementById('dashView').classList.contains('hidden')) loadDash();
   }, 10000);
 
+  const btnToggleAdminPin = document.getElementById('btnToggleAdminPin');
+  if (btnToggleAdminPin) {
+    btnToggleAdminPin.onclick = () => {
+      const pinEl = document.getElementById('adminPin');
+      const showing = pinEl.type === 'text';
+      pinEl.type = showing ? 'password' : 'text';
+      btnToggleAdminPin.textContent = showing ? '👁️ Show' : '🙈 Hide';
+      btnToggleAdminPin.setAttribute('aria-label', showing ? 'Show PIN' : 'Hide PIN');
+      btnToggleAdminPin.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      pinEl.focus();
+    };
+  }
   document.getElementById('btnPinLogin').onclick = async () => {
     const pin = document.getElementById('adminPin').value.trim();
     const r = await api('/api/admin/login', { method:'POST', body:JSON.stringify({ pin }) });
-    if (r.ok) loadDash();
+    if (r.ok) {
+      document.getElementById('adminPin').type = 'password';
+      if (btnToggleAdminPin) btnToggleAdminPin.textContent = '👁️ Show';
+      loadDash();
+    }
     else document.getElementById('loginErr').textContent = r.data.error || 'Incorrect PIN';
   };
   document.getElementById('adminPin').onkeydown = e => { if (e.key === 'Enter') document.getElementById('btnPinLogin').click(); };

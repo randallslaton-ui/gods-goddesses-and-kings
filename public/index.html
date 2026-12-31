@@ -692,7 +692,10 @@
     </div>
     <div>
       <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Password</label>
-      <input class="input" id="authPass" type="password" placeholder="••••••" style="width:100%">
+      <div style="position:relative;display:flex;align-items:center">
+        <input class="input" id="authPass" type="password" placeholder="Enter your password" autocomplete="current-password" style="width:100%;padding-right:86px">
+        <button type="button" id="btnToggleAuthPass" aria-label="Show password" aria-pressed="false" style="position:absolute;right:6px;background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px">👁️ Show</button>
+      </div>
     </div>
     <div id="authErr" style="font-size:12px;color:#fda4af;min-height:16px"></div>
     <button class="btn" id="btnAuthSubmit" style="justify-content:center">🚀 Join Chicago HQ</button>
