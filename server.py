@@ -310,11 +310,20 @@ GAMES = [
     {
         "id": "blocky-survival-3d",
         "title": "Chicago Floor Is Lava & Disaster Survival 3D",
-        "genre": "NEW! Roblox-Style 3D Disaster Survival",
+        "genre": "Roblox-Style 3D Disaster Survival",
         "badge": "BLOCKY 3D LAVA",
         "url": "/games/blocky-survival-3d/",
         "thumb": "/assets/heroes/lucky7.jpg",
         "desc": "Climb the colorful 3D Blocky Chicago Tower before Rising Lava floods the map, dodge blazing Meteor Showers & survive Mega Tornado Winds!",
+    },
+    {
+        "id": "chicago-fps-3d",
+        "title": "The King Jr. 3D: Chicago Alien Siege",
+        "genre": "NEW! Duke-Style 3D First-Person Shooter (FPS)",
+        "badge": "NEW 3D FPS",
+        "url": "/games/chicago-fps-3d/",
+        "thumb": "/assets/heroes/king.jpg",
+        "desc": "Classic Duke-style 3D First-Person Shooter! Blast waves of Shadow Aliens & Lord Umbra with Plasma Blaster, Star-Shotgun, Cryo-Rockets, Live Radar & Hero One-Liners!",
     },
 ]
 
@@ -1251,6 +1260,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 ("/games/chicago-obby-3d/", "weekly", "0.9"),
                 ("/games/hero-tycoon-3d/", "weekly", "0.9"),
                 ("/games/blocky-survival-3d/", "weekly", "0.9"),
+                ("/games/chicago-fps-3d/", "weekly", "0.9"),
                 ("/privacy", "monthly", "0.4"),
                 ("/data-deletion", "monthly", "0.4"),
             ]
@@ -1799,7 +1809,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Not found"}, 404)
 
         # Static website files (public/)
-        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/", "/games/super-elias-3d-brawler/", "/games/ice-eli-3d-freeze-run/", "/games/king-jr-brick-breaker/", "/games/chicago-hero-wheel/", "/games/umbra-space-invaders/", "/games/chicago-obby-3d/", "/games/hero-tycoon-3d/", "/games/blocky-survival-3d/"):
+        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/", "/games/super-elias-3d-brawler/", "/games/ice-eli-3d-freeze-run/", "/games/king-jr-brick-breaker/", "/games/chicago-hero-wheel/", "/games/umbra-space-invaders/", "/games/chicago-obby-3d/", "/games/hero-tycoon-3d/", "/games/blocky-survival-3d/", "/games/chicago-fps-3d/"):
             self.record_visit(path, qs=qs)
         full = self.safe_join(PUBLIC_DIR, path)
         if full and os.path.isfile(full):

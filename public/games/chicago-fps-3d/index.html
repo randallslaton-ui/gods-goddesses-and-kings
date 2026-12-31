@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The King Jr. 3D: Chicago Alien Siege — First-Person Shooter</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+  body{background:#040610;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
+  canvas#gl{display:block;width:100vw;height:100vh}
+  /* Crosshair */
+  .crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:8;width:28px;height:28px}
+  .crosshair::before,.crosshair::after{content:'';position:absolute;background:#00f0ff;box-shadow:0 0 8px #00f0ff}
+  .crosshair::before{top:13px;left:0;right:0;height:2px}
+  .crosshair::after{left:13px;top:0;bottom:0;width:2px}
+  /* Live Top-Right Radar */
+  canvas#radar{position:fixed;top:46px;right:12px;width:112px;height:112px;border-radius:50%;background:rgba(5,10,25,.82);border:2px solid #00f0ff;z-index:10;pointer-events:none}
+  /* Classic Duke-3D Style Bottom Status Bar */
+  .duke-bar{position:fixed;bottom:0;left:0;right:0;height:74px;background:linear-gradient(180deg,#1e293b,#0b1126);border-top:3px solid #ffd54f;display:flex;align-items:center;justify-content:center;gap:14px;padding:0 12px;z-index:12;flex-wrap:nowrap;overflow-x:auto}
+  .dstat{text-align:center;min-width:68px;background:#050814;border:1.5px solid rgba(255,213,79,.4);border-radius:8px;padding:4px 8px}
+  .dstat .v{font-size:20px;font-weight:900;color:#ffd54f;font-family:Consolas,monospace;line-height:1.05}
+  .dstat .l{font-size:9px;color:#94a3b8;font-weight:900;letter-spacing:1px}
+  .duke-face{width:56px;height:56px;border-radius:10px;border:2px solid #ffd54f;object-fit:cover;object-position:top;flex-shrink:0}
+  .wep-bar{display:flex;gap:5px}
+  .wbtn{background:#0f172a;border:1.5px solid rgba(0,240,255,.4);color:#cbd5e1;border-radius:8px;padding:6px 9px;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap}
+  .wbtn.active{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;border-color:#fff}
+  /* First-Person Weapon Overlay */
+  .gun-wrap{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:9;transition:transform .06s}
+  .muzzle{position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff,#ffd54f 45%,transparent 70%);opacity:0;transition:opacity .05s}
+  /* Phone/Touch FPS Controls */
+  .touch{position:fixed;bottom:84px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:11}
+  .pad{display:grid;grid-template-columns:repeat(3,50px);gap:5px;pointer-events:auto}
+  .tbtn{width:50px;height:50px;border-radius:12px;background:rgba(10,16,38,.78);border:2px solid rgba(0,240,255,.65);color:#fff;font-size:18px;font-weight:900}
+  .fire-btn{pointer-events:auto;width:82px;height:82px;border-radius:50%;background:linear-gradient(135deg,#ef4444,#f59e0b);border:3px solid #ffd54f;color:#fff;font-weight:900;font-size:15px;box-shadow:0 0 22px rgba(239,68,68,.65)}
+  .dmg-flash{position:fixed;inset:0;background:rgba(239,68,68,.42);pointer-events:none;opacity:0;transition:opacity .12s;z-index:7}
+  .overlay{position:fixed;inset:0;background:rgba(4,6,16,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;gap:12px;z-index:20}
+  .overlay.hidden{display:none}
+  .btn{background:linear-gradient(135deg,#ef4444,#ffd54f);color:#050814;border:none;border-radius:14px;padding:14px 30px;font-weight:900;font-size:18px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="dmg-flash" id="dmgFlash"></div>
+<div class="crosshair"></div>
+<canvas id="radar" width="120" height="120"></canvas>
+
+<div class="gun-wrap" id="gunWrap">
+  <div class="muzzle" id="muzzle"></div>
+  <svg id="gunSvg" width="190" height="135" viewBox="0 0 190 135"></svg>
+</div>
+
+<div class="touch">
+  <div class="pad">
+    <div></div><button class="tbtn" id="mFwd">▲</button><div></div>
+    <button class="tbtn" id="mTurnL">↺</button><button class="tbtn" id="mBack">▼</button><button class="tbtn" id="mTurnR">↻</button>
+  </div>
+  <button class="fire-btn" id="bFire">🔥<br>FIRE</button>
+</div>
+
+<div class="duke-bar">
+  <img src="/assets/heroes/king.jpg" class="duke-face" alt="The King Jr.">
+  <div class="dstat"><div class="v" id="uHp" style="color:#86efac">100</div><div class="l">HEALTH</div></div>
+  <div class="dstat"><div class="v" id="uAmmo" style="color:#00f0ff">∞</div><div class="l">AMMO</div></div>
+  <div class="dstat"><div class="v" id="uWave">1</div><div class="l">WAVE</div></div>
+  <div class="dstat"><div class="v" id="uScore">0</div><div class="l">SCORE</div></div>
+  <div class="wep-bar">
+    <button class="wbtn active" data-w="0">1⚡ BLASTER</button>
+    <button class="wbtn" data-w="1">2💥 SHOTGUN</button>
+    <button class="wbtn" data-w="2">3🚀 ROCKET</button>
+  </div>
+</div>
+
+<div class="overlay" id="startOv">
+  <img src="/assets/heroes/king.jpg" style="width:96px;height:96px;border-radius:16px;object-fit:cover;border:3px solid #ffd54f">
+  <div style="font-size:12px;color:#ef4444;font-weight:900;letter-spacing:2px">CLASSIC 3D FIRST-PERSON SHOOTER • DUKE-STYLE ACTION!</div>
+  <h1 style="color:#ffd54f;font-size:clamp(24px,4.5vw,40px)">💥 THE KING JR. 3D: CHICAGO ALIEN SIEGE</h1>
+  <p style="color:#cbd5e1;font-size:14px;max-width:500px;line-height:1.5">Step directly into <b>The King Jr.'s</b> golden boots in full 3D First-Person! Blast waves of Lord Umbra's Shadow Aliens across the neon Chicago Fortress with your <b>Golden Blaster</b>, <b>Star-Shotgun</b> &amp; <b>Cryo-Rocket Launcher</b>!</p>
+  <div style="font-size:12px;color:#00f0ff;background:rgba(0,240,255,.12);padding:8px 14px;border-radius:10px">PC: <b>W/S</b> Move • <b>A/D</b> or <b>◀/▶</b> Turn • <b>Mouse Click / SPACE</b> Fire • <b>1 / 2 / 3</b> Switch Weapons &nbsp;|&nbsp; Phone: Pad + Big Red <b>🔥 FIRE</b></div>
+  <button class="btn" id="btnStart">🔥 HAIL TO THE KING — PLAY FPS!</button>
+</div>
+
+<div class="overlay hidden" id="overOv">
+  <h2 style="color:#fda4af;font-size:32px">MISSION OVER — CHICAGO NEEDS YOU!</h2>
+  <div id="finTxt" style="font-size:18px;color:#ffd54f;font-weight:900"></div>
+  <div id="saveTxt" style="font-size:12px;color:#86efac"></div>
+  <button class="btn" id="btnRetry">🔄 LOCK &amp; LOAD AGAIN</button>
+</div>
+
+<script src="/assets/vendor/three.min.js"></script>
+<script src="/assets/js/ggk-voice-sfx.js"></script>
+<script>
+(() => {
+  const WEAPONS = [
+    { name:'Golden Plasma Blaster', dmg:26, cd:12, spread:0.04, pellets:1, ammo:-1, col:'#ffd54f', sfx:'laser' },
+    { name:'Chicago Star-Shotgun', dmg:18, cd:32, spread:0.16, pellets:5, ammo:24, col:'#00f0ff', sfx:'hit' },
+    { name:'Cryo-Nova Rocket', dmg:95, cd:46, spread:0.02, pellets:1, splash:4.5, ammo:10, col:'#ef4444', sfx:'explosion' }
+  ];
+  let curWep = 0;
+
+  function drawWeaponGraphic() {
+    const svg = document.getElementById('gunSvg');
+    if (curWep === 0) {
+      svg.innerHTML = `<rect x="74" y="20" width="42" height="82" rx="10" fill="#1e293b" stroke="#ffd54f" stroke-width="4"/><rect x="85" y="6" width="20" height="32" rx="5" fill="#ffd54f"/><rect x="88" y="34" width="14" height="44" rx="4" fill="#00f0ff"/><rect x="60" y="88" width="70" height="44" rx="12" fill="#d97706" stroke="#fef08a" stroke-width="3"/>`;
+    } else if (curWep === 1) {
+      svg.innerHTML = `<rect x="62" y="14" width="26" height="88" rx="6" fill="#0f172a" stroke="#00f0ff" stroke-width="4"/><rect x="102" y="14" width="26" height="88" rx="6" fill="#0f172a" stroke="#00f0ff" stroke-width="4"/><rect x="56" y="86" width="78" height="46" rx="10" fill="#1d4ed8" stroke="#ffd54f" stroke-width="3"/>`;
+    } else {
+      svg.innerHTML = `<rect x="58" y="8" width="74" height="96" rx="16" fill="#7f1d1d" stroke="#ffd54f" stroke-width="4"/><circle cx="95" cy="40" r="22" fill="#050814" stroke="#ef4444" stroke-width="4"/><circle cx="95" cy="40" r="10" fill="#00f0ff"/><rect x="64" y="94" width="62" height="38" rx="10" fill="#334155"/>`;
+    }
+  }
+  drawWeaponGraphic();
+
+  // --- THREE.JS FIRST-PERSON 3D ARENA ---
+  const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+  renderer.domElement.id = 'gl';
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050918);
+  scene.fog = new THREE.FogExp2(0x070d24, 0.018);
+
+  const camera = new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 0.2, 160);
+  scene.add(new THREE.HemisphereLight(0x38bdf8, 0x1e293b, 0.95));
+  const dl = new THREE.DirectionalLight(0xffedd5, 1.35); dl.position.set(14, 30, 12); scene.add(dl);
+
+  // Retro-HD Neon Tech Floor & Walls
+  function makeWallTex(accent) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0f172a'; g.fillRect(0,0,128,128);
+    g.strokeStyle = '#1e293b'; g.lineWidth = 4; g.strokeRect(4,4,120,120);
+    g.fillStyle = accent; g.fillRect(0, 14, 128, 6); g.fillRect(0, 108, 128, 6);
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(20, 32, 88, 64);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+  }
+
+  const floorTex = makeWallTex('#00f0ff'); floorTex.repeat.set(16, 16);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(72, 72),
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.35, metalness: 0.45 })
+  );
+  floor.rotation.x = -Math.PI/2; scene.add(floor);
+
+  const wallMat = new THREE.MeshStandardMaterial({ map: makeWallTex('#ffd54f'), roughness: 0.4, metalness: 0.5 });
+  const pillarMat = new THREE.MeshStandardMaterial({ map: makeWallTex('#ec4899'), roughness: 0.35, metalness: 0.6 });
+  const walls = [];
+  function addBox(x, z, w, h, d, mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, h/2, z); scene.add(m);
+    walls.push({ x, z, hw: w/2 + 0.85, hd: d/2 + 0.85 });
+  }
+  // Outer Fortress Walls
+  addBox(0, -34, 70, 9, 2, wallMat); addBox(0, 34, 70, 9, 2, wallMat);
+  addBox(-34, 0, 2, 9, 70, wallMat); addBox(34, 0, 2, 9, 70, wallMat);
+  // Tactical Chicago Neon Pillars & Cover Rooms (Duke 3D arena style!)
+  [[-14,-14],[14,-14],[-14,14],[14,14],[0,-18],[0,18],[-20,0],[20,0]].forEach(([bx,bz]) => addBox(bx, bz, 5.5, 7, 5.5, pillarMat));
+
+  // Villain Billboard Textures
+  const loader = new THREE.TextureLoader();
+  const ENEMY_TYPES = [
+    { name:'Obsidian Trooper', img:'/assets/heroes/villain_obsidian.png', hp:50, spd:0.068, pts:150, sc:3.4 },
+    { name:'Eclipse Empress', img:'/assets/heroes/villain_empress.png', hp:75, spd:0.075, pts:220, sc:3.6 },
+    { name:'Magma Colossus', img:'/assets/heroes/villain_magma.png', hp:120, spd:0.055, pts:350, sc:4.4 },
+    { name:'Shadow Titan', img:'/assets/heroes/villain_titan.png', hp:150, spd:0.05, pts:420, sc:4.6 },
+    { name:'Lord Umbra', img:'/assets/heroes/villain_umbra.png', hp:260, spd:0.062, pts:900, sc:5.2, boss:true }
+  ];
+  const eTex = ENEMY_TYPES.map(e => { const t = loader.load(e.img); t.encoding = THREE.sRGBEncoding; return t; });
+
+  const ONE_LINERS = [
+    'Hail to The King Junior, baby!',
+    'Time to chew bubblegum and save Chicago!',
+    'Eat golden starlight, shadow alien!',
+    'Nobody messes with Chicago on my watch!',
+    'Come get some cosmic justice!'
+  ];
+
+  let running=false, px=0, pz=0, yaw=0, hp=100, wave=1, score=0, kills=0, fireCd=0, bob=0;
+  let enemies=[], shots=[], pickups=[], sparks=[];
+  const keys = { fwd:false, back:false, tl:false, tr:false, fire:false };
+
+  function blocked(nx, nz) {
+    for (const w of walls) if (Math.abs(nx - w.x) < w.hw && Math.abs(nz - w.z) < w.hd) return true;
+    return false;
+  }
+
+  function spawnWave() {
+    const cnt = 4 + wave * 2;
+    for (let i=0;i<cnt;i++) {
+      const idx = (i === cnt-1 && wave % 2 === 0) ? 4 : Math.min(3, Math.floor(Math.random() * Math.min(4, 1 + wave)));
+      const spec = ENEMY_TYPES[idx];
+      let ex, ez, tries=0;
+      do { ex = (Math.random()-0.5)*58; ez = (Math.random()-0.5)*58; tries++; } while ((blocked(ex,ez) || Math.hypot(ex-px, ez-pz) < 16) && tries < 40);
+      const spMat = new THREE.SpriteMaterial({ map: eTex[idx], transparent: true });
+      const sp = new THREE.Sprite(spMat);
+      sp.scale.set(spec.sc, spec.sc, 1);
+      sp.position.set(ex, spec.sc * 0.5, ez);
+      scene.add(sp);
+      enemies.push({ mesh: sp, spec, hp: spec.hp + wave*12, shootCd: 50 + Math.floor(Math.random()*90) });
+    }
+    if (window.GGKVoice) {
+      GGKVoice.sfx('start');
+      GGKVoice.say(wave === 1 ? 'Hail to The King Junior! Time to clear Chicago of alien shadow troopers!' : `Wave ${wave}! ${ONE_LINERS[wave % ONE_LINERS.length]}`, 'announcer', true);
+    }
+  }
+
+  function spawnPickup(x, z, kind) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 1.0, 1.0),
+      new THREE.MeshStandardMaterial({ color: kind==='hp'?0x22c55e:0x00f0ff, emissive: kind==='hp'?0x16a34a:0x0284c7, emissiveIntensity: 1.1 })
+    );
+    m.position.set(x, 0.8, z); scene.add(m);
+    pickups.push({ mesh: m, kind });
+  }
+
+  function shoot() {
+    if (!running || fireCd > 0) return;
+    const w = WEAPONS[curWep];
+    if (w.ammo === 0) { switchWep(0); return; }
+    if (w.ammo > 0) w.ammo--;
+    fireCd = w.cd;
+    if (window.GGKVoice) GGKVoice.sfx(w.sfx);
+
+    // Muzzle flash & recoil
+    const mz = document.getElementById('muzzle'), gw = document.getElementById('gunWrap');
+    mz.style.opacity = 1; gw.style.transform = 'translateX(-50%) translateY(18px) scale(1.06)';
+    setTimeout(() => { mz.style.opacity = 0; gw.style.transform = 'translateX(-50%)'; }, 85);
+
+    for (let p=0;p<w.pellets;p++) {
+      const ang = yaw + (Math.random()-0.5)*w.spread;
+      const dx = -Math.sin(ang), dz = -Math.cos(ang);
+      const m = new THREE.Mesh(new THREE.SphereGeometry(w.splash?0.42:0.2, 8, 8), new THREE.MeshBasicMaterial({ color: w.col }));
+      m.position.set(px + dx*1.1, 1.65, pz + dz*1.1);
+      scene.add(m);
+      shots.push({ mesh: m, vx: dx*1.35, vz: dz*1.35, dmg: w.dmg, splash: w.splash||0, fromEnemy: false, life: 60 });
+    }
+    updateHud();
+  }
+
+  function switchWep(idx) {
+    curWep = idx;
+    document.querySelectorAll('.wbtn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    drawWeaponGraphic(); updateHud();
+  }
+  document.querySelectorAll('.wbtn').forEach(b => b.onclick = () => switchWep(Number(b.dataset.w)));
+
+  function updateHud() {
+    document.getElementById('uHp').textContent = Math.max(0, Math.round(hp));
+    document.getElementById('uAmmo').textContent = WEAPONS[curWep].ammo < 0 ? '∞' : WEAPONS[curWep].ammo;
+    document.getElementById('uWave').textContent = wave;
+    document.getElementById('uScore').textContent = score.toLocaleString();
+  }
+
+  function start() {
+    [...enemies, ...shots, ...pickups].forEach(o => scene.remove(o.mesh));
+    enemies=[]; shots=[]; pickups=[];
+    px=0; pz=0; yaw=0; hp=100; wave=1; score=0; kills=0;
+    WEAPONS[1].ammo = 24; WEAPONS[2].ammo = 10; switchWep(0);
+    running=true; spawnWave(); updateHud();
+    document.getElementById('startOv').classList.add('hidden');
+    document.getElementById('overOv').classList.add('hidden');
+  }
+
+  function endGame() {
+    running = false;
+    document.getElementById('finTxt').textContent = `WAVE ${wave} • ${kills} ALIENS BLASTED • SCORE: ${score.toLocaleString()}`;
+    document.getElementById('saveTxt').textContent = '';
+    document.getElementById('overOv').classList.remove('hidden');
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Down but never out! ${kills} shadow aliens blasted and ${score} points!`, 'announcer', true); }
+    fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:'chicago-fps-3d',score,hero:'The King Jr.'})})
+      .then(r=>r.ok?(document.getElementById('saveTxt').textContent='🏆 FPS Score saved to Chicago Leaderboard!'):'').catch(()=>{});
+  }
+
+  const rcv = document.getElementById('radar'), rctx = rcv.getContext('2d');
+  function drawRadar() {
+    rctx.clearRect(0,0,120,120);
+    rctx.strokeStyle = 'rgba(0,240,255,0.28)'; rctx.beginPath(); rctx.arc(60,60,30,0,Math.PI*2); rctx.stroke();
+    rctx.fillStyle = '#86efac'; rctx.beginPath(); rctx.arc(60,60,4,0,Math.PI*2); rctx.fill();
+    for (const e of enemies) {
+      const dx = e.mesh.position.x - px, dz = e.mesh.position.z - pz;
+      const rx = dx*Math.cos(-yaw) - dz*Math.sin(-yaw);
+      const rz = dx*Math.sin(-yaw) + dz*Math.cos(-yaw);
+      const bx = 60 + Math.max(-52, Math.min(52, rx * 1.5));
+      const by = 60 + Math.max(-52, Math.min(52, rz * 1.5));
+      rctx.fillStyle = e.spec.boss ? '#ffd54f' : '#ef4444';
+      rctx.beginPath(); rctx.arc(bx, by, e.spec.boss?5:3.5, 0, Math.PI*2); rctx.fill();
+    }
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (running) {
+      if (fireCd > 0) fireCd--;
+      if (keys.fire) shoot();
+      if (keys.tl) yaw += 0.048;
+      if (keys.tr) yaw -= 0.048;
+      const mv = (keys.fwd?1:0) - (keys.back?1:0);
+      if (mv !== 0) {
+        const nx = px - Math.sin(yaw) * mv * 0.25;
+        const nz = pz - Math.cos(yaw) * mv * 0.25;
+        if (!blocked(nx, pz)) px = nx;
+        if (!blocked(px, nz)) pz = nz;
+        bob += 0.22;
+      }
+
+      camera.position.set(px, 1.85 + Math.sin(bob)*0.07, pz);
+      camera.rotation.set(0, yaw, 0, 'YXZ');
+
+      // Projectiles
+      for (let i=shots.length-1;i>=0;i--) {
+        const s = shots[i];
+        s.mesh.position.x += s.vx; s.mesh.position.z += s.vz; s.life--;
+        let remove = s.life <= 0 || blocked(s.mesh.position.x, s.mesh.position.z);
+        if (!remove && !s.fromEnemy) {
+          for (let j=enemies.length-1;j>=0;j--) {
+            const e = enemies[j];
+            if (Math.hypot(s.mesh.position.x - e.mesh.position.x, s.mesh.position.z - e.mesh.position.z) < 1.8) {
+              remove = true;
+              if (s.splash) {
+                enemies.forEach(en => { if (Math.hypot(s.mesh.position.x - en.mesh.position.x, s.mesh.position.z - en.mesh.position.z) < s.splash) en.hp -= s.dmg; });
+              } else { e.hp -= s.dmg; }
+              break;
+            }
+          }
+        } else if (!remove && s.fromEnemy) {
+          if (Math.hypot(s.mesh.position.x - px, s.mesh.position.z - pz) < 1.2) {
+            remove = true; hp -= 10;
+            const df = document.getElementById('dmgFlash'); df.style.opacity = 1; setTimeout(()=>df.style.opacity=0, 140);
+            if (window.GGKVoice) GGKVoice.sfx('hit');
+            updateHud();
+            if (hp <= 0) { endGame(); return; }
+          }
+        }
+        if (remove) { scene.remove(s.mesh); shots.splice(i, 1); }
+      }
+
+      // Enemies AI & Deaths
+      for (let i=enemies.length-1;i>=0;i--) {
+        const e = enemies[i];
+        if (e.hp <= 0) {
+          score += e.spec.pts; kills++;
+          if (Math.random() < 0.35) spawnPickup(e.mesh.position.x, e.mesh.position.z, Math.random()<0.5?'hp':'ammo');
+          if (window.GGKVoice) {
+            GGKVoice.sfx('explosion');
+            if (kills % 5 === 0 || e.spec.boss) GGKVoice.say(ONE_LINERS[kills % ONE_LINERS.length], 'hero');
+          }
+          scene.remove(e.mesh); enemies.splice(i, 1); updateHud(); continue;
+        }
+        const dx = px - e.mesh.position.x, dz = pz - e.mesh.position.z, d = Math.hypot(dx, dz) || 1;
+        if (d > 5.5) {
+          const nx = e.mesh.position.x + (dx/d)*e.spec.spd, nz = e.mesh.position.z + (dz/d)*e.spec.spd;
+          if (!blocked(nx, e.mesh.position.z)) e.mesh.position.x = nx;
+          if (!blocked(e.mesh.position.x, nz)) e.mesh.position.z = nz;
+        }
+        e.shootCd--;
+        if (e.shootCd <= 0 && d < 26) {
+          e.shootCd = e.spec.boss ? 55 : 95;
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+          m.position.set(e.mesh.position.x, 1.7, e.mesh.position.z); scene.add(m);
+          shots.push({ mesh:m, vx:(dx/d)*0.45, vz:(dz/d)*0.45, dmg:10, fromEnemy:true, life:80 });
+        }
+      }
+
+      // Pickups
+      for (let i=pickups.length-1;i>=0;i--) {
+        const p = pickups[i]; p.mesh.rotation.y += 0.05;
+        if (Math.hypot(p.mesh.position.x - px, p.mesh.position.z - pz) < 1.8) {
+          if (p.kind === 'hp') hp = Math.min(100, hp + 25);
+          else { WEAPONS[1].ammo += 8; WEAPONS[2].ammo += 3; }
+          if (window.GGKVoice) GGKVoice.sfx('powerup');
+          scene.remove(p.mesh); pickups.splice(i, 1); updateHud();
+        }
+      }
+
+      if (enemies.length === 0) { wave++; score += 600; hp = Math.min(100, hp + 20); spawnWave(); updateHud(); }
+      drawRadar();
+    } else {
+      camera.position.set(Math.sin(Date.now()*0.0004)*16, 4, Math.cos(Date.now()*0.0004)*16);
+      camera.lookAt(0, 1.5, 0);
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  window.addEventListener('keydown', e => {
+    if (e.code==='KeyW'||e.code==='ArrowUp') keys.fwd=true;
+    if (e.code==='KeyS'||e.code==='ArrowDown') keys.back=true;
+    if (e.code==='KeyA'||e.code==='ArrowLeft'||e.code==='KeyQ') keys.tl=true;
+    if (e.code==='KeyD'||e.code==='ArrowRight'||e.code==='KeyE') keys.tr=true;
+    if (e.code==='Space') { e.preventDefault(); keys.fire=true; }
+    if (e.code==='Digit1') switchWep(0);
+    if (e.code==='Digit2') switchWep(1);
+    if (e.code==='Digit3') switchWep(2);
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code==='KeyW'||e.code==='ArrowUp') keys.fwd=false;
+    if (e.code==='KeyS'||e.code==='ArrowDown') keys.back=false;
+    if (e.code==='KeyA'||e.code==='ArrowLeft'||e.code==='KeyQ') keys.tl=false;
+    if (e.code==='KeyD'||e.code==='ArrowRight'||e.code==='KeyE') keys.tr=false;
+    if (e.code==='Space') keys.fire=false;
+  });
+  renderer.domElement.addEventListener('pointerdown', e => { if (running) shoot(); });
+  renderer.domElement.addEventListener('pointermove', e => { if (running && e.buttons > 0) yaw -= e.movementX * 0.007; });
+  const bind = (id, k) => {
+    const b = document.getElementById(id);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k]=true; });
+    b.addEventListener('pointerup', () => keys[k]=false);
+    b.addEventListener('pointerleave', () => keys[k]=false);
+    b.addEventListener('pointercancel', () => keys[k]=false);
+  };
+  bind('mFwd','fwd'); bind('mBack','back'); bind('mTurnL','tl'); bind('mTurnR','tr'); bind('bFire','fire');
+  document.getElementById('btnStart').onclick = start;
+  document.getElementById('btnRetry').onclick = start;
+})();
+</script>
+</body>
+</html>
