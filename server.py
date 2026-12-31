@@ -1698,16 +1698,27 @@ class GGKHandler(BaseHTTPRequestHandler):
             target = os.path.join(target, "index.html")
         return target
 
+    def end_headers(self):
+        super().end_headers()
+        if getattr(self, "_head_only", False) and not getattr(self, "_null_active", False):
+            class _NullWriter:
+                def write(self, b): return len(b)
+                def flush(self): pass
+            self._orig_wfile = self.wfile
+            self._null_active = True
+            self.wfile = _NullWriter()
+
     def do_HEAD(self):
-        orig_wfile = self.wfile
-        class _NullWriter:
-            def write(self, b): return len(b)
-            def flush(self): pass
-        self.wfile = _NullWriter()
+        self._head_only = True
+        self._null_active = False
+        self._orig_wfile = self.wfile
         try:
             self.do_GET()
         finally:
-            self.wfile = orig_wfile
+            if getattr(self, "_null_active", False):
+                self.wfile = self._orig_wfile
+            self._head_only = False
+            self._null_active = False
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
