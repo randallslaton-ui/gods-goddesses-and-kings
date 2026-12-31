@@ -162,7 +162,7 @@
     <div style="font-size:11px;color:#38bdf8;font-weight:900;letter-spacing:2px;margin-bottom:4px">CARD-DRAFT &amp; ROAD-MAZE 3D TOWER DEFENSE</div>
     <h2 style="color:#fde047;font-size:26px;margin-bottom:8px" id="mTitle">🏰 CHICAGO TOWER BLITZ 3D!</h2>
     <p style="font-size:13.5px;color:#e2e8f0;line-height:1.55" id="mBody">
-      Build &amp; extend your own <b>3D road maze</b>, draft <b>3-Card Powerups</b> after every wave, deploy &amp; <b>MERGE</b> chunky 3D Chicago Hero Turrets (<b style="color:#fde047">★ → ★★★★</b>), and defend the <b>Chrome Bean Citadel</b> against Ground Bots, Air Drones &amp; Raid Bosses!
+      Build &amp; extend your own <b>3D road maze</b>, draft <b>3-Card Powerups</b> after every wave, deploy &amp; <b>MERGE</b> chunky 3D Chicago Hero Turrets (<b style="color:#fde047">★ → ★★★★</b>), and defend your <b>Royal Gods, Goddesses &amp; Kings Castle</b> against Ground Bots, Air Drones &amp; Raid Bosses!
     </p>
     <div style="margin-top:10px;background:rgba(15,23,42,.7);border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:9px;font-size:12px;color:#bae6fd">
       <b>💡 Tip:</b> Tap any green grass tile to place a turret • Tap an existing turret to <b>MERGE / UPGRADE ★</b> • Use <b>🛣️ Road Cards</b> to stretch the path!
@@ -349,38 +349,96 @@
   portalCore.position.y = 1.45; portalGrp.add(portalCore);
   scene.add(portalGrp);
 
-  // CHICAGO CHROME BEAN FORTRESS CITADEL (Raid Rush Castle Base!)
+  // ROYAL "GODS, GODDESSES & KINGS" 3D FAMILY CASTLE HOME BASE!
   const baseGrp = new THREE.Group();
-  const basePlat = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.15, 2.45, 0.9, 8),
-    new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.4, roughness: 0.35 })
-  );
-  basePlat.position.y = 0.45; basePlat.castShadow = true; basePlat.receiveShadow = true; baseGrp.add(basePlat);
-  // 4 Castle Battlement Turrets around the Chrome Bean
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.4 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.45, roughness: 0.3 });
-  [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]].forEach(([bx,bz]) => {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.8, 8), wallMat);
-    t.position.set(bx, 1.15, bz); t.castShadow = true; baseGrp.add(t);
-    const rf = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.75, 8), roofMat);
-    rf.position.set(bx, 2.35, bz); baseGrp.add(rf);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.55, metalness: 0.18 });
+  const darkStone = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.25 });
+  const royalBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.45 });
+  const royalGold = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.2 });
+  const glowWin = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const flagMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, emissive: 0x7e22ce, emissiveIntensity: 0.45, side: THREE.DoubleSide });
+
+  // Stepped Stone Castle Courtyard Foundation
+  const basePlat = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.7, 4.4), darkStone);
+  basePlat.position.y = 0.35; basePlat.castShadow = true; basePlat.receiveShadow = true; baseGrp.add(basePlat);
+
+  // Outer Castle Fortress Curtain Walls
+  const castleBody = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.8, 3.7), stoneMat);
+  castleBody.position.y = 1.55; castleBody.castShadow = true; castleBody.receiveShadow = true; baseGrp.add(castleBody);
+
+  // Carved Stone Crenellations / Battlements along all 4 walls
+  for (let i = -1.4; i <= 1.41; i += 0.7) {
+    [[i, -1.82], [i, 1.82], [-1.82, i], [1.82, i]].forEach(([mx, mz]) => {
+      const merl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), stoneMat);
+      merl.position.set(mx, 2.6, mz); baseGrp.add(merl);
+    });
+  }
+
+  // Grand Arched Castle Gatehouse facing the incoming road (-X) & front (+Z)
+  const gateArch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.45, 1.35), darkStone);
+  gateArch.position.set(-1.92, 1.25, 0); baseGrp.add(gateArch);
+  const gateDoor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.2, 0.95), royalGold);
+  gateDoor.position.set(-1.95, 1.12, 0); baseGrp.add(gateDoor);
+  // Twin Glowing Castle Torch Braziers flanking the gate
+  [-0.85, 0.85].forEach(tz => {
+    const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), glowWin);
+    flame.position.set(-2.12, 1.75, tz); baseGrp.add(flame);
   });
-  // Reflective 3D Chrome Bean floating atop the Citadel
-  const bean = new THREE.Mesh(
-    new THREE.SphereGeometry(1.35, 28, 20),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.98, roughness: 0.05, emissive: 0x38bdf8, emissiveIntensity: 0.2 })
-  );
-  bean.scale.set(1.35, 0.85, 0.92); bean.position.y = 2.05; bean.castShadow = true; baseGrp.add(bean);
+
+  // 4 Tall Corner Castle Watchtowers with Pointed Royal Spires & Waving Flags!
+  const castleFlags = [];
+  [[-1.85, -1.85], [1.85, -1.85], [-1.85, 1.85], [1.85, 1.85]].forEach(([bx, bz]) => {
+    const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.64, 3.0, 10), stoneMat);
+    tw.position.set(bx, 1.9, bz); tw.castShadow = true; baseGrp.add(tw);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.25, 10), royalGold);
+    collar.position.set(bx, 3.35, bz); baseGrp.add(collar);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.55, 10), royalBlue);
+    spire.position.set(bx, 4.25, bz); spire.castShadow = true; baseGrp.add(spire);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.75, 6), royalGold);
+    pole.position.set(bx, 5.25, bz); baseGrp.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.34), flagMat);
+    flag.position.set(bx + 0.36, 5.42, bz); baseGrp.add(flag);
+    castleFlags.push(flag);
+  });
+
+  // Towering Central Royal Keep + Official GGK Family Crest Banner!
+  const keep = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.75, 2.15), stoneMat);
+  keep.position.y = 3.2; keep.castShadow = true; baseGrp.add(keep);
+  const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(1.65, 1.65, 4), royalBlue);
+  keepRoof.rotation.y = Math.PI / 4; keepRoof.position.y = 5.38; keepRoof.castShadow = true; baseGrp.add(keepRoof);
+  // Illuminated Castle Windows on Keep
+  [-0.55, 0.55].forEach(wx => {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.62), glowWin);
+    win.position.set(wx, 3.65, 1.1); baseGrp.add(win);
+  });
+  // Official Gods, Goddesses & Kings Family Logo Shield Crest on the Castle Keep!
+  const crestTex = new THREE.TextureLoader().load('/assets/logos/logo_ggk_chicago.jpg');
+  crestTex.encoding = THREE.sRGBEncoding;
+  const crest = new THREE.Mesh(new THREE.CircleGeometry(0.88, 24), new THREE.MeshBasicMaterial({ map: crestTex }));
+  crest.position.set(0, 2.35, 1.88); baseGrp.add(crest);
+
+  // Floating Spinning Golden Royal Crown atop the Castle Spire!
+  const bean = new THREE.Group();
+  const crownBase = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.14, 8, 18), royalGold);
+  crownBase.rotation.x = Math.PI / 2; bean.add(crownBase);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 6), royalGold);
+    tip.position.set(Math.cos(a) * 0.52, 0.24, Math.sin(a) * 0.52); bean.add(tip);
+  }
+  bean.position.y = 6.55; baseGrp.add(bean);
+
   const beanHalo = new THREE.Mesh(
-    new THREE.TorusGeometry(2.2, 0.12, 8, 32),
+    new THREE.TorusGeometry(2.9, 0.12, 8, 36),
     new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.3 })
   );
-  beanHalo.rotation.x = Math.PI / 2; beanHalo.position.y = 0.96; baseGrp.add(beanHalo);
-  // Base HP Bar above Citadel
-  const baseHpBg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.38), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-  baseHpBg.position.set(0, 3.85, 0); baseGrp.add(baseHpBg);
-  const baseHpFg = new THREE.Mesh(new THREE.PlaneGeometry(3.26, 0.28), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-  baseHpFg.position.set(0, 3.85, 0.03); baseGrp.add(baseHpFg);
+  beanHalo.rotation.x = Math.PI / 2; beanHalo.position.y = 0.78; baseGrp.add(beanHalo);
+
+  // Castle HP Bar cleanly above the Royal Crown!
+  const baseHpBg = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.42), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+  baseHpBg.position.set(0, 7.55, 0); baseGrp.add(baseHpBg);
+  const baseHpFg = new THREE.Mesh(new THREE.PlaneGeometry(3.64, 0.3), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+  baseHpFg.position.set(0, 7.55, 0.03); baseGrp.add(baseHpFg);
   const baseW = gridToWorld(BASE_CELL.c, BASE_CELL.r);
   baseGrp.position.set(baseW.x, 0, baseW.z);
   scene.add(baseGrp);
@@ -977,7 +1035,9 @@
 
     portalRing.rotation.z += rawDt * 2.2;
     beanHalo.rotation.z += rawDt * 1.1;
-    bean.position.y = 2.05 + Math.sin(t * 0.003) * 0.14;
+    bean.rotation.y += rawDt * 1.5;
+    bean.position.y = 6.55 + Math.sin(t * 0.003) * 0.18;
+    castleFlags.forEach((fl, idx) => { fl.rotation.y = Math.sin(t * 0.006 + idx) * 0.32; });
 
     if (!gameOver && started) {
       if (strikeCd > 0) { strikeCd = Math.max(0, strikeCd - dt); updateUI(); }
