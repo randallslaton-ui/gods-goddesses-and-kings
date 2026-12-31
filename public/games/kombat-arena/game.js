@@ -184,6 +184,8 @@
       rageUsed: false,
       state: 'idle', // idle, walk, crouch, jump, attack, hit, block, counter, ko, frozen
       stateTimer: 0,
+      stridePhase: 0,
+      strideAmt: 0,
       counterCd: 0,
       fallAngle: 0,
       glanceTimer: 0,
@@ -653,6 +655,15 @@
 
     // Friction
     if (f.y >= FLOOR_Y && f.state !== 'walk') f.vx *= 0.80;
+
+    // Grounded realistic stride tracking driven by actual floor movement (zero idle hopping!)
+    if (f.y >= FLOOR_Y && f.state === 'walk' && Math.abs(f.vx) > 0.35) {
+      f.stridePhase += (f.vx * f.facing) * 0.055;
+      f.strideAmt = Math.min(1, (f.strideAmt || 0) + 0.16);
+    } else {
+      f.strideAmt = (f.strideAmt || 0) * 0.80;
+      if (f.strideAmt < 0.02) f.strideAmt = 0;
+    }
 
     if (f.state === 'ko') return;
 
@@ -1196,7 +1207,7 @@
   function drawArticulatedFighter(f) {
     const d = f.def;
     const sc = d.scale;
-    const breath = f.state === 'idle' ? Math.sin(state.tick * 0.14) * 3 : 0;
+    const breath = f.state === 'idle' ? Math.sin(state.tick * 0.075) * 1.2 : 0;
     const crouchOffset = f.state === 'crouch' ? 38 * sc : 0;
 
     // Ground contact shadow
@@ -1228,54 +1239,70 @@
       let drawH = baseH;
       let drawW = Math.round(drawH * aspect);
 
-      // Dynamic Full-Body Tekken Motion Parameters (bounce, lunge, squash/stretch, lean, spin, flip!)
+      // Realistic Grounded Martial-Arts Motion Parameters (planted feet, ZERO cartoon bouncing!)
       let offX = 0, offY = 0, rot = 0, scaleX = 1.0, scaleY = 1.0, skewX = 0;
       let arcEffect = null; // 'punch' | 'heavy' | 'kick' | 'spinKick' | 'launcher' | 'sweep' | 'special'
+      let leadLegAng = 0, rearLegAng = 0, leadLegLift = 0, rearLegLift = 0, torsoLeanX = 0, torsoBreathY = 0;
+      let useArticulatedLegs = false;
 
       if (f.state === 'idle') {
-        // Energetic Tekken boxer stance bounce — angled sideways facing the opponent!
-        const b = Math.sin(state.tick * 0.18 + (f === state.p1 ? 0 : 2.1));
-        offY = Math.abs(b) * -7;
-        const sideTurn = spr.pose === 'cameraGlance' ? 1.0 : (spr.isSide ? 0.94 : 0.84);
-        scaleY = 1.0 + b * 0.045;
-        scaleX = sideTurn - b * 0.03;
-        skewX = (spr.pose === 'cameraGlance' ? 0 : (spr.isSide ? -0.05 : 0.14)) + Math.sin(state.tick * 0.09) * 0.04;
-        rot = Math.sin(state.tick * 0.09) * 0.03;
-        if (spr.pose === 'sideStance') offX = -10 * sc; // tucked ready guard stance before throwing punch
+        // Calm, grounded martial-arts ready stance — BOTH feet planted solidly on the mat (NO bouncing!)
+        const breathWave = Math.sin(state.tick * 0.075 + (f === state.p1 ? 0 : 1.7));
+        offY = 0;
+        const sideTurn = spr.pose === 'cameraGlance' ? 1.0 : (spr.isSide ? 0.96 : 0.90);
+        scaleY = 1.0;
+        scaleX = sideTurn;
+        skewX = spr.pose === 'cameraGlance' ? 0 : (spr.isSide ? -0.02 : 0.05);
+        rot = breathWave * 0.008;
+        torsoBreathY = breathWave * 1.6;
+        // Subtle settled athletic stance (lead foot slightly forward, rear foot braced)
+        leadLegAng = -0.06;
+        rearLegAng = 0.07;
+        useArticulatedLegs = true;
+        if (spr.pose === 'sideStance') offX = -6 * sc;
       } else if (f.state === 'walk') {
-        // Pronounced energetic Tekken footwork stride facing opponent!
-        const w = Math.sin(state.tick * 0.42);
+        // Grounded realistic martial-arts footwork stride (NO vertical hopping!)
+        const phase = f.stridePhase || 0;
+        const amt = f.strideAmt || 0;
         const dirSign = (f.vx * f.facing >= 0) ? 1 : -1;
-        offY = -Math.abs(w) * 24;
-        rot = dirSign * 0.17 + w * 0.10;
-        skewX = dirSign * 0.15 + (spr.isSide ? 0 : 0.12);
-        scaleY = 0.93 + Math.abs(w) * 0.12;
-        scaleX = (spr.isSide ? 0.96 : 0.86) - Math.abs(w) * 0.05;
-        if (state.tick % 5 === 0 && f.y >= FLOOR_Y) spawnParticles(f.x, FLOOR_Y, '#E2E8F0', 3, 3.2);
+        const s = Math.sin(phase) * amt;
+        const c = Math.cos(phase) * amt;
+        offY = -Math.abs(s) * 2.5; // Natural subtle 2.5px hip roll, NEVER bouncing!
+        rot = dirSign * 0.045 * amt;
+        skewX = dirSign * 0.04 * amt;
+        scaleY = 1.0;
+        scaleX = spr.isSide ? 0.96 : 0.90;
+        // Articulated alternating hip-pivot stride: swinging leg lifts foot slightly, planted leg stays flat!
+        leadLegAng = -s * 0.34 - 0.04;
+        rearLegAng = s * 0.34 + 0.04;
+        leadLegLift = Math.max(0, c) * -9 * amt;
+        rearLegLift = Math.max(0, -c) * -9 * amt;
+        torsoLeanX = dirSign * 4 * amt;
+        torsoBreathY = -Math.abs(s) * 2.0;
+        useArticulatedLegs = true;
+        if (state.tick % 9 === 0 && f.y >= FLOOR_Y) spawnParticles(f.x, FLOOR_Y, '#CBD5E1', 2, 1.8);
       } else if (f.state === 'crouch') {
-        scaleY = 0.68; scaleX = 1.18; rot = 0.10;
+        scaleY = 0.74; scaleX = 1.12; rot = 0.06;
       } else if (f.state === 'jump') {
         // Clean upright athletic jump (NO spinning around!)
-        rot = f.vy < 0 ? -0.10 : 0.12;
-        scaleY = f.vy < 0 ? 1.08 : 0.96;
-        scaleX = f.vy < 0 ? 0.94 : 1.04;
-        offY = -10;
+        rot = f.vy < 0 ? -0.08 : 0.09;
+        scaleY = 1.0;
+        scaleX = 0.96;
+        offY = -4;
       } else if (f.state === 'block') {
-        offX = -14; rot = -0.16; scaleX = 0.92; scaleY = 0.94; skewX = -0.12;
+        offX = -8; rot = -0.08; scaleX = 0.94; scaleY = 0.97; skewX = -0.06;
+        leadLegAng = -0.10; rearLegAng = 0.14; useArticulatedLegs = true;
       } else if (f.state === 'counter') {
-        // Golden Tekken Counter Stance ready to deflect!
-        offX = -10; rot = -0.12; scaleX = 1.05; scaleY = 0.95;
+        offX = -6; rot = -0.06; scaleX = 1.02; scaleY = 0.98;
+        leadLegAng = -0.12; rearLegAng = 0.12; useArticulatedLegs = true;
       } else if (f.state === 'hit') {
-        // Smooth backwards falling motion (NEVER spins around!)
         if (f.y < FLOOR_Y - 10) {
           rot = Math.max(-1.05, Math.min(-0.25, f.fallAngle || -0.68));
-          offX = -22;
-          offY = -8;
+          offX = -18; offY = -4;
         } else {
-          offX = -26; rot = -0.34; skewX = -0.18; scaleY = 0.92;
+          offX = -18; rot = -0.22; skewX = -0.12; scaleY = 0.96;
         }
       } else if (f.state === 'ko') {
-        // Clean backwards fall flat onto their back!
         offX = -26; offY = -14; rot = -Math.PI * 0.48; scaleY = 0.95;
       } else if (f.state === 'attack' && f.move) {
         const mv = f.move;
@@ -1286,50 +1313,66 @@
         const k = mv.kind;
 
         if (k === 'jab' || k === 'cross') {
-          if (inWindup) { offX = -16; rot = -0.12; scaleX = 0.92; }
+          // Grounded boxing step-in punch (feet stay firmly on mat!)
+          useArticulatedLegs = true;
+          if (inWindup) { offX = -8; rot = -0.06; leadLegAng = -0.08; rearLegAng = 0.10; }
           else if (inStrike) {
-            offX = (k === 'cross' ? 46 : 34) * sc; rot = 0.24; skewX = 0.28; scaleX = 1.14; scaleY = 0.94;
+            offX = (k === 'cross' ? 28 : 20) * sc; rot = 0.12; skewX = 0.14; scaleX = 1.06;
+            leadLegAng = -0.18; rearLegAng = 0.20; torsoLeanX = 10 * sc;
             arcEffect = 'punch';
-          } else { offX = 12 * (1 - t); rot = 0.08 * (1 - t); }
+          } else { offX = 8 * (1 - t); rot = 0.04 * (1 - t); leadLegAng = -0.08; rearLegAng = 0.08; }
         } else if (k === 'finisher') {
-          if (inWindup) { offX = -28; rot = -0.24; scaleX = 0.86; scaleY = 0.90; }
+          // Grounded heavy haymaker with planted front lunge!
+          useArticulatedLegs = true;
+          if (inWindup) { offX = -14; rot = -0.14; leadLegAng = -0.06; rearLegAng = 0.16; }
           else if (inStrike) {
-            offX = 64 * sc; offY = -14; rot = 0.36; skewX = 0.36; scaleX = 1.24; scaleY = 0.90;
+            offX = 40 * sc; offY = 0; rot = 0.20; skewX = 0.20; scaleX = 1.12;
+            leadLegAng = -0.26; rearLegAng = 0.28; torsoLeanX = 16 * sc;
             arcEffect = 'heavy';
-          } else { offX = 24 * (1 - t); rot = 0.14 * (1 - t); }
+          } else { offX = 14 * (1 - t); rot = 0.08 * (1 - t); }
         } else if (k === 'launcher') {
-          // Rising Shoryuken / Tekken Dragon Uppercut Leap!
-          if (inWindup) { scaleY = 0.72; scaleX = 1.18; offX = -10; }
+          // Athletic rising uppercut (controlled lift, not cartoon pogo bounce!)
+          if (inWindup) { scaleY = 0.86; scaleX = 1.08; offX = -6; }
           else if (inStrike) {
-            offX = 32 * sc; offY = -68 * sc; rot = -0.22; scaleY = 1.18; scaleX = 0.90; skewX = 0.16;
+            offX = 24 * sc; offY = -28 * sc; rot = -0.12; scaleY = 1.06; scaleX = 0.96; skewX = 0.10;
             arcEffect = 'launcher';
-          } else { offY = -28 * (1 - t); rot = -0.08; }
+          } else { offY = -10 * (1 - t); rot = -0.04; }
         } else if (k === 'kick1') {
-          if (inWindup) { offX = -14; rot = -0.18; }
+          // Grounded Martial-Arts Snap Kick — support leg planted flat, kicking leg pivots out from hip!
+          useArticulatedLegs = true;
+          if (inWindup) { offX = -6; rot = -0.08; leadLegAng = -0.45; leadLegLift = -14; rearLegAng = 0.08; }
           else if (inStrike) {
-            offX = 38 * sc; offY = -18; rot = -0.34; skewX = -0.18; scaleX = 1.16;
+            offX = 20 * sc; offY = 0; rot = -0.14; scaleX = 1.04;
+            leadLegAng = -1.22; leadLegLift = -20; rearLegAng = 0.10; torsoLeanX = -8 * sc;
             arcEffect = 'kick';
-          } else { rot = -0.12 * (1 - t); }
+          } else { rot = -0.05 * (1 - t); leadLegAng = -0.35 * (1 - t); rearLegAng = 0.06; }
         } else if (k === 'kick2') {
-          // Explosive Flying Lunging Power Kick (NO spinning around!)
-          if (inWindup) { offX = -22; rot = -0.20; scaleY = 0.92; }
+          // Grounded Power Side/Roundhouse Thrust Kick — planted support foot, full high leg extension!
+          useArticulatedLegs = true;
+          if (inWindup) { offX = -10; rot = -0.12; leadLegAng = -0.55; leadLegLift = -18; rearLegAng = 0.12; }
           else if (inStrike) {
-            offX = 62 * sc; offY = -28 * sc; rot = -0.28; scaleX = 1.22; scaleY = 0.94;
+            offX = 36 * sc; offY = 0; rot = -0.18; scaleX = 1.08;
+            leadLegAng = -1.46; leadLegLift = -26; rearLegAng = 0.16; torsoLeanX = -12 * sc;
             arcEffect = 'spinKick';
-          } else { offX = 22 * (1 - t); offY = -10 * (1 - t); rot = -0.10 * (1 - t); }
+          } else { offX = 12 * (1 - t); rot = -0.06 * (1 - t); leadLegAng = -0.4 * (1 - t); }
         } else if (k === 'sweep') {
-          // Low floor-hugging slide sweep!
-          scaleY = 0.64; scaleX = 1.24; offX = inStrike ? 44 * sc : 10; rot = 0.34; skewX = 0.32;
+          // Low grounded leg sweep!
+          useArticulatedLegs = true;
+          scaleY = 0.78; scaleX = 1.12; offX = inStrike ? 28 * sc : 8; rot = 0.16;
+          leadLegAng = inStrike ? -1.05 : -0.3; rearLegAng = 0.25;
           if (inStrike) arcEffect = 'sweep';
         } else if (k === 'airKick') {
-          offX = 28 * sc; rot = 0.44; scaleX = 1.16; scaleY = 0.92;
+          offX = 24 * sc; rot = 0.28; scaleX = 1.08; scaleY = 0.96;
           arcEffect = 'kick';
         } else if (k === 'special' || k === 'rage') {
-          // Dramatic Superpower Hover Charge -> Explosive Burst!
+          // Grounded Power Stance Blast (NO cartoon hovering!)
+          useArticulatedLegs = true;
           if (inWindup) {
-            offX = -22; offY = -22; scaleY = 0.88; scaleX = 1.14; rot = -0.18;
+            offX = -12; offY = 0; scaleY = 0.95; scaleX = 1.05; rot = -0.08;
+            leadLegAng = -0.16; rearLegAng = 0.18;
           } else {
-            offX = 48 * sc; offY = -26; rot = 0.22; skewX = 0.24; scaleX = 1.18; scaleY = 1.06;
+            offX = 28 * sc; offY = 0; rot = 0.12; skewX = 0.14; scaleX = 1.08; scaleY = 1.0;
+            leadLegAng = -0.24; rearLegAng = 0.26; torsoLeanX = 12 * sc;
             arcEffect = 'special';
           }
         }
@@ -1360,26 +1403,43 @@
         ctx.shadowColor = d.aura; ctx.shadowBlur = 26;
       }
 
-      // Animated two-piece upper/lower body walking stride (visible stepping legs & swinging shoulders!)
-      if (f.state === 'idle' || f.state === 'walk') {
-        const splitY = Math.floor(spr.img.naturalHeight * 0.56);
-        const drawSplit = Math.floor(drawH * 0.56);
-        const walkPhase = Math.sin(state.tick * 0.42);
-        const legShift = f.state === 'walk' ? walkPhase * 22 : 0;
-        const legLift = f.state === 'walk' ? Math.abs(walkPhase) * 8 : 0;
-        // Split lower legs into left & right alternating stepping feet when walking!
-        const halfW = Math.floor(spr.img.naturalWidth / 2);
-        const drawHalfW = Math.floor(drawW / 2);
-        const leftFootY = f.state === 'walk' ? Math.max(0, walkPhase) * -14 : 0;
-        const rightFootY = f.state === 'walk' ? Math.max(0, -walkPhase) * -14 : 0;
-        ctx.drawImage(spr.img, 0, splitY, halfW, spr.img.naturalHeight - splitY,
-          -drawW / 2 + legShift * 0.65, -drawH + drawSplit + leftFootY, drawHalfW, drawH - drawSplit);
-        ctx.drawImage(spr.img, halfW, splitY, spr.img.naturalWidth - halfW, spr.img.naturalHeight - splitY,
-          -drawW / 2 + drawHalfW - legShift * 0.65, -drawH + drawSplit + rightFootY, drawW - drawHalfW, drawH - drawSplit);
-        // Upper body (torso/head/arms) breathing & leaning dynamically with the step
-        const torsoBob = f.state === 'walk' ? -legLift * 0.6 : Math.sin(state.tick * 0.22) * 5;
-        ctx.drawImage(spr.img, 0, 0, spr.img.naturalWidth, splitY + 4,
-          -drawW / 2 - legShift * 0.18, -drawH + torsoBob, drawW, drawSplit + 4);
+      // Realistic Hip-Pivoted Articulated Two-Leg Kinematics (planted footwork + extending kicks!)
+      if (useArticulatedLegs) {
+        const splitY = Math.floor(spr.img.naturalHeight * 0.54);
+        const drawSplit = Math.floor(drawH * 0.54);
+        const legH = drawH - drawSplit;
+        const hipDrawY = -drawH + drawSplit;
+        const halfW = Math.floor(spr.img.naturalWidth * 0.5);
+        const drawHalfW = Math.floor(drawW * 0.5);
+
+        // Rear / Support Leg (left half of sprite, anchored at rear hip joint)
+        ctx.save();
+        ctx.translate(-drawW * 0.14, hipDrawY + rearLegLift);
+        ctx.rotate(rearLegAng);
+        ctx.drawImage(
+          spr.img,
+          0, splitY, halfW, spr.img.naturalHeight - splitY,
+          -drawHalfW * 0.72, -4, drawHalfW, legH + 4
+        );
+        ctx.restore();
+
+        // Lead / Striking Leg (right half of sprite, anchored at front hip joint)
+        ctx.save();
+        ctx.translate(drawW * 0.14, hipDrawY + leadLegLift);
+        ctx.rotate(leadLegAng);
+        ctx.drawImage(
+          spr.img,
+          halfW, splitY, spr.img.naturalWidth - halfW, spr.img.naturalHeight - splitY,
+          -drawHalfW * 0.28, -4, drawW - drawHalfW, legH + 4
+        );
+        ctx.restore();
+
+        // Upper Body (torso, shoulders, arms & head — steady breathing & athletic weight lean!)
+        ctx.drawImage(
+          spr.img,
+          0, 0, spr.img.naturalWidth, splitY + 8,
+          -drawW / 2 + torsoLeanX, -drawH + torsoBreathY, drawW, drawSplit + 8
+        );
       } else {
         ctx.drawImage(spr.img, -drawW / 2, -drawH, drawW, drawH);
       }
@@ -1477,8 +1537,8 @@
     // Animated limb angles based on Tekken move!
     let armF = 0.3, armB = -0.35, legF = 0.2, legB = -0.22, torsoLean = 0.06;
     if (f.state === 'walk') {
-      const w = Math.sin(state.tick * 0.28);
-      legF = w * 0.48; legB = -w * 0.48; armF = -w * 0.3;
+      const w = Math.sin(f.stridePhase || 0) * (f.strideAmt || 0);
+      legF = w * 0.42; legB = -w * 0.42; armF = -w * 0.22;
     } else if (f.state === 'block') {
       armF = -1.2; armB = -1.1; torsoLean = -0.14;
     } else if (f.state === 'hit') {
