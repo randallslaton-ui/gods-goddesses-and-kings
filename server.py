@@ -1821,9 +1821,10 @@ class GGKHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/games/sky-hero-3d/"):
             rel = path[len("/games/sky-hero-3d/"):]
-            if rel in ("", "index.html"):
-                self.record_visit("/games/sky-hero-3d/", qs=qs)
             full = self.safe_join(SKY_HERO_DIR, rel)
+            if rel in ("", "index.html") and full and os.path.isfile(full):
+                self.record_visit("/games/sky-hero-3d/", qs=qs)
+                return self.serve_game_html_with_og(full, "sky-hero-3d")
             if full:
                 return self.serve_file(full, support_range=True)
             return self.send_json({"error": "Not found"}, 404)
@@ -1836,20 +1837,73 @@ class GGKHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/games/kombat-arena/"):
             rel = path[len("/games/kombat-arena/"):]
-            if rel in ("", "index.html"):
-                self.record_visit("/games/kombat-arena/", qs=qs)
             full = self.safe_join(KOMBAT_DIR, rel)
+            if rel in ("", "index.html") and full and os.path.isfile(full):
+                self.record_visit("/games/kombat-arena/", qs=qs)
+                return self.serve_game_html_with_og(full, "kombat-arena")
             if full:
                 return self.serve_file(full, support_range=True)
             return self.send_json({"error": "Not found"}, 404)
 
+        # Serve all other /games/<game-id>/ pages with custom per-game Facebook Open Graph tags!
+        if path.startswith("/games/"):
+            parts = [p for p in path.split("/") if p]
+            if len(parts) == 2 and not path.endswith("/"):
+                self.send_response(301)
+                self.send_header("Location", path + "/")
+                self.end_headers()
+                return
+            if len(parts) == 2 or (len(parts) == 3 and parts[2] == "index.html"):
+                gid = parts[1]
+                g_index = self.safe_join(PUBLIC_DIR, f"/games/{gid}/index.html")
+                if g_index and os.path.isfile(g_index):
+                    self.record_visit(f"/games/{gid}/", qs=qs)
+                    return self.serve_game_html_with_og(g_index, gid)
+
         # Static website files (public/)
-        if path in ("/", "/games/lakefront-runner/", "/games/bean-defense/", "/games/starlight-match/", "/games/lucky-sky-jump/", "/games/prism-wing-dash/", "/games/hero-memory-match/", "/games/super-elias-3d-brawler/", "/games/ice-eli-3d-freeze-run/", "/games/king-jr-brick-breaker/", "/games/chicago-hero-wheel/", "/games/umbra-space-invaders/", "/games/chicago-obby-3d/", "/games/hero-tycoon-3d/", "/games/blocky-survival-3d/", "/games/chicago-fps-3d/"):
+        if path == "/":
             self.record_visit(path, qs=qs)
         full = self.safe_join(PUBLIC_DIR, path)
         if full and os.path.isfile(full):
             return self.serve_file(full, support_range=True)
         return self.serve_file(os.path.join(PUBLIC_DIR, "index.html"))
+
+    def serve_game_html_with_og(self, file_path, game_id):
+        try:
+            with open(file_path, "r", encoding="utf-8") as fh:
+                html = fh.read()
+        except Exception:
+            return self.serve_file(file_path)
+        g = next((x for x in GAMES if x["id"] == game_id), None)
+        if g and 'property="og:title"' not in html:
+            def h_esc(s):
+                return str(s or "").replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+            og_title = h_esc(f"🎮 {g['title']} — Play FREE Now!")
+            og_desc = h_esc(g["desc"])
+            og_url = h_esc(f"{PUBLIC_CANONICAL_URL}{g['url']}")
+            og_img = h_esc(f"{PUBLIC_CANONICAL_URL}{g['thumb']}")
+            og_block = (
+                f'\n<meta property="og:type" content="website">'
+                f'\n<meta property="og:site_name" content="Gods, Goddesses &amp; Kings">'
+                f'\n<meta property="og:title" content="{og_title}">'
+                f'\n<meta property="og:description" content="{og_desc}">'
+                f'\n<meta property="og:url" content="{og_url}">'
+                f'\n<meta property="og:image" content="{og_img}">'
+                f'\n<meta name="twitter:card" content="summary_large_image">'
+                f'\n<meta name="twitter:title" content="{og_title}">'
+                f'\n<meta name="twitter:description" content="{og_desc}">'
+                f'\n<meta name="twitter:image" content="{og_img}">'
+                f'\n<link rel="canonical" href="{og_url}">\n'
+            )
+            if "</head>" in html:
+                html = html.replace("</head>", og_block + "</head>", 1)
+        data = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)

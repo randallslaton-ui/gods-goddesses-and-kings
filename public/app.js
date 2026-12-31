@@ -277,8 +277,8 @@
       card.querySelector('.play-btn').onclick = () => openGame(g);
       card.querySelector('.share-g-btn').onclick = () => openShareModal({
         title: `Play ${g.title}!`,
-        text: `🎮 Play "${g.title}" FREE on PC or phone — starring The King Jr., Rakesha, The Goddess TT, Eli, Elias & Baby God Lucky #7! #GodsGoddessesAndKings #Chicago`,
-        url: getShareBaseUrl() + '#arcade'
+        text: `🎮 Play "${g.title}" FREE right in your browser (PC, Phone & Controller) — ${g.desc} #GodsGoddessesAndKings #Chicago`,
+        url: getGameShareUrl(g)
       });
       grid.appendChild(card);
 
@@ -1178,11 +1178,17 @@
 
   // --- SOCIAL MEDIA SHARING ENGINE ---
   function getShareBaseUrl() {
-    // If running locally on localhost, default shared public link to the live itch.io hub unless deployed on a real domain!
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-      return 'https://jojoicry.itch.io/chicago-sky-hero-3d-rise-of-the-heroes';
+      return 'https://godsgoddessesandkings.com/';
     }
     return location.origin + location.pathname;
+  }
+
+  function getGameShareUrl(g) {
+    const origin = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+      ? 'https://godsgoddessesandkings.com'
+      : location.origin;
+    return origin + (g && g.url ? g.url : '/');
   }
 
   function showShareToast(msg) {
@@ -1231,7 +1237,7 @@
 
   document.getElementById('btnHeroShare').onclick = () => openShareModal({
     title: 'Share Gods, Goddesses & Kings',
-    text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 5 FREE Chicago superhero games (including 3D Flight & Lake Shore Racing)! #GodsGoddessesAndKings #Chicago',
+    text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 17 FREE Chicago superhero games (Need for Speed Hot Pursuit, Raid Rush 3D, Retail Tycoon 2 3D & more)! #GodsGoddessesAndKings #Chicago',
     url: getShareBaseUrl()
   });
   document.getElementById('btnShareEp').onclick = () => {
@@ -1245,9 +1251,9 @@
   document.getElementById('btnShareGame').onclick = () => {
     const g = activeGame || state.games[0];
     openShareModal({
-      title: `Challenge Friends: ${g.title}`,
-      text: `🎮 Try to beat my score in "${g.title}" on Gods, Goddesses & Kings! Free on PC & phone! 🏎️⚡ #ChicagoSkyHero3D #GodsGoddessesAndKings`,
-      url: getShareBaseUrl() + '#arcade'
+      title: `Play ${g.title}!`,
+      text: `🎮 Come play "${g.title}" with me FREE right now (no download, live multiplayer)! ${g.desc} #GodsGoddessesAndKings #Chicago`,
+      url: getGameShareUrl(g)
     });
   };
   document.getElementById('btnCloseShare').onclick = () => document.getElementById('shareModal').classList.add('hidden');
