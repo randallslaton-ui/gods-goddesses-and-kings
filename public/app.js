@@ -262,6 +262,7 @@
         <div class="ep-thumb">
           <img src="${g.thumb}" alt="${escapeHtml(g.title)}">
           <span class="badge ${g.badge.includes('NEW') ? 'new' : 'vip'}">${escapeHtml(g.badge)}</span>
+          <span class="mp-live-tag" data-mp-game="${escapeHtml(g.id)}" style="position:absolute;left:8px;bottom:8px;background:rgba(5,9,24,.86);border:1px solid #22c55e;color:#86efac;border-radius:99px;padding:2px 8px;font-size:10px;font-weight:900">🌐 OPEN MULTIPLAYER</span>
         </div>
         <div class="ep-body">
           <h3>${escapeHtml(g.title)}</h3>
@@ -290,7 +291,28 @@
       const found = state.games.find(x => x.id === sw.value);
       if (found) openGame(found);
     };
+    refreshMpCounts();
   }
+
+  function refreshMpCounts() {
+    fetch('/api/mp/counts').then(r => r.ok ? r.json() : null).then(d => {
+      if (!d || !d.counts) return;
+      document.querySelectorAll('.mp-live-tag').forEach(el => {
+        const gid = el.getAttribute('data-mp-game');
+        const c = d.counts[gid] || 0;
+        if (c > 0) {
+          el.textContent = `🟢 ${c} PLAYING LIVE`;
+          el.style.background = 'rgba(22,163,74,.92)';
+          el.style.color = '#fff';
+        } else {
+          el.textContent = '🌐 OPEN MULTIPLAYER';
+          el.style.background = 'rgba(5,9,24,.86)';
+          el.style.color = '#86efac';
+        }
+      });
+    }).catch(() => {});
+  }
+  setInterval(refreshMpCounts, 8000);
 
   function focusGameFrame() {
     const frame = document.getElementById('gameFrame');

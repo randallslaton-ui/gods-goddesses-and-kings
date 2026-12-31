@@ -160,7 +160,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountToggle);
   else mountToggle();
 
-  // Auto-load Universal Plug-and-Play Controller / Gamepad Support & PS5 Ultra Graphics Engine across all 17 games!
+  // Auto-load Universal Controller, PS5 Ultra Graphics & Zero-Room Drop-In Multiplayer across all 17 games!
   if (!window.GGKGamepad && !document.querySelector('script[src*="ggk-gamepad.js"]')) {
     const gs = document.createElement('script');
     gs.src = '/assets/js/ggk-gamepad.js';
@@ -172,6 +172,12 @@
     ug.src = '/assets/js/ggk-ultra-gfx.js';
     ug.defer = true;
     (document.head || document.documentElement).appendChild(ug);
+  }
+  if (!window.GGKMultiplayer && !document.querySelector('script[src*="ggk-multiplayer.js"]')) {
+    const mp = document.createElement('script');
+    mp.src = '/assets/js/ggk-multiplayer.js';
+    mp.defer = true;
+    (document.head || document.documentElement).appendChild(mp);
   }
 
   window.GGKVoice = { say, sfx, isEnabled: () => enabled };

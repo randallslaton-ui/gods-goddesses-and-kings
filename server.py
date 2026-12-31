@@ -938,6 +938,23 @@ def stripe_api_get(endpoint):
         return json.loads(resp.read().decode("utf-8"))
 
 
+# Thread-safe in-memory Global Drop-In Multiplayer Lobbies (ZERO room creation required!)
+MP_LOCK = threading.Lock()
+MP_LOBBIES = {}   # game_id -> { peer_id: { ... } }
+MP_CHATS = {}     # game_id -> [ { id, name, text, ts } ]
+MP_CHAT_SEQ = 0
+
+
+def mp_prune_locked(game_id, now_ts):
+    room = MP_LOBBIES.get(game_id)
+    if not room:
+        return {}
+    stale = [pid for pid, p in room.items() if now_ts - p.get("ts", 0) > 15.0]
+    for pid in stale:
+        room.pop(pid, None)
+    return room
+
+
 class GGKHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -1712,6 +1729,19 @@ class GGKHandler(BaseHTTPRequestHandler):
                         sse_clients.remove(entry)
             return
 
+        if path == "/api/mp/counts":
+            now_ts = time.time()
+            counts = {}
+            total = 0
+            with MP_LOCK:
+                for gid in list(MP_LOBBIES.keys()):
+                    room = mp_prune_locked(gid, now_ts)
+                    c = len(room)
+                    if c > 0:
+                        counts[gid] = c
+                        total += c
+            return self.send_json({"counts": counts, "total": total})
+
         if path == "/api/scores":
             game_id = qs.get("game_id", [None])[0]
             conn = db_conn()
@@ -1825,6 +1855,59 @@ class GGKHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         data = self.read_json()
+
+        if path == "/api/mp/sync":
+            gid = clean_text(data.get("game_id", ""), 48).lower()
+            pid = clean_text(data.get("peer_id", ""), 48)
+            if not gid or not pid:
+                return self.send_json({"error": "game_id and peer_id required"}, 400)
+            user = self.get_current_user()
+            name = user["username"] if user else (clean_text(data.get("name", ""), 22) or f"Hero-{pid[-4:].upper()}")
+            hero = clean_text(data.get("hero", "king"), 24)
+            try:
+                score = int(float(data.get("score", 0) or 0))
+            except Exception:
+                score = 0
+            try:
+                px = round(float(data.get("x", 0) or 0), 2)
+                py = round(float(data.get("y", 0) or 0), 2)
+                pz = round(float(data.get("z", 0) or 0), 2)
+                ry = round(float(data.get("ry", 0) or 0), 2)
+            except Exception:
+                px = py = pz = ry = 0.0
+            now_ts = time.time()
+            with MP_LOCK:
+                room = MP_LOBBIES.setdefault(gid, {})
+                room[pid] = {
+                    "peer_id": pid,
+                    "name": name,
+                    "hero": hero,
+                    "tier": user["tier"] if user else "free",
+                    "score": score,
+                    "x": px, "y": py, "z": pz, "ry": ry,
+                    "ts": now_ts,
+                }
+                mp_prune_locked(gid, now_ts)
+                players = sorted(room.values(), key=lambda r: (-r["score"], r["name"]))[:24]
+                chats = list(MP_CHATS.get(gid, []))[-10:]
+            return self.send_json({"ok": True, "game_id": gid, "you": name, "count": len(players), "players": players, "chats": chats})
+
+        if path == "/api/mp/chat":
+            global MP_CHAT_SEQ
+            gid = clean_text(data.get("game_id", ""), 48).lower()
+            text = clean_text(data.get("text", ""), 100)
+            if not gid or not text:
+                return self.send_json({"error": "game_id and text required"}, 400)
+            user = self.get_current_user()
+            name = user["username"] if user else (clean_text(data.get("name", ""), 22) or "ChicagoHero")
+            with MP_LOCK:
+                MP_CHAT_SEQ += 1
+                arr = MP_CHATS.setdefault(gid, [])
+                arr.append({"id": MP_CHAT_SEQ, "name": name, "text": text, "ts": int(time.time())})
+                if len(arr) > 20:
+                    del arr[:-20]
+                chats = list(arr[-10:])
+            return self.send_json({"ok": True, "chats": chats})
 
         if path == "/api/admin/login":
             pin = str(data.get("pin", "")).strip()
@@ -2169,6 +2252,19 @@ class GGKHandler(BaseHTTPRequestHandler):
             broadcast_dm(user["id"], msg)
             broadcast_dm(fid, msg)
             return self.send_json({"ok": True, "message": msg})
+
+        if path == "/api/mp/counts":
+            now_ts = time.time()
+            counts = {}
+            total = 0
+            with MP_LOCK:
+                for gid in list(MP_LOBBIES.keys()):
+                    room = mp_prune_locked(gid, now_ts)
+                    c = len(room)
+                    if c > 0:
+                        counts[gid] = c
+                        total += c
+            return self.send_json({"counts": counts, "total": total})
 
         if path == "/api/scores":
             user = self.get_current_user()

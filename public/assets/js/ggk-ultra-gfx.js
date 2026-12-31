@@ -266,7 +266,9 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'ggkTopPillBar';
-      bar.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:6px;pointer-events:none';
+      bar.style.cssText = path.includes('/casino')
+        ? 'position:fixed;bottom:10px;left:12px;z-index:9999;display:flex;align-items:center;gap:6px;pointer-events:none'
+        : 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:6px;pointer-events:none';
       document.body.appendChild(bar);
     }
     if (voiceBtn && voiceBtn.parentNode !== bar) {
