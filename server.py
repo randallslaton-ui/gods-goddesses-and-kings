@@ -201,12 +201,12 @@ GAMES = [
     },
     {
         "id": "bean-defense",
-        "title": "Millennium Park 3D: Cosmic Tower Defense",
-        "genre": "UPGRADED! PS3-Style Full 3D PBR Strategy",
-        "badge": "PS3 3D STRATEGY",
+        "title": "Chicago Raid Rush 3D: Millennium Park TD",
+        "genre": "RAID RUSH–STYLE 3D Card-Draft & Road-Maze TD",
+        "badge": "RAID RUSH 3D",
         "url": "/games/bean-defense/",
         "thumb": "/assets/heroes/lucky7.jpg",
-        "desc": "REBUILT IN FULL 3D! Defend Chicago's mirror-chrome 3D Bean with 3D hero pedestals, neon plazas, 3D drones & Lord Umbra's Dreadnought!",
+        "desc": "REBUILT RAID RUSH STYLE! Bright 3D modular island grid, extendable road tiles, 3-Card Roguelike Draft between waves, chunky rotating 3D hero turrets with ★-★★★★ merging, Air Drones & Orbital Airstrike!",
     },
     {
         "id": "starlight-match",
