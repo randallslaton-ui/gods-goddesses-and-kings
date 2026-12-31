@@ -1228,6 +1228,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             today = time.strftime("%Y-%m-%d", time.gmtime())
             urls = [
                 ("/", "daily", "1.0"),
+                ("/about", "monthly", "0.8"),
                 ("/directions", "weekly", "0.9"),
                 ("/comics", "weekly", "0.9"),
                 ("/lore", "weekly", "0.9"),
@@ -1303,6 +1304,10 @@ class GGKHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(rss)
             return
+
+        if path in ("/about", "/about-us"):
+            self.record_visit("/about", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "about.html"))
 
         if path in ("/directions", "/how-to", "/help", "/guide"):
             self.record_visit("/directions", qs=qs)
@@ -1751,17 +1756,10 @@ class GGKHandler(BaseHTTPRequestHandler):
                 return
             return self.send_json({"error": "Episode video not uploaded yet"}, 404)
 
-        # Built-in Legal Pages for Meta/Facebook & Stripe
-        if path in ("/privacy", "/data-deletion"):
-            html = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-            <title>Privacy Policy &amp; Data Deletion — Gods, Goddesses &amp; Kings</title>
-            <style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;background:#050814;color:#e2e8f0}h1,h2{color:#ffd54f}a{color:#00f0ff}</style>
-            </head><body><h1>Privacy Policy &amp; User Data Deletion</h1>
-            <p><strong>Gods, Goddesses &amp; Kings</strong> (Chicago, Illinois) respects your privacy across our website, streaming episodes, live community chat, and all 5 games.</p>
-            <h2>1. Data We Store</h2><p>We store only your chosen username, email, salted password hash, selected hero avatar, membership status, chat messages, and game high scores. Payment card details are processed exclusively by Stripe and never touch our servers.</p>
-            <h2>2. User Data Deletion Instructions</h2><p>You may delete your account and associated data at any time by emailing <a href="mailto:rslaton675@gmail.com">rslaton675@gmail.com</a> with the subject "Data Deletion Request" or removing the app in Facebook Settings &gt; Instant Games.</p>
-            <p><a href="/">← Back to Gods, Goddesses &amp; Kings HQ</a></p></body></html>"""
-            return self.send_html(html)
+        # Built-in Legal Pages for Meta/Facebook, Google & Stripe
+        if path in ("/privacy", "/privacy-policy", "/data-deletion"):
+            self.record_visit(path, qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "privacy.html"))
 
         if path.startswith("/uploads/heroes/"):
             rel = path[len("/uploads/heroes/"):]
