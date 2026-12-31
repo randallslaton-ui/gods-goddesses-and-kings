@@ -1161,7 +1161,18 @@ class GGKHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
 
-        # SEO: robots.txt, sitemap.xml & IndexNow worldwide search engine verification
+        # Permanent 301 redirect from legacy onrender.com URL -> official godsgoddessesandkings.com (preserves path, query & SEO!)
+        req_host = (self.headers.get("Host") or "").split(":")[0].lower()
+        if req_host == "gods-goddesses-and-kings.onrender.com" and path != "/api/health" and PUBLIC_CANONICAL_URL.startswith("https://godsgoddessesandkings.com"):
+            dest = f"{PUBLIC_CANONICAL_URL}{self.path}"
+            self.send_response(301)
+            self.send_header("Location", dest)
+            self.send_header("Cache-Control", "public, max-age=3600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        # SEO: robots.txt, sitemap.xml, rss.xml & IndexNow worldwide search engine verification
         if path == "/robots.txt":
             txt = (
                 "User-agent: *\n"
@@ -1194,6 +1205,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 ("/comics", "weekly", "0.9"),
                 ("/lore", "weekly", "0.9"),
                 ("/news", "daily", "0.9"),
+                ("/rss.xml", "daily", "0.7"),
                 ("/downloads", "weekly", "0.8"),
                 ("/games/sky-hero-3d/", "weekly", "0.9"),
                 ("/games/lakefront-runner/", "weekly", "0.9"),
@@ -1226,6 +1238,40 @@ class GGKHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(xml)))
             self.end_headers()
             self.wfile.write(xml)
+            return
+
+        if path in ("/rss.xml", "/feed.xml", "/feed"):
+            conn = db_conn()
+            posts = [dict(r) for r in conn.execute("SELECT id, title, category, author, body, created_at FROM news_posts ORDER BY id DESC LIMIT 25").fetchall()]
+            conn.close()
+            def xesc(v):
+                return str(v or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            items_xml = "\n".join(
+                f"  <item>\n"
+                f"    <title>{xesc(p['title'])}</title>\n"
+                f"    <link>{PUBLIC_CANONICAL_URL}/news#post-{p['id']}</link>\n"
+                f"    <guid isPermaLink=\"false\">ggk-news-{p['id']}</guid>\n"
+                f"    <category>{xesc(p['category'])}</category>\n"
+                f"    <pubDate>{time.strftime('%a, %d %b %Y %H:%M:%S +0000', time.gmtime(p['created_at'] or int(time.time())))}</pubDate>\n"
+                f"    <description>{xesc(p['body'])}</description>\n"
+                f"  </item>"
+                for p in posts
+            )
+            rss = (
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<rss version="2.0"><channel>\n'
+                f'  <title>Gods, Goddesses &amp; Kings — Chicago Superhero News &amp; Games</title>\n'
+                f'  <link>{PUBLIC_CANONICAL_URL}/news</link>\n'
+                f'  <description>Official news, animated episodes, 13 free browser games, digital comics, and merch updates from Gods, Goddesses &amp; Kings in Chicago, Illinois.</description>\n'
+                f'  <language>en-us</language>\n'
+                f'{items_xml}\n'
+                '</channel></rss>\n'
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/rss+xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(rss)))
+            self.end_headers()
+            self.wfile.write(rss)
             return
 
         if path in ("/directions", "/how-to", "/help", "/guide"):
