@@ -23,7 +23,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
-DB_PATH = os.environ.get("GGK_DB_PATH", os.path.join(BASE_DIR, "ggk_portal.db"))
+DATA_DIR = os.environ.get("GGK_DATA_DIR") or ("/var/data" if os.path.isdir("/var/data") else BASE_DIR)
+DB_PATH = os.environ.get("GGK_DB_PATH", os.path.join(DATA_DIR, "ggk_portal.db"))
+UPLOADS_HERO_DIR = os.path.join(DATA_DIR, "uploads", "heroes") if DATA_DIR != BASE_DIR else os.path.join(PUBLIC_DIR, "uploads", "heroes")
 
 # Existing Franchise Asset Roots (prefers bundled public/games/* when deployed to 24/7 cloud!)
 PREP_ROOT = os.environ.get("GGK_ASSET_ROOT", r"C:\Users\randa\.gemini\antigravity\scratch\superhero-comic-prep")
@@ -753,7 +755,7 @@ def init_db():
             cur.execute(col_sql)
         except sqlite3.OperationalError:
             pass
-    os.makedirs(os.path.join(PUBLIC_DIR, "uploads", "heroes"), exist_ok=True)
+    os.makedirs(UPLOADS_HERO_DIR, exist_ok=True)
     # Seed welcome messages & sample leaderboard if empty
     if cur.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0] == 0:
         now = int(time.time())
@@ -1685,6 +1687,13 @@ class GGKHandler(BaseHTTPRequestHandler):
             <p><a href="/">← Back to Gods, Goddesses &amp; Kings HQ</a></p></body></html>"""
             return self.send_html(html)
 
+        if path.startswith("/uploads/heroes/"):
+            rel = path[len("/uploads/heroes/"):]
+            full = self.safe_join(UPLOADS_HERO_DIR, rel)
+            if full and os.path.isfile(full):
+                return self.serve_file(full)
+            return self.send_json({"error": "Not found"}, 404)
+
         # Serve Existing Game #1 (Chicago Sky-Hero 3D)
         if path == "/games/sky-hero-3d":
             self.send_response(301)
@@ -1961,7 +1970,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Invalid image upload"}, 400)
             if len(raw_bytes) > 5_000_000:
                 return self.send_json({"error": "Image too large (max 5 MB)."}, 400)
-            out_dir = os.path.join(PUBLIC_DIR, "uploads", "heroes")
+            out_dir = UPLOADS_HERO_DIR
             os.makedirs(out_dir, exist_ok=True)
             fname = f"hero_{user['id']}_{int(time.time())}_{secrets.token_hex(3)}.{ext}"
             with open(os.path.join(out_dir, fname), "wb") as f:
