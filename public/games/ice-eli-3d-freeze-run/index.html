@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kid Ice God Eli: 3D Cryo-Speedway — Gods, Goddesses &amp; Kings</title>
+<title>Kid Ice God Eli: 3D Cryo-Speedway Race Car — Gods, Goddesses &amp; Kings</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
   body{background:#030816;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
   canvas{display:block;width:100vw;height:100vh}
-  .hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10;gap:8px;flex-wrap:wrap}
-  .pill{background:rgba(5,12,30,.85);border:1.5px solid rgba(0,240,255,.55);border-radius:12px;padding:7px 12px;font-weight:900;font-size:13px;color:#00f0ff}
-  .touch{position:fixed;bottom:16px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;z-index:10}
-  .tbtn{pointer-events:auto;width:68px;height:66px;border-radius:16px;background:rgba(8,20,46,.82);border:2px solid #00f0ff;color:#fff;font-size:22px;font-weight:900}
+  .hud{position:fixed;top:42px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10;gap:8px;flex-wrap:wrap}
+  .pill{background:rgba(5,12,30,.88);border:1.5px solid rgba(0,240,255,.55);border-radius:12px;padding:7px 12px;font-weight:900;font-size:13px;color:#00f0ff}
+  .touch{position:fixed;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;z-index:10}
+  .tbtn{pointer-events:auto;width:68px;height:62px;border-radius:16px;background:rgba(8,20,46,.85);border:2px solid #00f0ff;color:#fff;font-size:20px;font-weight:900;cursor:pointer;touch-action:none}
+  .tbtn:active{transform:scale(.94)}
   .overlay{position:fixed;inset:0;background:rgba(3,8,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;gap:12px;z-index:20}
   .overlay.hidden{display:none}
   .btn{background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#050814;border:none;border-radius:12px;padding:13px 26px;font-weight:900;font-size:16px;cursor:pointer}
@@ -21,7 +22,7 @@
 <div class="hud">
   <div class="pill">❄️ SCORE: <span id="uScore">0</span></div>
   <div class="pill" style="color:#ffd54f;border-color:rgba(255,213,79,.5)">💎 ICE ORBS: <span id="uOrbs">0</span></div>
-  <div class="pill" style="color:#86efac">⚡ SPEED: <span id="uSpd">100</span>%</div>
+  <div class="pill" style="color:#86efac">🏎️ SPEED: <span id="uSpd">155</span> MPH</div>
 </div>
 <div class="touch">
   <div style="display:flex;gap:8px">
@@ -29,31 +30,37 @@
     <button class="tbtn" id="bRight">▶</button>
   </div>
   <div style="display:flex;gap:8px">
-    <button class="tbtn" id="bJump" style="font-size:13px;border-color:#ffd54f">⬆<span>JUMP</span></button>
-    <button class="tbtn" id="bBlast" style="font-size:13px;background:linear-gradient(135deg,#00f0ff,#2563eb);color:#050814">❄️<span>ZAP</span></button>
+    <button class="tbtn" id="bJump" style="font-size:12px;border-color:#ffd54f">⬆<br>JUMP</button>
+    <button class="tbtn" id="bBlast" style="font-size:12px;background:linear-gradient(135deg,#00f0ff,#2563eb);color:#050814">❄️<br>ZAP</button>
   </div>
 </div>
 <div class="overlay" id="startOv">
-  <img src="/assets/heroes/ice_eli.jpg" alt="Kid Ice God Eli" style="width:94px;height:94px;border-radius:50%;object-fit:cover;border:3px solid #00f0ff">
-  <div style="font-size:11px;color:#ffd54f;font-weight:900;letter-spacing:2px">PS3-STYLE FULL 3D CRYO RUNNER</div>
-  <h1 style="color:#00f0ff;font-size:clamp(22px,4vw,34px)">❄️ KID ICE GOD ELI: 3D CRYO-SPEEDWAY</h1>
-  <p style="color:#cbd5e1;font-size:14px;max-width:460px;line-height:1.5">Sprint through a frozen neon Chicago tunnel in full 3D! Switch across 3 lanes, leap over laser gates, blast Shadow Drones with <b>Cryo-Lightning</b> &amp; collect Ice Orbs!</p>
-  <div style="font-size:12px;color:#ffd54f;background:rgba(0,240,255,.14);padding:8px 14px;border-radius:10px">PC: <b>A/D</b> or <b>◀/▶</b> Switch Lanes • <b>W / SPACE</b> Jump • <b>F / SHIFT</b> Cryo Blast &nbsp;|&nbsp; Phone: Tap Buttons Below</div>
-  <button class="btn" id="btnStart">⚡ LAUNCH 3D CRYO SPRINT!</button>
+  <img src="/assets/heroes/ice_eli.jpg" alt="Kid Ice God Eli" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #00f0ff">
+  <div style="font-size:11px;color:#ffd54f;font-weight:900;letter-spacing:2px">PS3-STYLE FULL 3D CRYO RACE CAR EDITION</div>
+  <h1 style="color:#00f0ff;font-size:clamp(22px,4vw,34px)">🏎️ KID ICE GOD ELI: 3D CRYO-SPEEDWAY</h1>
+  <p style="color:#cbd5e1;font-size:14px;max-width:480px;line-height:1.5">Drive <b>Kid Ice God Eli's Cryo-Bolt Interceptor 3D Race Car</b> down the frozen neon Chicago tunnel! Drift across 3 lanes, hydraulic-jump laser gates, fire <b>Twin Hood Cryo-Cannons</b> at Shadow Drones &amp; collect Ice Orbs!</p>
+  <div style="font-size:12px;color:#ffd54f;background:rgba(0,240,255,.14);padding:8px 14px;border-radius:10px">PC: <b>A/D</b> or <b>◀/▶</b> Switch Lanes • <b>W / SPACE</b> Car Jump • <b>F / SHIFT</b> Cryo Cannons &nbsp;|&nbsp; Controller Ready!</div>
+  <button class="btn" id="btnStart">🏎️ LAUNCH CRYO RACE CAR!</button>
 </div>
 <div class="overlay hidden" id="overOv">
-  <h2 style="color:#fda4af;font-size:30px">CRYO RUN COMPLETE!</h2>
+  <h2 style="color:#fda4af;font-size:30px">CRYO RACE COMPLETE!</h2>
   <div id="finTxt" style="font-size:18px;color:#ffd54f;font-weight:900"></div>
   <div id="saveTxt" style="font-size:12px;color:#86efac"></div>
-  <button class="btn" id="btnRetry">🔄 SPRINT AGAIN</button>
+  <button class="btn" id="btnRetry">🔄 RACE AGAIN</button>
 </div>
 
 <script src="/assets/vendor/three.min.js"></script>
 <script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 (() => {
-  const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  let renderer = null;
+  for (const opts of [
+    { antialias: true, powerPreference: 'high-performance' },
+    { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false }
+  ]) {
+    try { renderer = new THREE.WebGLRenderer(opts); if (renderer && renderer.getContext()) break; } catch (_) { renderer = null; }
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -64,118 +71,186 @@
   scene.background = new THREE.Color(0x030a1e);
   scene.fog = new THREE.FogExp2(0x040d28, 0.011);
 
-  const camera = new THREE.PerspectiveCamera(64, window.innerWidth/window.innerHeight, 0.3, 240);
-  camera.position.set(0, 4.8, 9.5); camera.lookAt(0, 1.5, -24);
+  const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.3, 240);
+  camera.position.set(0, 5.1, 10.6); camera.lookAt(0, 1.3, -24);
 
-  scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.9));
-  const dl = new THREE.DirectionalLight(0xffffff, 1.3); dl.position.set(12, 24, 10); scene.add(dl);
+  scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.95));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.35); dl.position.set(12, 24, 10); scene.add(dl);
+  const rim = new THREE.DirectionalLight(0x00f0ff, 0.9); rim.position.set(-14, 12, -16); scene.add(rim);
 
-  // 3-Lane Ice Track
+  // 3-Lane Frozen Mirror Ice Track
   const track = new THREE.Mesh(
-    new THREE.PlaneGeometry(13.5, 320),
+    new THREE.PlaneGeometry(14.0, 320),
     new THREE.MeshStandardMaterial({ color: 0x0b2545, metalness: 0.85, roughness: 0.14 })
   );
-  track.rotation.x = -Math.PI/2; track.position.z = -140; scene.add(track);
+  track.rotation.x = -Math.PI / 2; track.position.z = -140; scene.add(track);
   [-2.2, 2.2].forEach(lx => {
     const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 320), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
-    ln.rotation.x = -Math.PI/2; ln.position.set(lx, 0.02, -140); scene.add(ln);
+    ln.rotation.x = -Math.PI / 2; ln.position.set(lx, 0.02, -140); scene.add(ln);
+  });
+  [-7.1, 7.1].forEach(rx => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.8, 320), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0284c7, emissiveIntensity: 0.6 }));
+    rail.position.set(rx, 0.4, -140); scene.add(rail);
   });
 
-  // Glowing Ice Arches
+  // Glowing Ice Tunnel Arches
   const arches = [];
   const aMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x0284c7, emissiveIntensity: 1.5, metalness: 0.8, roughness: 0.2 });
-  for (let i=0;i<16;i++) {
+  for (let i = 0; i < 16; i++) {
     const ar = new THREE.Mesh(new THREE.TorusGeometry(8.2, 0.2, 8, 24, Math.PI), aMat);
-    ar.position.set(0, 0, -i*18); scene.add(ar); arches.push(ar);
+    ar.position.set(0, 0, -i * 18); scene.add(ar); arches.push(ar);
   }
 
-  // 3D Kid Ice God Eli Runner Rig
-  const eli = new THREE.Group();
-  const blueSuit = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.85, roughness: 0.18 });
+  // --- KID ICE GOD ELI'S 3D CRYO-BOLT INTERCEPTOR RACE CAR! ---
+  const eliCar = new THREE.Group();
+  const carPaint = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.9, roughness: 0.14 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x091024, metalness: 0.85, roughness: 0.2 });
   const iceGlow = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 2.0 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.3, 0.6), blueSuit); body.position.y = 1.35; eli.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 14), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.5 })); head.position.y = 2.25; eli.add(head);
-  const bolt = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), iceGlow); bolt.position.set(0, 1.45, -0.35); eli.add(bolt);
-  const eliLight = new THREE.PointLight(0x00f0ff, 2.2, 12); eliLight.position.set(0, 1.8, 0); eli.add(eliLight);
-  scene.add(eli);
+  const whiteIce = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.9, metalness: 0.8, roughness: 0.15 });
+  const tailGlow = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x00f0ff, emissiveIntensity: 2.2 });
+
+  // Sculpted Hypercar Body + Nose + Cockpit Roll-bar
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.56, 4.7), carPaint);
+  chassis.position.y = 0.56; eliCar.add(chassis);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.34, 1.4), carPaint);
+  nose.position.set(0, 0.46, -2.4); nose.rotation.x = 0.18; eliCar.add(nose);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 4.4), whiteIce);
+  stripe.position.set(0, 0.86, -0.35); eliCar.add(stripe);
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.48, 0.9), darkMetal);
+  windshield.position.set(0, 1.0, -0.6); windshield.rotation.x = -0.35; eliCar.add(windshield);
+
+  // Kid Ice God Eli visibly seated inside the open Cryo-Speedster cockpit!
+  const eliTorso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 0.48), carPaint);
+  eliTorso.position.set(0, 1.1, 0.15); eliCar.add(eliTorso);
+  const eliHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.45 }));
+  eliHead.position.set(0, 1.65, 0.15); eliCar.add(eliHead);
+  const eliVisor = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.12), iceGlow);
+  eliVisor.position.set(0, 1.68, -0.18); eliCar.add(eliVisor);
+
+  // Rear GT Cryo Wing Spoiler + Twin Hood Cryo-Laser Cannons!
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.12, 0.65), carPaint);
+  wing.position.set(0, 1.32, 2.05); eliCar.add(wing);
+  [-0.85, 0.85].forEach(sx => {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.3), darkMetal); strut.position.set(sx, 1.02, 2.0); eliCar.add(strut);
+    // Twin hood Cryo-Laser Cannons
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.15, 8), iceGlow);
+    gun.rotation.x = Math.PI / 2; gun.position.set(sx * 0.9, 0.85, -1.9); eliCar.add(gun);
+  });
+  // Neon Cyan Side Skirts & Tail Bar
+  [-1.2, 1.2].forEach(sx => {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 3.8), iceGlow); sk.position.set(sx, 0.32, 0); eliCar.add(sk);
+  });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.16, 0.12), tailGlow); tail.position.set(0, 0.66, 2.38); eliCar.add(tail);
+
+  // 4 Spinning Metallic Wheels with Glowing Cryo Rims
+  const wheels = [];
+  const wGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16);
+  const wMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.35 });
+  const rGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.39, 12);
+  [[-1.18,-1.4],[1.18,-1.4],[-1.18,1.4],[1.18,1.4]].forEach(([wx,wz]) => {
+    const wg = new THREE.Group();
+    const wh = new THREE.Mesh(wGeo, wMat); wh.rotation.z = Math.PI / 2; wg.add(wh);
+    const rm = new THREE.Mesh(rGeo, iceGlow); rm.rotation.z = Math.PI / 2; wg.add(rm);
+    wg.position.set(wx, 0.42, wz); eliCar.add(wg); wheels.push(wg);
+  });
+
+  // Twin Cryo-Frost Exhaust Jet Flames
+  const flames = [];
+  const flMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.88 });
+  [-0.55, 0.55].forEach(fx => {
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.5, 10), flMat);
+    fl.rotation.x = Math.PI / 2; fl.position.set(fx, 0.48, 2.95); eliCar.add(fl); flames.push(fl);
+  });
+
+  const headLight = new THREE.PointLight(0x7dd3fc, 2.6, 28); headLight.position.set(0, 1.2, -3.2); eliCar.add(headLight);
+  const underLight = new THREE.PointLight(0x00f0ff, 2.2, 12); underLight.position.set(0, 0.5, 0); eliCar.add(underLight);
+  scene.add(eliCar);
 
   const LANES = [-4.2, 0, 4.2];
-  let running=false, lane=1, py=0, vy=0, score=0, orbs=0, spd=0.95, frame=0;
-  let gates=[], drones=[], gems=[], bolts=[];
+  let running = false, lane = 1, py = 0, vy = 0, score = 0, orbs = 0, spd = 0.95, frame = 0;
+  let gates = [], drones = [], gems = [], bolts = [];
 
   const actx = new (window.AudioContext || window.webkitAudioContext)();
-  function sfx(f, d=0.1, t='sine', v=0.1) {
-    try { if (actx.state==='suspended') actx.resume(); const o=actx.createOscillator(), g=actx.createGain(); o.type=t; o.frequency.value=f; g.gain.setValueAtTime(v,actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d); } catch(e){}
+  function sfx(f, d = 0.1, t = 'sine', v = 0.1) {
+    try { if (actx.state === 'suspended') actx.resume(); const o = actx.createOscillator(), g = actx.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (_) {}
   }
 
   function clearAll() {
     [...gates, ...drones, ...gems, ...bolts].forEach(o => scene.remove(o.mesh));
-    gates=[]; drones=[]; gems=[]; bolts=[];
+    gates = []; drones = []; gems = []; bolts = [];
   }
 
   function start() {
-    clearAll(); running=true; lane=1; py=0; vy=0; score=0; orbs=0; spd=0.95; frame=0;
-    eli.position.set(0, 0, 0);
+    window.focus();
+    clearAll(); running = true; lane = 1; py = 0; vy = 0; score = 0; orbs = 0; spd = 0.95; frame = 0;
+    eliCar.position.set(0, 0, 0); eliCar.rotation.set(0, 0, 0);
     document.getElementById('startOv').classList.add('hidden');
     document.getElementById('overOv').classList.add('hidden');
-    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Kid Ice God Eli! Cryo Speedway at maximum velocity! Go!', 'announcer', true); }
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Kid Ice God Eli in the Cryo-Bolt Interceptor! Hit the frozen speedway at full throttle!', 'announcer', true); }
   }
 
   function fireCryo() {
     if (!running) return;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), iceGlow);
-    m.position.set(eli.position.x, py + 1.4, -1.2);
-    scene.add(m); bolts.push({ mesh: m });
+    [-0.75, 0.75].forEach(ox => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), iceGlow);
+      m.position.set(eliCar.position.x + ox, py + 0.95, -2.5);
+      scene.add(m); bolts.push({ mesh: m });
+    });
     if (window.GGKVoice) GGKVoice.sfx('laser');
   }
 
   function endGame() {
     running = false;
-    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Cryo sprint finished! ${Math.floor(score)} points and ${orbs} ice orbs!`, 'announcer', true); }
+    if (window.GGKVoice) { GGKVoice.sfx('gameover'); GGKVoice.say(`Cryo race finished! ${Math.floor(score)} points and ${orbs} ice orbs!`, 'announcer', true); }
     document.getElementById('finTxt').textContent = `SCORE: ${Math.floor(score).toLocaleString()} • 💎 ${orbs} ICE ORBS`;
     document.getElementById('saveTxt').textContent = '';
     document.getElementById('overOv').classList.remove('hidden');
-    fetch('/api/scores', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ game_id:'ice-eli-3d-freeze-run', score: Math.floor(score), hero:'Kid Ice God Eli' }) })
-      .then(r => r.ok ? (document.getElementById('saveTxt').textContent = '🏆 3D Cryo Score saved to Chicago Leaderboard!') : '').catch(()=>{});
+    fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: 'ice-eli-3d-freeze-run', score: Math.floor(score), hero: 'Kid Ice God Eli' }) })
+      .then(r => r.ok ? (document.getElementById('saveTxt').textContent = '🏆 3D Cryo Score saved to Chicago Leaderboard!') : '').catch(() => {});
   }
 
   const gateMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.4 });
   const droneMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x9333ea, emissiveIntensity: 1.1, metalness: 0.8, roughness: 0.2 });
   const orbMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x38bdf8, emissiveIntensity: 1.4, metalness: 0.9, roughness: 0.1 });
 
+  let idleT = 0;
   function animate() {
     requestAnimationFrame(animate);
+    idleT += 0.016;
     if (running) {
       frame++;
-      spd = Math.min(2.0, 0.95 + frame * 0.00028);
+      spd = Math.min(2.05, 0.95 + frame * 0.00028);
       score += spd * 2.5;
       const tx = LANES[lane];
-      eli.position.x += (tx - eli.position.x) * 0.24;
+      eliCar.position.x += (tx - eliCar.position.x) * 0.24;
       vy -= 0.028; py = Math.max(0, py + vy); if (py === 0) vy = 0;
-      eli.position.y = py;
-      eli.rotation.z = (eli.position.x - tx) * 0.08;
+      eliCar.position.y = py;
+      eliCar.rotation.z = (eliCar.position.x - tx) * 0.08;
+      eliCar.rotation.x = py > 0 ? Math.min(0.22, vy * 0.45) : 0;
+      wheels.forEach(w => { w.rotation.x -= spd * 0.35; });
+      flames.forEach(fl => { fl.scale.y = 0.75 + Math.random() * 0.85; });
 
-      for (const ar of arches) { ar.position.z += spd*1.4; if (ar.position.z > 14) ar.position.z -= 288; }
+      for (const ar of arches) { ar.position.z += spd * 1.4; if (ar.position.z > 14) ar.position.z -= 288; }
 
       if (frame % 36 === 0) {
-        const l = Math.floor(Math.random()*3);
+        const l = Math.floor(Math.random() * 3);
         const r = Math.random();
         if (r < 0.45) {
           const m = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.35, 0.6), gateMat);
-          m.position.set(LANES[l], 0.68, -145); scene.add(m); gates.push({ mesh:m, lane:l });
+          m.position.set(LANES[l], 0.68, -145); scene.add(m); gates.push({ mesh: m, lane: l });
         } else {
           const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.0), droneMat);
-          m.position.set(LANES[l], 1.4, -145); scene.add(m); drones.push({ mesh:m, lane:l });
+          m.position.set(LANES[l], 1.4, -145); scene.add(m); drones.push({ mesh: m, lane: l });
         }
-        const gl = (l + 1 + Math.floor(Math.random()*2)) % 3;
+        const gl = (l + 1 + Math.floor(Math.random() * 2)) % 3;
         const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), orbMat);
-        gm.position.set(LANES[gl], 1.2, -145); scene.add(gm); gems.push({ mesh:gm });
+        gm.position.set(LANES[gl], 1.2, -145); scene.add(gm); gems.push({ mesh: gm });
       }
 
       for (const b of bolts) {
-        b.mesh.position.z -= 2.4;
+        b.mesh.position.z -= 2.5;
         for (const d of drones) {
-          if (!d.dead && Math.hypot(b.mesh.position.x - d.mesh.position.x, b.mesh.position.z - d.mesh.position.z) < 2.0) {
+          if (!d.dead && Math.hypot(b.mesh.position.x - d.mesh.position.x, b.mesh.position.z - d.mesh.position.z) < 2.2) {
             d.dead = true; b.dead = true; score += 200; scene.remove(d.mesh); scene.remove(b.mesh); sfx(740, 0.12, 'triangle', 0.12);
           }
         }
@@ -184,31 +259,37 @@
       bolts = bolts.filter(b => !b.dead);
 
       for (const g of gates) {
-        g.mesh.position.z += spd*1.4;
-        if (Math.abs(g.mesh.position.z) < 1.3 && Math.abs(g.mesh.position.x - eli.position.x) < 1.6 && py < 1.25) { endGame(); return; }
+        g.mesh.position.z += spd * 1.4;
+        if (Math.abs(g.mesh.position.z) < 1.8 && Math.abs(g.mesh.position.x - eliCar.position.x) < 1.8 && py < 1.2) { endGame(); return; }
         if (g.mesh.position.z > 12) { g.dead = true; scene.remove(g.mesh); }
       }
       gates = gates.filter(g => !g.dead);
 
       for (const d of drones) {
         if (d.dead) continue;
-        d.mesh.position.z += spd*1.55; d.mesh.rotation.y += 0.08;
-        if (Math.abs(d.mesh.position.z) < 1.4 && Math.abs(d.mesh.position.x - eli.position.x) < 1.5 && py < 2.0) { endGame(); return; }
+        d.mesh.position.z += spd * 1.55; d.mesh.rotation.y += 0.08;
+        if (Math.abs(d.mesh.position.z) < 1.9 && Math.abs(d.mesh.position.x - eliCar.position.x) < 1.7 && py < 2.0) { endGame(); return; }
         if (d.mesh.position.z > 12) { d.dead = true; scene.remove(d.mesh); }
       }
       drones = drones.filter(d => !d.dead);
 
       for (const gm of gems) {
-        gm.mesh.position.z += spd*1.4; gm.mesh.rotation.y += 0.09;
-        if (Math.abs(gm.mesh.position.z) < 1.6 && Math.abs(gm.mesh.position.x - eli.position.x) < 1.6) {
+        gm.mesh.position.z += spd * 1.4; gm.mesh.rotation.y += 0.09;
+        if (Math.abs(gm.mesh.position.z) < 2.0 && Math.abs(gm.mesh.position.x - eliCar.position.x) < 1.9) {
           orbs++; score += 120; sfx(880, 0.08, 'sine', 0.1); gm.dead = true; scene.remove(gm.mesh);
         } else if (gm.mesh.position.z > 12) { gm.dead = true; scene.remove(gm.mesh); }
       }
       gems = gems.filter(gm => !gm.dead);
 
+      camera.position.set(eliCar.position.x * 0.45, 5.1, 10.6);
+      camera.lookAt(eliCar.position.x * 0.25, 1.3, -24);
+
       document.getElementById('uScore').textContent = Math.floor(score).toLocaleString();
       document.getElementById('uOrbs').textContent = orbs;
-      document.getElementById('uSpd').textContent = Math.round((spd/0.95)*100);
+      document.getElementById('uSpd').textContent = Math.round(spd * 165);
+    } else {
+      camera.position.set(Math.sin(idleT * 0.6) * 7.2, 3.2, Math.cos(idleT * 0.6) * 7.2);
+      camera.lookAt(0, 0.9, 0);
     }
     renderer.render(scene, camera);
   }
@@ -216,19 +297,21 @@
 
   const goLeft = () => { if (running) lane = Math.max(0, lane - 1); };
   const goRight = () => { if (running) lane = Math.min(2, lane + 1); };
-  const doJump = () => { if (running && py === 0) { vy = 0.56; sfx(520, 0.1, 'triangle', 0.1); } };
+  const doJump = () => { if (running && py === 0) { vy = 0.58; sfx(520, 0.1, 'triangle', 0.1); } };
 
-  window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
   window.addEventListener('keydown', e => {
-    if (e.code==='ArrowLeft'||e.code==='KeyA') goLeft();
-    if (e.code==='ArrowRight'||e.code==='KeyD') goRight();
-    if (e.code==='ArrowUp'||e.code==='KeyW'||e.code==='Space') { e.preventDefault(); doJump(); }
-    if (e.code==='KeyF'||e.code==='ShiftLeft'||e.code==='ShiftRight') fireCryo();
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+    if (!running && (e.code === 'Enter' || e.code === 'Space')) { start(); return; }
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') goLeft();
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') goRight();
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') doJump();
+    if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') fireCryo();
   });
-  document.getElementById('bLeft').addEventListener('pointerdown', e => { e.preventDefault(); goLeft(); });
-  document.getElementById('bRight').addEventListener('pointerdown', e => { e.preventDefault(); goRight(); });
-  document.getElementById('bJump').addEventListener('pointerdown', e => { e.preventDefault(); doJump(); });
-  document.getElementById('bBlast').addEventListener('pointerdown', e => { e.preventDefault(); fireCryo(); });
+  document.getElementById('bLeft').addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); goLeft(); });
+  document.getElementById('bRight').addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); goRight(); });
+  document.getElementById('bJump').addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); doJump(); });
+  document.getElementById('bBlast').addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); fireCryo(); });
   document.getElementById('btnStart').onclick = start;
   document.getElementById('btnRetry').onclick = start;
 })();
