@@ -22,6 +22,10 @@
 
   let livePlayers = [];
   let liveChats = [];
+  let founderMsgs = [];
+  let lastFounderMsgId = 0;
+  let founderBoxEl = null;
+  let founderBoxOpen = false;
   let knownPeers = new Set([peerId]);
   let lastChatId = 0;
   let localPos = { x: 0, y: 0, z: 0, ry: 0 };
@@ -424,6 +428,65 @@
     };
   }
 
+  function sendFounderReply(txt) {
+    const clean = String(txt || '').trim().slice(0, 240);
+    if (!clean) return;
+    fetch('/api/mp/founder-reply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ game_id: GAME_ID, peer_id: peerId, name: playerName, text: clean })
+    }).then(() => {
+      showMpToast('👑 Reply sent to the Creator! Thank you!', '#ffd54f');
+      syncOnce();
+    }).catch(() => {});
+  }
+
+  function renderFounderBox() {
+    if (!document.body) return;
+    if (!founderBoxEl) {
+      founderBoxEl = document.createElement('div');
+      founderBoxEl.id = 'ggkFounderChatBox';
+      founderBoxEl.style.cssText = 'position:fixed;right:12px;bottom:14px;width:min(330px,92vw);z-index:2147483640;background:linear-gradient(180deg,rgba(24,10,48,.97),rgba(8,13,32,.98));border:2.5px solid #ffd54f;border-radius:16px;padding:11px;color:#fff;font-family:Segoe UI,system-ui,sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.8),0 0 24px rgba(255,213,79,.45);display:none;flex-direction:column;gap:8px';
+      founderBoxEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <b style="color:#ffd54f;font-size:12.5px">👑 LIVE MESSAGE FROM THE CREATOR</b>
+          <button id="ggkFClose" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;font-weight:900">✕</button>
+        </div>
+        <div id="ggkFLog" style="background:#050816;border:1px solid rgba(255,213,79,.3);border-radius:10px;padding:8px;max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:12px"></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="ggk-fq" style="background:#1e1b4b;border:1px solid #ffd54f;color:#fde047;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;cursor:pointer">🔥 Love it!</button>
+          <button class="ggk-fq" style="background:#1e1b4b;border:1px solid #38bdf8;color:#7dd3fc;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;cursor:pointer">👍 Super fun!</button>
+          <button class="ggk-fq" style="background:#1e1b4b;border:1px solid #4ade80;color:#86efac;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;cursor:pointer">⭐ 5 Stars!</button>
+          <button class="ggk-fq" style="background:#1e1b4b;border:1px solid #f472b6;color:#fbcfe8;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:800;cursor:pointer">⚡ Make it harder</button>
+        </div>
+        <form id="ggkFForm" style="display:flex;gap:6px">
+          <input id="ggkFInp" maxlength="220" placeholder="Reply directly to the Creator..." style="flex:1;background:#0f172a;border:1.5px solid #475569;border-radius:9px;padding:7px 9px;color:#fff;font-size:12px">
+          <button type="submit" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:900;cursor:pointer">Reply</button>
+        </form>
+      `;
+      document.body.appendChild(founderBoxEl);
+      founderBoxEl.querySelector('#ggkFClose').onclick = () => { founderBoxOpen = false; founderBoxEl.style.display = 'none'; };
+      founderBoxEl.querySelectorAll('.ggk-fq').forEach(b => { b.onclick = () => sendFounderReply(b.textContent); });
+      founderBoxEl.querySelector('#ggkFForm').onsubmit = (e) => {
+        e.preventDefault();
+        const inp = founderBoxEl.querySelector('#ggkFInp');
+        if (inp.value.trim()) { sendFounderReply(inp.value); inp.value = ''; }
+      };
+    }
+    const log = founderBoxEl.querySelector('#ggkFLog');
+    if (log) {
+      log.innerHTML = founderMsgs.map(m => {
+        const isF = m.sender === 'founder';
+        return `<div style="align-self:${isF ? 'flex-start' : 'flex-end'};max-width:92%;background:${isF ? 'rgba(255,213,79,.16)' : 'rgba(0,240,255,.16)'};border:1px solid ${isF ? 'rgba(255,213,79,.45)' : 'rgba(0,240,255,.45)'};border-radius:9px;padding:6px 8px">
+          <div style="font-size:10px;font-weight:900;color:${isF ? '#ffd54f' : '#00f0ff'}">${isF ? '👑 Creator (The King Jr.)' : '🎮 You'}</div>
+          <div style="color:#fff;line-height:1.35">${String(m.text || '').replace(/</g, '&lt;')}</div>
+        </div>`;
+      }).join('');
+      log.scrollTop = log.scrollHeight;
+    }
+    if (founderBoxOpen) founderBoxEl.style.display = 'flex';
+  }
+
   // --- Background Sync Loop (Auto-Join, Zero Rooms!) ---
   let syncing = false;
   function syncOnce() {
@@ -466,6 +529,24 @@
               showMpToast(`💬 ${newest.name}: ${newest.text}`, '#00f0ff');
             }
             lastChatId = newest.id;
+          }
+        }
+
+        // Detect new Direct Messages from the Founder/Creator!
+        founderMsgs = data.founder_msgs || [];
+        if (founderMsgs.length) {
+          const newestF = founderMsgs[founderMsgs.length - 1];
+          if (newestF.id > lastFounderMsgId) {
+            const hadPrev = lastFounderMsgId > 0;
+            lastFounderMsgId = newestF.id;
+            if (newestF.sender === 'founder') {
+              founderBoxOpen = true;
+              if (window.GGKVoice) GGKVoice.sfx('powerup');
+              if (!hadPrev || newestF.sender === 'founder') showMpToast('👑 Live message from the Creator!', '#ffd54f');
+            }
+            renderFounderBox();
+          } else if (founderBoxOpen) {
+            renderFounderBox();
           }
         }
 

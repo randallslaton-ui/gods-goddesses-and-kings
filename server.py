@@ -999,6 +999,15 @@ def init_db():
         country_code TEXT DEFAULT '',
         updated_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS founder_player_chats (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        game_id TEXT NOT NULL,
+        peer_id TEXT NOT NULL,
+        player_name TEXT DEFAULT 'Player',
+        sender TEXT NOT NULL,
+        text TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
     """)
     # Safe column migrations for existing DBs
     for col_sql in [
@@ -2039,22 +2048,37 @@ class GGKHandler(BaseHTTPRequestHandler):
                 if not p and not fr:
                     return self.send_json({"ok": False, "active": False, "error": "Player is no longer in this game"})
                 frame_url = fr.get("frame", "") if (fr and now_ts - fr.get("ts", 0) < 30.0) else ""
-                return self.send_json({
-                    "ok": True,
-                    "active": True,
-                    "game_id": gid,
-                    "game_title": GAME_TITLE_MAP.get(gid, gid),
-                    "peer_id": pid,
-                    "name": (p.get("name") if p else (fr.get("name") if fr else "Player")),
-                    "score": int((p.get("score") if p else (fr.get("score") if fr else 0)) or 0),
-                    "device": (p.get("device", "PC") if p else "PC"),
-                    "city": (p.get("city", "") if p else ""),
-                    "region": (p.get("region", "") if p else ""),
-                    "country": (p.get("country", "") if p else ""),
-                    "status": (fr.get("status", "") if fr else ""),
-                    "frame": frame_url,
-                    "updated_ago": max(0, int(now_ts - (fr.get("ts") if fr else p.get("ts", now_ts)))),
-                })
+                p_name = (p.get("name") if p else (fr.get("name") if fr else "Player"))
+                p_score = int((p.get("score") if p else (fr.get("score") if fr else 0)) or 0)
+                p_dev = (p.get("device", "PC") if p else "PC")
+                p_city = (p.get("city", "") if p else "")
+                p_reg = (p.get("region", "") if p else "")
+                p_ctry = (p.get("country", "") if p else "")
+                p_stat = (fr.get("status", "") if fr else "")
+                p_ago = max(0, int(now_ts - (fr.get("ts") if fr else p.get("ts", now_ts))))
+            conn = db_conn()
+            thread = [dict(r) for r in conn.execute(
+                "SELECT id, game_id, peer_id, player_name, sender, text, created_at FROM founder_player_chats WHERE (peer_id=? OR peer_id='all') AND created_at > ? ORDER BY id ASC LIMIT 40",
+                (pid, int(now_ts) - 7200),
+            ).fetchall()]
+            conn.close()
+            return self.send_json({
+                "ok": True,
+                "active": True,
+                "game_id": gid,
+                "game_title": GAME_TITLE_MAP.get(gid, gid),
+                "peer_id": pid,
+                "name": p_name,
+                "score": p_score,
+                "device": p_dev,
+                "city": p_city,
+                "region": p_reg,
+                "country": p_ctry,
+                "status": p_stat,
+                "frame": frame_url,
+                "updated_ago": p_ago,
+                "thread": thread,
+            })
 
         if path == "/api/admin/overview":
             if not self.is_admin():
@@ -2080,6 +2104,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             news_posts = [dict(r) for r in conn.execute("SELECT id, title, category, author, image_url, body, created_at FROM news_posts ORDER BY id DESC LIMIT 30").fetchall()]
             polls = [dict(r) for r in conn.execute("SELECT id, question, options_json, created_at FROM polls ORDER BY id DESC LIMIT 15").fetchall()]
             recent_scores = [dict(r) for r in conn.execute("SELECT game_id, username, hero, score, created_at FROM scores ORDER BY id DESC LIMIT 30").fetchall()]
+            player_feedback = [dict(r) for r in conn.execute("SELECT id, game_id, peer_id, player_name, sender, text, created_at FROM founder_player_chats ORDER BY id DESC LIMIT 50").fetchall()]
             u_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             v_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE tier IN ('vip_monthly','vip_lifetime','founder')").fetchone()[0]
             o_cnt = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
@@ -2113,6 +2138,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "news_posts": news_posts,
                 "polls": polls,
                 "recent_scores": recent_scores,
+                "player_feedback": player_feedback,
                 "episode_urls": EPISODE_CLOUD_URLS,
             })
 
@@ -2801,7 +2827,55 @@ class GGKHandler(BaseHTTPRequestHandler):
                     for r in sorted(room.values(), key=lambda r: (-r["score"], r["name"]))[:24]
                 ]
                 chats = list(MP_CHATS.get(gid, []))[-10:]
-            return self.send_json({"ok": True, "game_id": gid, "you": name, "count": len(players), "players": players, "chats": chats})
+            # Deliver any direct Founder <-> Player feedback chat messages!
+            founder_msgs = []
+            try:
+                conn = db_conn()
+                founder_msgs = [dict(r) for r in conn.execute(
+                    "SELECT id, sender, text, created_at FROM founder_player_chats WHERE (peer_id=? OR (peer_id='all' AND (game_id=? OR game_id='all'))) AND created_at > ? ORDER BY id ASC LIMIT 20",
+                    (pid, gid, int(now_ts) - 1800),
+                ).fetchall()]
+                conn.close()
+            except Exception:
+                founder_msgs = []
+            return self.send_json({"ok": True, "game_id": gid, "you": name, "count": len(players), "players": players, "chats": chats, "founder_msgs": founder_msgs})
+
+        if path == "/api/mp/founder-reply":
+            gid = clean_text(data.get("game_id", ""), 48).lower()
+            pid = clean_text(data.get("peer_id", ""), 48)
+            text = clean_text(data.get("text", ""), 260)
+            if not gid or not pid or not text:
+                return self.send_json({"error": "game_id, peer_id, and text required"}, 400)
+            user = self.get_current_user()
+            pname = user["username"] if user else (clean_text(data.get("name", ""), 24) or f"Hero-{pid[-4:].upper()}")
+            now_i = int(time.time())
+            conn = db_conn()
+            conn.execute(
+                "INSERT INTO founder_player_chats (game_id, peer_id, player_name, sender, text, created_at) VALUES (?,?,?,?,?,?)",
+                (gid, pid, pname, "player", text, now_i),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/player-msg":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            gid = clean_text(data.get("game_id", "all"), 48).lower() or "all"
+            pid = clean_text(data.get("peer_id", "all"), 48) or "all"
+            pname = clean_text(data.get("player_name", "Player"), 32) or "Player"
+            text = clean_text(data.get("text", ""), 280)
+            if not text:
+                return self.send_json({"error": "Message text required"}, 400)
+            now_i = int(time.time())
+            conn = db_conn()
+            conn.execute(
+                "INSERT INTO founder_player_chats (game_id, peer_id, player_name, sender, text, created_at) VALUES (?,?,?,?,?,?)",
+                (gid, pid, pname, "founder", text, now_i),
+            )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
 
         if path == "/api/mp/frame":
             gid = clean_text(data.get("game_id", ""), 48).lower()
