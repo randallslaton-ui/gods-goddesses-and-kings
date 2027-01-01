@@ -64,6 +64,12 @@ STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
 PRINTFUL_API_TOKEN = os.environ.get("PRINTFUL_API_TOKEN", "").strip()
 PRINTFUL_STORE_ID = os.environ.get("PRINTFUL_STORE_ID", "19313295").strip()
 PRINTFUL_AUTO_CONFIRM = os.environ.get("PRINTFUL_AUTO_CONFIRM", "1").strip().lower() not in ("0", "false", "no")
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+FACEBOOK_APP_ID = os.environ.get("FACEBOOK_APP_ID", "").strip()
+FACEBOOK_APP_SECRET = os.environ.get("FACEBOOK_APP_SECRET", "").strip()
+OAUTH_STATES = {}  # state_token -> (provider, expires_at)
+OAUTH_LOCK = threading.Lock()
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "7777").strip()
 ADMIN_TOKENS = set()
 
@@ -1575,6 +1581,56 @@ def mp_prune_locked(game_id, now_ts):
     return room
 
 
+def _oauth_make_state(provider):
+    st = secrets.token_urlsafe(24)
+    now = time.time()
+    with OAUTH_LOCK:
+        for k in [k for k, v in OAUTH_STATES.items() if v[1] < now]:
+            OAUTH_STATES.pop(k, None)
+        OAUTH_STATES[st] = (provider, now + 600)
+    return st
+
+
+def _oauth_consume_state(state, provider):
+    if not state:
+        return False
+    now = time.time()
+    with OAUTH_LOCK:
+        val = OAUTH_STATES.pop(state, None)
+    return bool(val and val[0] == provider and val[1] >= now)
+
+
+def _oauth_upsert_user_and_session(provider, provider_uid, email, display_name, picture_url=""):
+    email = (email or "").strip().lower()
+    if not email:
+        email = f"{provider}_{provider_uid}@oauth.godsgoddessesandkings.com"
+    base_name = re.sub(r"[^A-Za-z0-9_ ]+", "", (display_name or "").strip()).replace(" ", "_")[:18] or f"{provider.title()}Hero"
+    conn = db_conn()
+    row = conn.execute("SELECT * FROM users WHERE lower(email) = lower(?)", (email,)).fetchone()
+    now_i = int(time.time())
+    if row:
+        uid = row["id"]
+        if picture_url and not (row["custom_avatar"] or ""):
+            conn.execute("UPDATE users SET custom_avatar=? WHERE id=?", (picture_url[:400], uid))
+    else:
+        uname = base_name
+        suffix = 1
+        while conn.execute("SELECT 1 FROM users WHERE lower(username)=lower(?)", (uname,)).fetchone():
+            uname = f"{base_name[:14]}_{suffix}"
+            suffix += 1
+        pw_hash = hash_pw(secrets.token_urlsafe(24))
+        cur = conn.execute(
+            "INSERT INTO users (username, email, password_hash, hero_avatar, custom_avatar, tier, created_at) VALUES (?,?,?,?,?,?,?)",
+            (uname, email, pw_hash, "king", picture_url[:400] if picture_url else "", "free", now_i),
+        )
+        uid = cur.lastrowid
+    token = secrets.token_urlsafe(32)
+    conn.execute("INSERT INTO sessions (token, user_id, created_at) VALUES (?,?,?)", (token, uid, now_i))
+    conn.commit()
+    conn.close()
+    return token
+
+
 def get_site_setting(key, default=""):
     try:
         conn = db_conn()
@@ -2210,6 +2266,128 @@ class GGKHandler(BaseHTTPRequestHandler):
         if path == "/api/reviews":
             return self.send_json({"ok": True, **get_site_reviews_summary(30)})
 
+        # === GOOGLE & FACEBOOK OAUTH 2.0 SIGN-IN ===
+        if path == "/api/auth/google/start":
+            if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
+                self.send_response(302)
+                self.send_header("Location", "/?auth_err=google_not_configured")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            st = _oauth_make_state("google")
+            redir = f"{PUBLIC_CANONICAL_URL}/api/auth/google/callback"
+            params = urllib.parse.urlencode({
+                "client_id": GOOGLE_CLIENT_ID,
+                "redirect_uri": redir,
+                "response_type": "code",
+                "scope": "openid email profile",
+                "state": st,
+                "prompt": "select_account",
+            })
+            self.send_response(302)
+            self.send_header("Location", f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if path == "/api/auth/google/callback":
+            code = (qs.get("code", [""])[0] or "").strip()
+            st = (qs.get("state", [""])[0] or "").strip()
+            if not code or not _oauth_consume_state(st, "google") or not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
+                self.send_response(302)
+                self.send_header("Location", "/?auth_err=google_failed")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            try:
+                redir = f"{PUBLIC_CANONICAL_URL}/api/auth/google/callback"
+                body = urllib.parse.urlencode({
+                    "code": code,
+                    "client_id": GOOGLE_CLIENT_ID,
+                    "client_secret": GOOGLE_CLIENT_SECRET,
+                    "redirect_uri": redir,
+                    "grant_type": "authorization_code",
+                }).encode("utf-8")
+                req = urllib.request.Request("https://oauth2.googleapis.com/token", data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    tok_data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                at = tok_data.get("access_token", "")
+                ureq = urllib.request.Request("https://openidconnect.googleapis.com/v1/userinfo", headers={"Authorization": f"Bearer {at}"})
+                with urllib.request.urlopen(ureq, timeout=10) as uresp:
+                    prof = json.loads(uresp.read().decode("utf-8", errors="ignore"))
+                sid = _oauth_upsert_user_and_session("google", prof.get("sub", ""), prof.get("email", ""), prof.get("name", ""), prof.get("picture", ""))
+                self.send_response(302)
+                self.send_header("Set-Cookie", f"ggk_session={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000")
+                self.send_header("Location", "/?auth=google_ok")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            except Exception:
+                self.send_response(302)
+                self.send_header("Location", "/?auth_err=google_failed")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+
+        if path == "/api/auth/facebook/start":
+            if not (FACEBOOK_APP_ID and FACEBOOK_APP_SECRET):
+                self.send_response(302)
+                self.send_header("Location", "/?auth_err=facebook_not_configured")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            st = _oauth_make_state("facebook")
+            redir = f"{PUBLIC_CANONICAL_URL}/api/auth/facebook/callback"
+            params = urllib.parse.urlencode({
+                "client_id": FACEBOOK_APP_ID,
+                "redirect_uri": redir,
+                "state": st,
+                "scope": "email,public_profile",
+            })
+            self.send_response(302)
+            self.send_header("Location", f"https://www.facebook.com/v19.0/dialog/oauth?{params}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if path == "/api/auth/facebook/callback":
+            code = (qs.get("code", [""])[0] or "").strip()
+            st = (qs.get("state", [""])[0] or "").strip()
+            if not code or not _oauth_consume_state(st, "facebook") or not (FACEBOOK_APP_ID and FACEBOOK_APP_SECRET):
+                self.send_response(302)
+                self.send_header("Location", "/?auth_err=facebook_failed")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            try:
+                redir = f"{PUBLIC_CANONICAL_URL}/api/auth/facebook/callback"
+                t_qs = urllib.parse.urlencode({
+                    "client_id": FACEBOOK_APP_ID,
+                    "redirect_uri": redir,
+                    "client_secret": FACEBOOK_APP_SECRET,
+                    "code": code,
+                })
+                with urllib.request.urlopen(f"https://graph.facebook.com/v19.0/oauth/access_token?{t_qs}", timeout=10) as resp:
+                    tok_data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                at = tok_data.get("access_token", "")
+                p_qs = urllib.parse.urlencode({"fields": "id,name,email,picture.type(large)", "access_token": at})
+                with urllib.request.urlopen(f"https://graph.facebook.com/v19.0/me?{p_qs}", timeout=10) as uresp:
+                    prof = json.loads(uresp.read().decode("utf-8", errors="ignore"))
+                pic = ((prof.get("picture") or {}).get("data") or {}).get("url", "")
+                sid = _oauth_upsert_user_and_session("facebook", prof.get("id", ""), prof.get("email", ""), prof.get("name", ""), pic)
+                self.send_response(302)
+                self.send_header("Set-Cookie", f"ggk_session={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000")
+                self.send_header("Location", "/?auth=facebook_ok")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            except Exception:
+                self.send_response(302)
+                self.send_header("Location", "/?auth_err=facebook_failed")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+
         # Health & Catalog API
         if path == "/api/health":
             return self.send_json({
@@ -2218,6 +2396,8 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "printful_enabled": bool(PRINTFUL_API_TOKEN),
                 "printful_store_id": PRINTFUL_STORE_ID,
                 "webhook_enabled": bool(STRIPE_WEBHOOK_SECRET),
+                "google_oauth_enabled": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET),
+                "facebook_oauth_enabled": bool(FACEBOOK_APP_ID and FACEBOOK_APP_SECRET),
             })
 
         if path == "/api/bootstrap":
@@ -2250,6 +2430,8 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "user": user,
                 "is_vip": vip,
                 "stripe_enabled": bool(STRIPE_SECRET_KEY),
+                "google_oauth_enabled": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET),
+                "facebook_oauth_enabled": bool(FACEBOOK_APP_ID and FACEBOOK_APP_SECRET),
                 "heroes": VALID_HERO_AVATARS,
                 "episodes": eps,
                 "games": GAMES,

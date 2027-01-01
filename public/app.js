@@ -1611,6 +1611,43 @@
       }
     };
   }
+  // --- GOOGLE & FACEBOOK SOCIAL SIGN-IN BUTTONS ---
+  const gSignInBtn = document.getElementById('btnGoogleSignIn');
+  const fSignInBtn = document.getElementById('btnFacebookSignIn');
+  if (gSignInBtn) {
+    gSignInBtn.onclick = () => {
+      if (state.google_oauth_enabled) {
+        window.location.href = '/api/auth/google/start';
+      } else {
+        const errEl = document.getElementById('authErr');
+        if (errEl) {
+          errEl.style.color = '#fde047';
+          errEl.textContent = 'Google Sign-In is ready once GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET are added on Render — you can sign in with Email & Password right below!';
+        }
+      }
+    };
+  }
+  if (fSignInBtn) {
+    fSignInBtn.onclick = () => {
+      if (state.facebook_oauth_enabled) {
+        window.location.href = '/api/auth/facebook/start';
+      } else {
+        const errEl = document.getElementById('authErr');
+        if (errEl) {
+          errEl.style.color = '#fde047';
+          errEl.textContent = 'Facebook Sign-In is ready once FACEBOOK_APP_ID & FACEBOOK_APP_SECRET are added on Render — you can sign in with Email & Password right below!';
+        }
+      }
+    };
+  }
+  try {
+    const up = new URLSearchParams(window.location.search);
+    if (up.get('auth') === 'google_ok' || up.get('auth') === 'facebook_ok') {
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState({}, '', cleanUrl);
+    }
+  } catch (_) {}
+
   loadSiteReviews();
 
   bootstrap();
