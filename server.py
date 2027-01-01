@@ -103,7 +103,7 @@ MEMBERSHIP_PLANS = {
         "perks": [
             "Stream ALL Full Season 1 Episodes (Ep 1–6) + Early 3D Episode Drops",
             "Exclusive Gold Crown 👑 VIP Badge & #royal-vip-lounge Chat Access",
-            "Instant In-Game VIP Codes for Chicago Sky-Hero 3D",
+            "Instant In-Game VIP Codes for Windy City Heroes 3D",
             "Priority Leaderboard Gold Highlight across all 5 Games",
         ],
     },
@@ -117,7 +117,7 @@ MEMBERSHIP_PLANS = {
         "perks": [
             "Pay ONCE — Forever VIP Access (No Monthly Bill!)",
             "All Full Episodes + Future 3D CGI Episodes 5–50 Early Access",
-            "All 3 Chicago Sky-Hero 3D VIP Unlock Codes Included",
+            "All 3 Windy City Heroes 3D VIP Unlock Codes Included",
             "Gold Crown 👑 Badge + #royal-vip-lounge Access",
         ],
     },
@@ -142,7 +142,7 @@ EPISODES = [
         "ep": 1, "season": 1, "title": "An Epic Turn of Events", "free": True,
         "duration": "2:15", "accent": "#167DF0", "badge": "FREE EPISODE",
         "synopsis": "Lord Umbra tears open a rift over downtown Chicago; the family heroes awaken their powers and unite to save the city.",
-        "thumb": "/assets/cover_hero.jpg",
+        "thumb": "/assets/cover_hero.jpg?v=wc1",
     },
     {
         "ep": 2, "season": 1, "title": "The Crown of Stars", "free": True,
@@ -179,11 +179,11 @@ EPISODES = [
 GAMES = [
     {
         "id": "sky-hero-3d",
-        "title": "Chicago Sky-Hero 3D: Rise of the Heroes",
+        "title": "Windy City Heroes 3D: Rise of the Heroes",
         "genre": "3D WebGL Flight Shooter • 6-Player Co-Op",
         "badge": "FLAGSHIP 3D",
         "url": "/games/sky-hero-3d/",
-        "thumb": "/assets/cover_hero.jpg",
+        "thumb": "/assets/cover_hero.jpg?v=wc1",
         "desc": "Soar in full 3D over Chicago's Willis Tower & Lake Michigan! 6 playable heroes, 6-player online co-op, 3D Space Warship bosses & 21 embedded movie scenes.",
     },
     {
@@ -224,7 +224,7 @@ GAMES = [
     },
     {
         "id": "lucky-sky-jump",
-        "title": "Lucky #7's Chicago Sky Jump",
+        "title": "Lucky #7's Windy City Jump",
         "genre": "NEW! Vertical Rooftop Platform Jumper",
         "badge": "NEW JUMPER",
         "url": "/games/lucky-sky-jump/",
@@ -409,7 +409,7 @@ GAMES = [
         "genre": "Classic Falling Block Puzzle",
         "badge": "BLOCK DROP",
         "url": "/games/chicago-tetris-blitz/",
-        "thumb": "/assets/logos/logo_sky_hero_3d.jpg",
+        "thumb": "/assets/logos/logo_sky_hero_3d.jpg?v=wc1",
         "desc": "Stack and rotate neon skyscraper blocks with Ghost Piece preview & Hard Drop — clear 4 lines at once for a 4-Line Skyscraper Clear!",
     },
     {
@@ -547,7 +547,7 @@ OFFICIAL_LOGOS = [
     {"id": "logo_goddess_tt", "name": "The Goddess TT — Chicago Starlight Halo", "tag": "The Goddess TT", "img": "/assets/logos/logo_goddess_tt.jpg", "png": "/assets/logos/logo_goddess_tt_transparent.png"},
     {"id": "logo_eli_elias", "name": "Eli & Elias — Ice God & Super God Duo", "tag": "Eli & Elias", "img": "/assets/logos/logo_eli_elias.jpg", "png": "/assets/logos/logo_eli_elias_transparent.png"},
     {"id": "logo_lucky7", "name": "Baby God Lucky #7 — Emerald Crown of Stars", "tag": "Baby God Lucky #7", "img": "/assets/logos/logo_lucky7.jpg", "png": "/assets/logos/logo_lucky7_transparent.png"},
-    {"id": "logo_sky_hero_3d", "name": "Chicago Sky-Hero 3D — Rise of the Heroes Shield", "tag": "3D Game Crest", "img": "/assets/logos/logo_sky_hero_3d.jpg", "png": "/assets/logos/logo_sky_hero_3d_transparent.png"},
+    {"id": "logo_sky_hero_3d", "name": "Windy City Heroes 3D — Rise of the Heroes Shield", "tag": "3D Game Crest", "img": "/assets/logos/logo_sky_hero_3d.jpg?v=wc1", "png": "/assets/logos/logo_sky_hero_3d_transparent.png"},
 ]
 
 MERCH_PRODUCTS = [
@@ -777,7 +777,7 @@ MERCH_PRODUCTS = [
     },
     {
         "id": "mug-sky-hero-3d",
-        "name": "Chicago Sky-Hero 3D Shield Collector Coffee Mug",
+        "name": "Windy City Heroes 3D Shield Collector Coffee Mug",
         "category": "cups",
         "default_logo": "logo_sky_hero_3d",
         "price_cents": 1799,
@@ -1074,7 +1074,7 @@ def init_db():
                 "Site Update",
                 "Gods, Goddesses & Kings HQ",
                 "/assets/cover_hero.jpg",
-                "Welcome to the biggest upgrade yet at Gods, Goddesses & Kings Chicago HQ! Our arcade just expanded from 5 to 8 free browser games with Lucky #7's Chicago Sky Jump, Rakesha's Prism Wing Dash, and Chicago Superhero Memory Match. Plus, explore our brand-new Digital Comic Book Reader, full Hero & Villain Lore Encyclopedia, Free Downloads & Coloring Zone, Live Fan Polls, and Daily Hero XP Missions saved right to your Player Profile!",
+                "Welcome to the biggest upgrade yet at Gods, Goddesses & Kings Chicago HQ! Our arcade just expanded with Lucky #7's Windy City Jump, Rakesha's Prism Wing Dash, and Chicago Superhero Memory Match. Plus, explore our brand-new Digital Comic Book Reader, full Hero & Villain Lore Encyclopedia, Free Downloads & Coloring Zone, Live Fan Polls, and Daily Hero XP Missions saved right to your Player Profile!",
                 now - 300,
             ),
             (
@@ -1128,7 +1128,7 @@ def init_db():
             ),
             (
                 "Which brand-new game is your favorite in the 8-Game Arcade?",
-                json.dumps(["Chicago Sky-Hero 3D (6P Co-Op)", "Chicago Lake Shore Turbo Racing", "Lucky #7's Sky Jump", "Rakesha's Prism Wing Dash", "Champions Arena / Tower Defense"]),
+                json.dumps(["Windy City Heroes 3D (6P Co-Op)", "Chicago Lake Shore Turbo Racing", "Lucky #7's Windy City Jump", "Rakesha's Prism Wing Dash", "Champions Arena / Tower Defense"]),
                 now - 1800,
             ),
             (

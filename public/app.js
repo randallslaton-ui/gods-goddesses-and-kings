@@ -605,7 +605,7 @@
   document.getElementById('btnInviteCoopDm').onclick = async () => {
     if (!activeDmFriend) return;
     const code = 'CHI-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-    await api('/api/dm/send', { method:'POST', body:JSON.stringify({ friend_id:activeDmFriend.id, text:`🎮 Squad up! Join my Chicago Sky-Hero 3D Online Co-Op room: ${code} ⚡🏙️` }) });
+    await api('/api/dm/send', { method:'POST', body:JSON.stringify({ friend_id:activeDmFriend.id, text:`🎮 Squad up! Join my Windy City Heroes 3D Online Co-Op room: ${code} ⚡🏙️` }) });
   };
 
   // --- BECOME A CHICAGO SUPERHERO — CANVAS PHOTO FORGE ---
