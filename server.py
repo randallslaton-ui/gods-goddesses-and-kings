@@ -216,11 +216,11 @@ GAMES = [
     {
         "id": "starlight-match",
         "title": "Shadow Titan Gem Blast",
-        "genre": "8×8 Match-3 Cosmic Boss Puzzle",
-        "badge": "MATCH-3 BLAST",
+        "genre": "30-Board Match-3 Boss Puzzle Campaign",
+        "badge": "30 BOARDS",
         "url": "/games/starlight-match/",
         "thumb": "/assets/heroes/goddess_tt.jpg",
-        "desc": "Swipe glossy 8×8 Cosmic Gems, create Striped Lasers (Match 4), Nova Bombs (L/T) & Rainbow Prism Orbs (Match 5), trigger Cosmic & Godlike cascades & defeat Shadow Titan!",
+        "desc": "30 unique handcrafted Match-3 boss boards across 6 Chicago worlds! Break 1-hit & 2-hit Shadow Ice, dodge Stone Walls & Boss Counter-Attacks, build Striped Lasers, Nova Bombs & Prism Orbs at a smooth, relaxed pace!",
     },
     {
         "id": "lucky-sky-jump",
