@@ -1008,6 +1008,18 @@ def init_db():
         text TEXT NOT NULL,
         created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS site_reviews (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        visitor_key TEXT DEFAULT '',
+        reviewer_name TEXT NOT NULL,
+        rating INTEGER NOT NULL,
+        comment TEXT DEFAULT '',
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS site_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT DEFAULT ''
+    );
     """)
     # Safe column migrations for existing DBs
     for col_sql in [
@@ -1561,6 +1573,41 @@ def mp_prune_locked(game_id, now_ts):
         room.pop(pid, None)
         MP_FRAMES.pop((game_id, pid), None)
     return room
+
+
+def get_site_setting(key, default=""):
+    try:
+        conn = db_conn()
+        row = conn.execute("SELECT value FROM site_settings WHERE key=?", (key,)).fetchone()
+        conn.close()
+        return row["value"] if row and row["value"] is not None else default
+    except Exception:
+        return default
+
+
+def set_site_setting(key, value):
+    conn = db_conn()
+    conn.execute("INSERT OR REPLACE INTO site_settings (key, value) VALUES (?,?)", (key, str(value or "")))
+    conn.commit()
+    conn.close()
+
+
+def get_site_reviews_summary(limit=30):
+    conn = db_conn()
+    agg = conn.execute("SELECT COUNT(*) as cnt, COALESCE(AVG(rating), 0) as avg_r FROM site_reviews").fetchone()
+    rows = [dict(r) for r in conn.execute(
+        "SELECT id, reviewer_name, rating, comment, created_at FROM site_reviews ORDER BY id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()]
+    conn.close()
+    cnt = int(agg["cnt"] or 0)
+    avg = round(float(agg["avg_r"] or 0), 1) if cnt > 0 else 0.0
+    return {
+        "count": cnt,
+        "avg": avg,
+        "reviews": rows,
+        "google_review_url": get_site_setting("google_review_url", "").strip(),
+    }
 
 
 def get_active_live_players_list():
@@ -2118,6 +2165,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             polls = [dict(r) for r in conn.execute("SELECT id, question, options_json, created_at FROM polls ORDER BY id DESC LIMIT 15").fetchall()]
             recent_scores = [dict(r) for r in conn.execute("SELECT game_id, username, hero, score, created_at FROM scores ORDER BY id DESC LIMIT 30").fetchall()]
             player_feedback = [dict(r) for r in conn.execute("SELECT id, game_id, peer_id, player_name, sender, text, created_at FROM founder_player_chats ORDER BY id DESC LIMIT 50").fetchall()]
+            rev_summary = get_site_reviews_summary(40)
             u_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             v_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE tier IN ('vip_monthly','vip_lifetime','founder')").fetchone()[0]
             o_cnt = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
@@ -2152,8 +2200,15 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "polls": polls,
                 "recent_scores": recent_scores,
                 "player_feedback": player_feedback,
+                "site_reviews": rev_summary["reviews"],
+                "review_avg": rev_summary["avg"],
+                "review_count": rev_summary["count"],
+                "google_review_url": rev_summary["google_review_url"],
                 "episode_urls": EPISODE_CLOUD_URLS,
             })
+
+        if path == "/api/reviews":
+            return self.send_json({"ok": True, **get_site_reviews_summary(30)})
 
         # Health & Catalog API
         if path == "/api/health":
@@ -2631,10 +2686,59 @@ class GGKHandler(BaseHTTPRequestHandler):
         # Static website files (public/)
         if path == "/":
             self.record_visit(path, qs=qs)
+            return self.serve_homepage_with_rating_schema()
         full = self.safe_join(PUBLIC_DIR, path)
         if full and os.path.isfile(full):
             return self.serve_file(full, support_range=True)
-        return self.serve_file(os.path.join(PUBLIC_DIR, "index.html"))
+        return self.serve_homepage_with_rating_schema()
+
+    def serve_homepage_with_rating_schema(self):
+        idx_path = os.path.join(PUBLIC_DIR, "index.html")
+        try:
+            with open(idx_path, "r", encoding="utf-8") as fh:
+                html = fh.read()
+        except Exception:
+            return self.serve_file(idx_path)
+        try:
+            rev = get_site_reviews_summary(10)
+            if rev["count"] > 0:
+                ld = {
+                    "@context": "https://schema.org",
+                    "@type": "WebApplication",
+                    "name": "Gods, Goddesses & Kings — Chicago Superhero Portal & 40 Free Games",
+                    "url": f"{PUBLIC_CANONICAL_URL}/",
+                    "applicationCategory": "GameApplication",
+                    "operatingSystem": "Web Browser",
+                    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+                    "aggregateRating": {
+                        "@type": "AggregateRating",
+                        "ratingValue": str(rev["avg"]),
+                        "bestRating": "5",
+                        "worstRating": "1",
+                        "ratingCount": str(rev["count"]),
+                    },
+                    "review": [
+                        {
+                            "@type": "Review",
+                            "author": {"@type": "Person", "name": r["reviewer_name"]},
+                            "reviewRating": {"@type": "Rating", "ratingValue": str(r["rating"]), "bestRating": "5", "worstRating": "1"},
+                            "reviewBody": r["comment"] or f"Rated {r['rating']} out of 5 stars!",
+                        }
+                        for r in rev["reviews"][:5]
+                    ],
+                }
+                schema_tag = f'\n<script type="application/ld+json">{json.dumps(ld)}</script>\n'
+                if "</head>" in html:
+                    html = html.replace("</head>", schema_tag + "</head>", 1)
+        except Exception:
+            pass
+        data = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.end_headers()
+        self.wfile.write(data)
 
     def serve_episode_share_page(self, ep):
         def h_esc(s):
@@ -2872,6 +2976,50 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "INSERT INTO founder_player_chats (game_id, peer_id, player_name, sender, text, created_at) VALUES (?,?,?,?,?,?)",
                 (gid, pid, pname, "player", text, now_i),
             )
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/reviews":
+            try:
+                rating = int(data.get("rating", 0))
+            except Exception:
+                rating = 0
+            if rating < 1 or rating > 5:
+                return self.send_json({"error": "Please tap 1 to 5 stars to rate!"}, 400)
+            user = self.get_current_user()
+            rname = clean_text(data.get("name", ""), 32) or (user["username"] if user else "Chicago Fan")
+            comment = clean_text(data.get("comment", ""), 280)
+            ua = (self.headers.get("User-Agent") or "").lower()
+            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            ip = xff or (self.client_address[0] if self.client_address else "local")
+            vkey = f"u:{user['id']}" if user else hashlib.sha256(f"{ip}|{ua[:60]}".encode("utf-8")).hexdigest()[:16]
+            now_i = int(time.time())
+            conn = db_conn()
+            prev = conn.execute("SELECT id FROM site_reviews WHERE visitor_key=? AND created_at > ? ORDER BY id DESC LIMIT 1", (vkey, now_i - 86400)).fetchone()
+            if prev:
+                conn.execute("UPDATE site_reviews SET reviewer_name=?, rating=?, comment=?, created_at=? WHERE id=?", (rname, rating, comment, now_i, prev["id"]))
+            else:
+                conn.execute("INSERT INTO site_reviews (visitor_key, reviewer_name, rating, comment, created_at) VALUES (?,?,?,?,?)", (vkey, rname, rating, comment, now_i))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, **get_site_reviews_summary(30)})
+
+        if path == "/api/admin/save-google-review-url":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            url = clean_text(data.get("url", ""), 320)
+            if url and not url.startswith(("https://", "http://")):
+                return self.send_json({"error": "Link must start with https://"}, 400)
+            set_site_setting("google_review_url", url)
+            return self.send_json({"ok": True, "google_review_url": url})
+
+        if path == "/api/admin/delete-review":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            rid = int(data.get("id", 0) or 0)
+            conn = db_conn()
+            conn.execute("DELETE FROM site_reviews WHERE id=?", (rid,))
             conn.commit()
             conn.close()
             return self.send_json({"ok": True})

@@ -99,6 +99,7 @@
     <a href="/news">📰 News</a>
     <a href="/downloads">🎨 Freebies</a>
     <a href="#merch">🛍️ Merch</a>
+    <a href="#google-rating" style="color:#ffd54f">⭐ Rate Us</a>
     <a href="#chat">💬 Chat</a>
     <a href="/directions">❓ Directions</a>
     <a href="/about">✨ About</a>
@@ -535,6 +536,51 @@
       <thead><tr><th>#</th><th>Player</th><th>Game</th><th>Hero</th><th>Score</th></tr></thead>
       <tbody id="lbBody"></tbody>
     </table>
+  </section>
+
+  <!-- GOOGLE STAR RATING & VERIFIED FAN REVIEWS -->
+  <section id="google-rating" style="margin:42px 0 18px;background:linear-gradient(135deg,#0f172a,#1e1b4b);border:2px solid rgba(255,213,79,.55);border-radius:22px;padding:22px">
+    <div class="sec-head" style="margin-bottom:14px">
+      <div>
+        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,213,79,.5);border-radius:99px;padding:3px 12px;font-size:11px;font-weight:900;margin-bottom:8px">
+          <span style="color:#4285F4">G</span><span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span>
+          <span style="color:#fde047;margin-left:2px">VERIFIED SITE RATING &amp; FAN REVIEWS</span>
+        </div>
+        <h2 class="sec-title">⭐ <span>Rate Gods, Goddesses &amp; Kings</span> for Google</h2>
+        <div class="sec-sub">Love our 3D episodes, 40 free games &amp; Chicago merch? Drop a 5-star rating below to help boost us on Google Search!</div>
+      </div>
+      <div style="text-align:center;background:rgba(5,8,20,.85);border:2px solid #ffd54f;border-radius:16px;padding:10px 18px;min-width:170px">
+        <div style="font-size:28px;font-weight:900;color:#ffd54f;line-height:1" id="gRateAvg">—</div>
+        <div style="font-size:18px;color:#fde047;letter-spacing:2px;margin:2px 0" id="gRateStars">☆☆☆☆☆</div>
+        <div style="font-size:11.5px;color:#cbd5e1;font-weight:800" id="gRateCount">Be the first to rate!</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;align-items:start">
+      <div style="background:rgba(5,8,20,.82);border:1.5px solid rgba(0,240,255,.35);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <b style="color:#ffd54f;font-size:14.5px">Tap Stars to Rate Our Website:</b>
+        <div id="starPicker" style="display:flex;gap:8px;font-size:34px;cursor:pointer;line-height:1">
+          <span class="g-star" data-v="1" style="color:#475569;transition:transform .12s">★</span>
+          <span class="g-star" data-v="2" style="color:#475569;transition:transform .12s">★</span>
+          <span class="g-star" data-v="3" style="color:#475569;transition:transform .12s">★</span>
+          <span class="g-star" data-v="4" style="color:#475569;transition:transform .12s">★</span>
+          <span class="g-star" data-v="5" style="color:#475569;transition:transform .12s">★</span>
+        </div>
+        <div id="starPickLabel" style="font-size:12px;color:#86efac;font-weight:800">Tap a star (5 = Amazing!)</div>
+        <input class="input" id="revName" maxlength="32" placeholder="Your Name or Hero Name (e.g. ChicagoKing)">
+        <textarea class="input" id="revComment" rows="2" maxlength="260" placeholder="Optional: Tell Google &amp; Chicago fans what you love about the games, episodes, or merch!"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="btnSubmitReview">⭐ Submit Rating</button>
+          <a id="btnOfficialGoogleReview" href="#" target="_blank" rel="noopener" class="btn cyan hidden" style="text-decoration:none">G ⭐ Write Official Google Review →</a>
+        </div>
+        <div id="revMsg" style="font-size:12.5px;font-weight:800;min-height:18px;color:#86efac"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <b style="color:#00f0ff;font-size:14px">💬 Latest Verified Fan Ratings &amp; Reviews</b>
+        <div id="reviewsList" style="display:flex;flex-direction:column;gap:8px;max-height:270px;overflow-y:auto"></div>
+      </div>
+    </div>
   </section>
 </main>
 

@@ -1527,5 +1527,91 @@
   }
   renderTrivia();
 
+  // --- GOOGLE STAR RATING & FAN REVIEWS WIDGET ---
+  let pickedStars = 5;
+  function paintStars(n) {
+    document.querySelectorAll('#starPicker .g-star').forEach(el => {
+      const v = Number(el.dataset.v);
+      el.style.color = v <= n ? '#fde047' : '#475569';
+      el.style.textShadow = v <= n ? '0 0 12px rgba(250,204,21,.7)' : 'none';
+    });
+    const labels = ['', '1 Star — Needs Work', '2 Stars — Fair', '3 Stars — Good!', '4 Stars — Great!', '5 Stars — Legendary Chicago Portal!'];
+    const lbl = document.getElementById('starPickLabel');
+    if (lbl) lbl.textContent = labels[n] || '';
+  }
+  function renderReviewsUI(d) {
+    const avgEl = document.getElementById('gRateAvg');
+    const stEl = document.getElementById('gRateStars');
+    const cntEl = document.getElementById('gRateCount');
+    const listEl = document.getElementById('reviewsList');
+    const gBtn = document.getElementById('btnOfficialGoogleReview');
+    if (!avgEl || !listEl) return;
+    const cnt = Number(d.count || 0);
+    const avg = Number(d.avg || 0);
+    avgEl.textContent = cnt > 0 ? avg.toFixed(1) + ' / 5' : '5.0 / 5';
+    const full = cnt > 0 ? Math.round(avg) : 5;
+    stEl.textContent = '★'.repeat(full) + '☆'.repeat(5 - full);
+    cntEl.textContent = cnt > 0 ? `${cnt} Verified Rating${cnt === 1 ? '' : 's'} (Google Schema Active)` : 'Be the first to rate us for Google!';
+    if (gBtn) {
+      if (d.google_review_url) {
+        gBtn.href = d.google_review_url;
+        gBtn.classList.remove('hidden');
+      } else {
+        gBtn.classList.add('hidden');
+      }
+    }
+    const revs = d.reviews || [];
+    listEl.innerHTML = revs.length ? revs.slice(0, 12).map(r => `
+      <div style="background:rgba(5,8,20,.78);border:1px solid rgba(255,213,79,.28);border-radius:12px;padding:10px 12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <b style="color:#ffd54f;font-size:13px">${escapeHtml(r.reviewer_name)}</b>
+          <span style="color:#fde047;font-size:13px;letter-spacing:1px">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+        </div>
+        ${r.comment ? `<div style="font-size:12.5px;color:#e2e8f0;margin-top:4px;line-height:1.4">${escapeHtml(r.comment)}</div>` : ''}
+      </div>
+    `).join('') : '<div style="background:rgba(5,8,20,.6);border:1px dashed rgba(255,213,79,.3);border-radius:12px;padding:14px;font-size:12.5px;color:#cbd5e1">No ratings yet — tap 5 stars on the left to post the very first verified Google Schema rating for Gods, Goddesses &amp; Kings!</div>';
+  }
+  async function loadSiteReviews() {
+    const r = await api('/api/reviews');
+    if (r.ok && r.data) renderReviewsUI(r.data);
+  }
+  document.querySelectorAll('#starPicker .g-star').forEach(el => {
+    el.onmouseenter = () => paintStars(Number(el.dataset.v));
+    el.onclick = () => { pickedStars = Number(el.dataset.v); paintStars(pickedStars); };
+  });
+  const spBox = document.getElementById('starPicker');
+  if (spBox) spBox.onmouseleave = () => paintStars(pickedStars);
+  paintStars(5);
+  const subRevBtn = document.getElementById('btnSubmitReview');
+  if (subRevBtn) {
+    subRevBtn.onclick = async () => {
+      const nameEl = document.getElementById('revName');
+      const comEl = document.getElementById('revComment');
+      const msgEl = document.getElementById('revMsg');
+      subRevBtn.disabled = true;
+      msgEl.style.color = '#fde047';
+      msgEl.textContent = 'Saving your rating...';
+      const r = await api('/api/reviews', {
+        method: 'POST',
+        body: JSON.stringify({
+          rating: pickedStars,
+          name: (nameEl && nameEl.value.trim()) || (state.user && state.user.username) || 'Chicago Fan',
+          comment: (comEl && comEl.value.trim()) || ''
+        })
+      });
+      subRevBtn.disabled = false;
+      if (r.ok && r.data) {
+        msgEl.style.color = '#86efac';
+        msgEl.textContent = `⭐ Thank you! Your ${pickedStars}-star rating is live & included in our Google Rating Schema!`;
+        if (comEl) comEl.value = '';
+        renderReviewsUI(r.data);
+      } else {
+        msgEl.style.color = '#fda4af';
+        msgEl.textContent = (r.data && r.data.error) || 'Could not save rating.';
+      }
+    };
+  }
+  loadSiteReviews();
+
   bootstrap();
 })();

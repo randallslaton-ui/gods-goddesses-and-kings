@@ -522,6 +522,24 @@
     const pb = document.getElementById('tabPublish');
     pb.innerHTML = `
       <h3 style="color:#ffd54f;margin-bottom:8px">📰 Publish News Post &amp; Live Fan Polls (Right From Your Phone!)</h3>
+      <div class="card" style="border-color:rgba(255,213,79,.5)">
+        <b style="color:#ffd54f">⭐ Google Rating &amp; Reviews Manager (${data.review_count || 0} Ratings • Avg ${data.review_avg ? data.review_avg + '★' : '—'})</b>
+        <div style="font-size:12px;color:#cbd5e1;line-height:1.45">
+          Visitors can rate your site right on the homepage (automatically powering <b>Google Star Rich Snippets</b>!). Paste your free <b>Google Business Profile Review Link</b> below to also show a direct <b>"Write Official Google Review"</b> button:
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input class="input" id="gRevUrlInp" value="${esc(data.google_review_url || '')}" placeholder="https://g.page/r/YOUR-GOOGLE-CODE/review" style="flex:1;min-width:200px">
+          <button class="btn sm" id="btnSaveGRevUrl">💾 Save Google Link</button>
+          <a href="https://business.google.com/create" target="_blank" rel="noopener" class="btn sm cyan" style="text-decoration:none">🏢 Create Free Google Profile</a>
+        </div>
+        <div id="gRevUrlMsg" style="font-size:11.5px;color:#86efac;font-weight:800"></div>
+        ${(data.site_reviews || []).length ? (data.site_reviews || []).slice(0, 15).map(rv => `
+          <div class="row" style="border-top:1px solid rgba(148,163,184,.16);padding-top:6px;margin-top:4px">
+            <div><b style="color:#ffd54f">${esc(rv.reviewer_name)}</b> <span style="color:#fde047">${'★'.repeat(rv.rating)}${'☆'.repeat(5 - rv.rating)}</span><div style="font-size:12px;color:#cbd5e1">${esc(rv.comment || '(Star rating)')}</div></div>
+            <button class="btn sm red del-rev" data-id="${rv.id}">🗑</button>
+          </div>
+        `).join('') : '<div style="font-size:12px;color:#94a3b8">No site ratings submitted yet.</div>'}
+      </div>
       <div class="card">
         <b style="color:#00f0ff">✍️ Post New Article to /news Blog</b>
         <input class="input" id="pubTitle" placeholder="Headline (e.g. Episode 7 Teaser Dropping Soon!)">
@@ -569,6 +587,13 @@
       if (r.ok) loadDash();
     };
     pb.querySelectorAll('.del-n').forEach(b => b.onclick = async () => { await api('/api/admin/delete-news', { method:'POST', body:JSON.stringify({ id: Number(b.dataset.id) }) }); loadDash(); });
+    const gSaveBtn = pb.querySelector('#btnSaveGRevUrl');
+    if (gSaveBtn) gSaveBtn.onclick = async () => {
+      const u = pb.querySelector('#gRevUrlInp').value.trim();
+      const r = await api('/api/admin/save-google-review-url', { method:'POST', body:JSON.stringify({ url: u }) });
+      pb.querySelector('#gRevUrlMsg').textContent = r.ok ? '✅ Saved! Your Official Google Review button is updated live on the homepage!' : (r.data.error || 'Error');
+    };
+    pb.querySelectorAll('.del-rev').forEach(b => b.onclick = async () => { await api('/api/admin/delete-review', { method:'POST', body:JSON.stringify({ id: Number(b.dataset.id) }) }); loadDash(); });
 
     // Live Activity Monitor Feed (Everything happening on your website!)
     const fb = document.getElementById('tabFeed');
@@ -579,6 +604,7 @@
     (data.direct_messages || []).slice(0, 20).forEach(d => events.push({ ts:d.created_at, icon:'🔒', title:`PRIVATE DM: ${d.sender_name || 'User'} → ${d.receiver_name || 'Friend'}`, detail:d.text }));
     (data.custom_heroes || []).slice(0, 15).forEach(h => events.push({ ts:h.created_at, icon:'🦸', title:`CUSTOM HERO UPLOADED: ${h.hero_name}`, detail:`By ${h.username} (${h.power_theme})` }));
     (data.recent_scores || []).slice(0, 15).forEach(sc => events.push({ ts:sc.created_at, icon:'🏆', title:`NEW SCORE: ${sc.username} scored ${Number(sc.score).toLocaleString()}`, detail:`Game: ${sc.game_id} • Hero: ${sc.hero}` }));
+    (data.site_reviews || []).slice(0, 15).forEach(rv => events.push({ ts:rv.created_at, icon:'⭐', title:`NEW ${rv.rating}-STAR GOOGLE RATING by ${rv.reviewer_name}`, detail:rv.comment || 'Submitted on homepage rating widget' }));
     (data.player_feedback || []).filter(m => m.sender === 'player').slice(0, 15).forEach(m => events.push({ ts:m.created_at, icon:'👑', title:`VISITOR / PLAYER MESSAGE TO CREATOR: ${m.player_name}`, detail:`(${m.game_id}) "${m.text}"` }));
     (data.recent_visits || []).slice(0, 25).forEach(v => events.push({ ts:v.created_at, icon:v.device==='Phone'?'📱':'💻', title:`SITE VISIT (${v.device}) • 📍 ${fmtLoc(v)}`, detail:`Visitor #${v.visitor_key.slice(0,6)} opened ${v.path} (${v.source || 'Direct'})` + (v.keyword ? ` • 🔍 Keyword: "${v.keyword}"` : '') }));
     events.sort((a, b) => (b.ts || 0) - (a.ts || 0));
