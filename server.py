@@ -215,12 +215,12 @@ GAMES = [
     },
     {
         "id": "starlight-match",
-        "title": "The Goddess TT's Cosmic Relic Blitz",
-        "genre": "Match-3 Boss Battle RPG",
-        "badge": "PUZZLE RPG",
+        "title": "Shadow Titan Crush: Candy Saga",
+        "genre": "CANDY CRUSH–STYLE 8×8 Match-3 Boss Saga",
+        "badge": "CANDY CRUSH 3D",
         "url": "/games/starlight-match/",
         "thumb": "/assets/heroes/goddess_tt.jpg",
-        "desc": "Match glowing family Relics to unleash massive hero combo strikes and defeat 5 iconic villains across 5 escalating boss stages!",
+        "desc": "REBUILT JUST LIKE CANDY CRUSH! Swipe glossy 8×8 candies, create Striped Lasers (Match 4), Wrapped Bombs (L/T) & Rainbow Color Bombs (Match 5), trigger Sweet/Tasty/Divine cascades & crush Shadow Titan!",
     },
     {
         "id": "lucky-sky-jump",
