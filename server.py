@@ -220,7 +220,7 @@ GAMES = [
         "badge": "30 BOARDS",
         "url": "/games/starlight-match/",
         "thumb": "/assets/heroes/goddess_tt.jpg",
-        "desc": "30 unique handcrafted Match-3 boss boards across 6 Chicago worlds! Break 1-hit & 2-hit Shadow Ice, dodge Stone Walls & Boss Counter-Attacks, build Striped Lasers, Nova Bombs & Prism Orbs at a smooth, relaxed pace!",
+        "desc": "30 handcrafted Match-3 boss boards! Beat the Hero Rescue Countdown Timer before your trapped Chicago Hero falls — break Shadow Ice, dodge Boss Freezes & build Striped, Nova & Prism combos!",
     },
     {
         "id": "lucky-sky-jump",

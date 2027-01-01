@@ -44,19 +44,30 @@
     border-radius:8px;padding:2px 7px;font-size:10px;font-weight:900;cursor:pointer;margin-top:2px;
   }
 
-  /* BOSS CARD */
+  /* DUEL CARD (LEFT = TRAPPED HERO RESCUE TIMER • RIGHT = VILLAIN BOSS HP) */
   .boss-card{
     width:100%;flex-shrink:0;
-    display:flex;align-items:center;gap:9px;
-    background:linear-gradient(135deg,rgba(30,10,58,.94),rgba(76,5,25,.92));
-    border:2.5px solid #f472b6;border-radius:14px;padding:5px 10px;
-    box-shadow:0 6px 18px rgba(0,0,0,.5);transition:transform .2s;
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;
+    background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(76,5,25,.92));
+    border:2.5px solid #f472b6;border-radius:14px;padding:5px 8px;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);transition:transform .2s,border-color .2s;
   }
-  .boss-card.hurt{transform:translateX(5px) scale(1.015);border-color:#fde047;box-shadow:0 0 22px rgba(250,204,21,.85)}
+  .boss-card.hurt{transform:translateX(4px) scale(1.015);border-color:#fde047;box-shadow:0 0 22px rgba(250,204,21,.85)}
   .boss-card.attack{border-color:#ef4444;box-shadow:0 0 26px rgba(239,68,68,.95);transform:scale(1.02)}
-  .boss-card img{width:40px;height:40px;object-fit:contain;border-radius:10px;background:#0f0720;border:2px solid #fde047;flex-shrink:0}
-  .hp-track{width:100%;height:10px;background:#1e1b4b;border-radius:99px;overflow:hidden;margin-top:3px;border:1.5px solid rgba(255,255,255,.25)}
+  .boss-card.danger{border-color:#ef4444;animation:dangerPulse .65s infinite alternate}
+  @keyframes dangerPulse{from{box-shadow:0 0 10px rgba(239,68,68,.6)}to{box-shadow:0 0 26px rgba(239,68,68,1)}}
+  .duel-side{display:flex;align-items:center;gap:6px;min-width:0}
+  .duel-side.hero-side{border-right:1.5px solid rgba(255,255,255,.16);padding-right:6px}
+  .boss-card img{width:38px;height:38px;object-fit:cover;object-position:top;border-radius:10px;background:#0f0720;border:2px solid #fde047;flex-shrink:0}
+  .boss-card img.hero-pic{border-color:#4ade80}
+  .boss-card.danger img.hero-pic{border-color:#ef4444;filter:contrast(1.15)}
+  .hp-track{width:100%;height:9px;background:#1e1b4b;border-radius:99px;overflow:hidden;margin-top:2px;border:1.5px solid rgba(255,255,255,.24)}
   .hp-fill{height:100%;background:linear-gradient(90deg,#ef4444,#f97316,#fde047);transition:width .45s ease}
+  .life-fill{height:100%;background:linear-gradient(90deg,#10b981,#4ade80,#bef264);transition:width .5s linear,background .3s}
+  .life-fill.warn{background:linear-gradient(90deg,#f59e0b,#fde047)}
+  .life-fill.crit{background:linear-gradient(90deg,#dc2626,#ef4444,#fb7185)}
+  .end-hero-pic{width:76px;height:76px;object-fit:cover;object-position:top;border-radius:50%;border:3px solid #fde047;box-shadow:0 0 20px rgba(250,204,21,.6)}
+  .end-hero-pic.fallen{filter:grayscale(1) brightness(.65);border-color:#ef4444;box-shadow:0 0 22px rgba(239,68,68,.8)}
 
   /* 8x8 COSMIC GEM BOARD (FITS 100% ON SCREEN WITH ZERO SCROLL!) */
   .board-wrap{
@@ -214,30 +225,41 @@
   </div>
 
   <div class="boss-card" id="bossCard">
-    <img id="bossImg" src="/assets/heroes/villain_titan.png" alt="Boss">
-    <div style="flex:1;min-width:0">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-        <b id="bossName" style="color:#fde047;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">BOARD 1: SHADOW TITAN</b>
-        <span id="bossHpTxt" style="font-size:11px;font-weight:900;color:#fbcfe8;flex-shrink:0">950 / 950</span>
+    <div class="duel-side hero-side">
+      <img id="heroImg" class="hero-pic" src="/assets/heroes/king.jpg" alt="Trapped Hero">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+          <b id="heroName" style="color:#86efac;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">SAVE KING JR.</b>
+          <span id="uiTime" style="font-size:11.5px;font-weight:900;color:#fde047;flex-shrink:0">⏱️ 2:30</span>
+        </div>
+        <div class="hp-track"><div class="life-fill" id="heroBar" style="width:100%"></div></div>
+        <div style="font-size:9px;color:#86efac;margin-top:2px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="heroStatusTag">🦸 Rescue before 0:00!</div>
       </div>
-      <div class="hp-track"><div class="hp-fill" id="bossBar" style="width:100%"></div></div>
-      <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#cbd5e1;margin-top:2px;font-weight:800">
-        <span id="worldTag">🏙️ World 1: Millennium Park</span>
-        <span id="attackTag" style="color:#fda4af">⚡ Boss Strikes in 5 moves</span>
+    </div>
+    <div class="duel-side">
+      <img id="bossImg" src="/assets/heroes/villain_titan.png" alt="Boss">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+          <b id="bossName" style="color:#fde047;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">B1: SHADOW TITAN</b>
+          <span id="bossHpTxt" style="font-size:10px;font-weight:900;color:#fbcfe8;flex-shrink:0">950</span>
+        </div>
+        <div class="hp-track"><div class="hp-fill" id="bossBar" style="width:100%"></div></div>
+        <div style="font-size:9px;color:#fda4af;margin-top:2px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="attackTag">⚡ Freeze in 5 moves</div>
       </div>
     </div>
   </div>
 
-  <div class="log" id="log">Swipe or tap 2 gems! Break ❄️ Ice &amp; build Striped / Nova / Prism combos!</div>
+  <div class="log" id="log">Swipe or tap 2 gems! Defeat the Boss before the Hero Rescue Timer hits 0:00!</div>
 
   <div class="board-wrap" id="boardWrap">
     <div class="callout" id="callout">COSMIC!!</div>
     <div class="board" id="board"></div>
 
-    <!-- Stage Cleared / Out of Moves Overlay -->
+    <!-- Stage Cleared / Hero Fallen / Out of Moves Overlay -->
     <div class="end-overlay" id="endOverlay">
-      <div id="endTitle" style="font-size:24px;font-weight:900;color:#fde047">🏆 BOARD CLEARED!!</div>
-      <div id="endSub" style="font-size:13px;color:#fbcfe8;font-weight:700;line-height:1.4"></div>
+      <img id="endHeroImg" class="end-hero-pic" src="/assets/heroes/king.jpg" alt="Hero">
+      <div id="endTitle" style="font-size:21px;font-weight:900;color:#fde047">🦸 HERO RESCUED!!</div>
+      <div id="endSub" style="font-size:12.5px;color:#fbcfe8;font-weight:700;line-height:1.4"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
         <button class="btn-play" id="btnNextBoard">▶ NEXT BOARD →</button>
         <button class="btn-play" id="btnReset" style="background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;box-shadow:0 4px 0 #1e3a8a">🔄 RETRY BOARD</button>
@@ -273,6 +295,16 @@
     { id:3, icon:'❄️', hex:'#38bdf8' },
     { id:4, icon:'⭐', hex:'#a855f7' },
     { id:5, icon:'☄️', hex:'#f97316' }
+  ];
+
+  // 6 Chicago Family Heroes trapped across the 30 boards — Rescue each Hero before time hits 0:00!
+  const HEROES = [
+    { name:'The King Jr.', short:'KING JR.', img:'/assets/heroes/king.jpg' },
+    { name:'Rakesha', short:'RAKESHA', img:'/assets/heroes/rakesha.jpg' },
+    { name:'The Goddess TT', short:'GODDESS TT', img:'/assets/heroes/goddess_tt.jpg' },
+    { name:'Kid Ice God Eli', short:'ICE ELI', img:'/assets/heroes/ice_eli.jpg' },
+    { name:'Super God Elias', short:'SUPER ELIAS', img:'/assets/heroes/super_elias.jpg' },
+    { name:'Baby God Lucky #7', short:'LUCKY #7', img:'/assets/heroes/lucky7.jpg' }
   ];
 
   // 5 Chicago Villains (escalating into Apex, Awakened & Eclipse forms across 30 Boards!)
@@ -337,12 +369,16 @@
     const hp = Math.round(950 + i * 260 + wIdx * 340);
     const moves = Math.max(16, 23 - Math.floor(i / 6) + (i % 5 === 4 ? 3 : 0));
     const strikeEvery = i < 6 ? 5 : i < 16 ? 4 : 3; // Boss freezes tiles every 5 -> 4 -> 3 moves!
+    const timeLimit = i < 5 ? 150 : i < 15 ? 140 : i < 25 ? 130 : 120; // Seconds to finish board before hero falls!
+    const hero = HEROES[i % HEROES.length];
     const layout = LAYOUTS[i % LAYOUTS.length];
     return {
       num,
       world: WORLDS[wIdx],
       bossName: rankPrefix + vBase.name,
       img: vBase.img,
+      hero,
+      timeLimit,
       hp,
       moves,
       strikeEvery,
@@ -361,9 +397,63 @@
   // Cell: null (wall/empty), or { c: 0..5|-1, sp: null|'h'|'v'|'wrap'|'bomb', ice: 0|1|2, wall: bool, fresh: bool }
   let grid = [], sel = null, busy = false, hammerMode = false;
   let boardIdx = Math.min(29, maxUnlocked - 1);
-  let bossHp = 950, moves = 22, movesSinceStrike = 0, score = 0;
+  let bossHp = 950, moves = 23, movesSinceStrike = 0, score = 0;
+  let timeLeft = 150, maxTime = 150, heroDead = false, timerPaused = false, warnedLowTime = false, countdownInt = null;
   let bHammer = 2, bShuffle = 2, bBomb = 1;
   let idleTimer = null, hintPair = null, dragStart = null;
+
+  function fmtSec(s) {
+    const t = Math.max(0, Math.ceil(s));
+    const m = Math.floor(t / 60);
+    const r = t % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  }
+  function stopCountdown() {
+    if (countdownInt) { clearInterval(countdownInt); countdownInt = null; }
+  }
+  function onHeroFallen() {
+    stopCountdown();
+    heroDead = true;
+    busy = false;
+    clearTimeout(idleTimer);
+    const B = BOARDS[boardIdx];
+    updateHUD();
+    showCallout(`💀 ${B.hero.short} FALLEN!!`);
+    document.getElementById('log').textContent = `💀 TIME'S UP! ${B.hero.name} fell to ${B.bossName} — Retry to rescue them!`;
+    const eImg = document.getElementById('endHeroImg');
+    eImg.src = B.hero.img;
+    eImg.classList.add('fallen');
+    document.getElementById('endTitle').textContent = `💀 ${B.hero.name.toUpperCase()} HAS FALLEN!`;
+    document.getElementById('endSub').textContent = `Time ran out on Board ${B.num}! ${B.bossName} still had ${Math.max(0, bossHp).toLocaleString()} HP left. Retry to rescue ${B.hero.name} in time!`;
+    document.getElementById('btnNextBoard').style.display = 'none';
+    document.getElementById('btnReset').textContent = `⚡ RETRY & SAVE ${B.hero.short}`;
+    document.getElementById('endOverlay').style.display = 'flex';
+    if (window.GGKVoice) {
+      GGKVoice.sfx('gameover');
+      GGKVoice.say(`Time is up! ${B.hero.name} has fallen! Retry the board to rescue them!`, 'announcer', true);
+    }
+    saveScore();
+  }
+  function startCountdown() {
+    stopCountdown();
+    countdownInt = setInterval(() => {
+      if (timerPaused || heroDead || bossHp <= 0 || moves <= 0) return;
+      timeLeft = Math.max(0, timeLeft - 1);
+      updateHUD();
+      const B = BOARDS[boardIdx];
+      if (timeLeft === 25 && !warnedLowTime) {
+        warnedLowTime = true;
+        showCallout(`⚠️ SAVE ${B.hero.short}!!`);
+        if (window.GGKVoice) {
+          GGKVoice.sfx('hit');
+          GGKVoice.say(`Hurry! Save ${B.hero.name}! Less than thirty seconds left!`, 'announcer', true);
+        }
+      } else if (timeLeft > 0 && timeLeft <= 10) {
+        playNote(0, 'bad');
+      }
+      if (timeLeft <= 0) onHeroFallen();
+    }, 1000);
+  }
 
   // Particle & Laser FX Canvas (Slow, Smooth & Easy to Follow!)
   const fx = document.getElementById('fxCv'), fctx = fx.getContext('2d');
@@ -455,11 +545,17 @@
   function canMove(cell) { return !!(cell && !cell.wall && cell.ice === 0); }
 
   function loadBoard(idx) {
+    stopCountdown();
     boardIdx = Math.max(0, Math.min(BOARDS.length - 1, idx));
     const B = BOARDS[boardIdx];
     bossHp = B.hp;
     moves = B.moves;
     movesSinceStrike = 0;
+    timeLeft = B.timeLimit;
+    maxTime = B.timeLimit;
+    heroDead = false;
+    timerPaused = false;
+    warnedLowTime = false;
     score = 0;
     sel = null;
     busy = false;
@@ -469,6 +565,7 @@
     bBomb = 1;
     document.getElementById('endOverlay').style.display = 'none';
     document.getElementById('mapOverlay').style.display = 'none';
+    document.getElementById('btnReset').textContent = '🔄 RETRY BOARD';
 
     grid = Array.from({ length: N }, () => Array(N).fill(null));
     for (let r = 0; r < N; r++) {
@@ -492,10 +589,11 @@
       }
     }
     if (!findAnyValidMove()) shuffleBoard(false);
-    document.getElementById('log').textContent = `Board ${B.num}/30: Defeat ${B.bossName} (${B.hp.toLocaleString()} HP) in ${B.moves} moves!`;
+    document.getElementById('log').textContent = `Board ${B.num}/30: Rescue ${B.hero.name} in ${fmtSec(B.timeLimit)}! Defeat ${B.bossName}!`;
     updateHUD();
     render();
     resetIdleHint();
+    startCountdown();
   }
 
   function findMatchRuns() {
@@ -585,13 +683,26 @@
     const B = BOARDS[boardIdx];
     const target3Star = Math.round(B.hp * 6.5);
     document.getElementById('uiBoardLabel').textContent = `BOARD ${B.num} / 30`;
+    // Trapped Hero Rescue Timer HUD
+    document.getElementById('heroImg').src = B.hero.img;
+    document.getElementById('heroName').textContent = `SAVE ${B.hero.short}`;
+    document.getElementById('uiTime').textContent = `⏱️ ${fmtSec(timeLeft)}`;
+    const tPct = Math.max(0, Math.min(100, (timeLeft / maxTime) * 100));
+    const hb = document.getElementById('heroBar');
+    hb.style.width = tPct + '%';
+    hb.className = 'life-fill' + (timeLeft <= 30 ? ' crit' : tPct <= 50 ? ' warn' : '');
+    const hTag = document.getElementById('heroStatusTag');
+    hTag.textContent = heroDead ? `💀 ${B.hero.short} FALLEN!` : timeLeft <= 30 ? `⚠️ HURRY! ${fmtSec(timeLeft)} LEFT!` : `🦸 Rescue before 0:00!`;
+    hTag.style.color = timeLeft <= 30 || heroDead ? '#fda4af' : '#86efac';
+    document.getElementById('bossCard').classList.toggle('danger', !heroDead && bossHp > 0 && timeLeft <= 30);
+
+    // Villain Boss HUD
     document.getElementById('bossName').textContent = `B${B.num}: ${B.bossName}`;
     document.getElementById('bossImg').src = B.img;
     document.getElementById('bossHpTxt').textContent = `${Math.max(0, bossHp).toLocaleString()} / ${B.hp.toLocaleString()}`;
     document.getElementById('bossBar').style.width = `${Math.max(0, (bossHp / B.hp) * 100)}%`;
-    document.getElementById('worldTag').textContent = B.world;
     const leftUntilStrike = Math.max(1, B.strikeEvery - movesSinceStrike);
-    document.getElementById('attackTag').textContent = `⚡ Boss Freeze in ${leftUntilStrike} move${leftUntilStrike > 1 ? 's' : ''}`;
+    document.getElementById('attackTag').textContent = `⚡ Freeze in ${leftUntilStrike} move${leftUntilStrike > 1 ? 's' : ''}`;
     document.getElementById('uiScore').textContent = score.toLocaleString();
     document.getElementById('uiMoves').textContent = moves;
     document.getElementById('movesOrb').classList.toggle('low', moves <= 5);
@@ -602,9 +713,9 @@
     document.getElementById('cHammer').textContent = `×${bHammer} LEFT`;
     document.getElementById('cShuffle').textContent = `×${bShuffle} LEFT`;
     document.getElementById('cBomb').textContent = `×${bBomb} LEFT`;
-    document.getElementById('bHammer').disabled = bHammer <= 0;
-    document.getElementById('bShuffle').disabled = bShuffle <= 0;
-    document.getElementById('bBomb').disabled = bBomb <= 0;
+    document.getElementById('bHammer').disabled = bHammer <= 0 || heroDead;
+    document.getElementById('bShuffle').disabled = bShuffle <= 0 || heroDead;
+    document.getElementById('bBomb').disabled = bBomb <= 0 || heroDead;
     document.getElementById('bHammer').classList.toggle('active', hammerMode);
   }
 
@@ -723,25 +834,34 @@
       }
     });
 
+    // Big Combos restore +5s Hero Rescue Time!
+    let timeAdded = 0;
+    if (!heroDead && (combo >= 3 || count >= 8)) {
+      timeAdded = 5;
+      timeLeft = Math.min(maxTime, timeLeft + timeAdded);
+    }
+
     if (combo >= 2 || count >= 6) {
       const word = CALLOUTS[Math.min(CALLOUTS.length - 1, Math.max(combo, count >= 10 ? 5 : 2))];
-      showCallout(word);
+      showCallout(timeAdded ? `${word} +5s!` : word);
       if (window.GGKVoice && (combo >= 2 || count >= 8)) {
         GGKVoice.sfx(count >= 8 ? 'victory' : 'powerup');
         if (combo >= 3 || count >= 11) GGKVoice.say(word.replace(/!/g, ''), 'announcer', true);
       }
     }
     document.getElementById('uiCombo').textContent = combo > 1 ? `🔥 ${combo}× CASCADE!` : `⚡ -${dmg} HP!`;
-    document.getElementById('log').textContent = `💥 Blasted ${count} gems for -${dmg} HP (+${pts.toLocaleString()} pts)!`;
+    document.getElementById('log').textContent = `💥 Blasted ${count} gems for -${dmg} HP (+${pts.toLocaleString()} pts)` + (timeAdded ? ` • ⏱️ +${timeAdded}s Hero Time!` : '!');
 
     // Clear fresh flags before re-render
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[r][c]) grid[r][c].fresh = false;
     render();
     updateHUD();
 
-    // Board Cleared Check!
+    // Board Cleared -> HERO RESCUED!
     if (bossHp <= 0) {
-      const bonus = moves * 250 + (boardIdx + 1) * 400;
+      stopCountdown();
+      const timeBonus = Math.round(timeLeft * 15);
+      const bonus = moves * 250 + timeBonus + (boardIdx + 1) * 400;
       score += bonus;
       const pct = (score / (B.hp * 6.5)) * 100;
       const earnedStars = pct >= 95 ? 3 : pct >= 55 ? 2 : 1;
@@ -751,14 +871,17 @@
       localStorage.setItem('ggk_st_stars', JSON.stringify(boardStars));
       updateHUD();
       saveScore();
-      showCallout(B.num === 30 ? 'ALL 30 BOARDS WON!!' : `BOARD ${B.num} CLEARED!!`);
+      showCallout(B.num === 30 ? 'ALL 30 BOARDS WON!!' : `${B.hero.short} RESCUED!!`);
       if (window.GGKVoice) {
         GGKVoice.sfx('victory');
-        GGKVoice.say(B.num === 30 ? 'Cosmic victory! All thirty boss boards defeated!' : `Board ${B.num} cleared! Get ready for Board ${B.num + 1}!`, 'announcer', true);
+        GGKVoice.say(B.num === 30 ? 'Cosmic victory! All thirty boss boards defeated and every hero saved!' : `${B.hero.name} rescued! Board ${B.num} cleared!`, 'announcer', true);
       }
       await sleep(750);
-      document.getElementById('endTitle').textContent = B.num === 30 ? '👑 ALL 30 BOARDS CONQUERED!!' : `🏆 BOARD ${B.num} CLEARED! (${'★'.repeat(earnedStars)}${'☆'.repeat(3 - earnedStars)})`;
-      document.getElementById('endSub').textContent = `${B.bossName} defeated! Move Bonus +${bonus.toLocaleString()} • Total Score: ${score.toLocaleString()} PTS`;
+      const eImg = document.getElementById('endHeroImg');
+      eImg.src = B.hero.img;
+      eImg.classList.remove('fallen');
+      document.getElementById('endTitle').textContent = B.num === 30 ? '👑 ALL 30 BOARDS CONQUERED!!' : `🦸 ${B.hero.name.toUpperCase()} RESCUED! (${'★'.repeat(earnedStars)}${'☆'.repeat(3 - earnedStars)})`;
+      document.getElementById('endSub').textContent = `${B.bossName} defeated with ${fmtSec(timeLeft)} left! Bonus +${bonus.toLocaleString()} • Score: ${score.toLocaleString()} PTS`;
       document.getElementById('btnNextBoard').style.display = B.num < 30 ? 'inline-block' : 'none';
       document.getElementById('endOverlay').style.display = 'flex';
       busy = false;
@@ -810,12 +933,19 @@
         updateHUD();
       }
       busy = false;
+      if (heroDead) { busy = false; return; }
       if (moves <= 0 && bossHp > 0) {
-        showCallout('OUT OF MOVES!');
-        document.getElementById('log').textContent = `💥 Out of moves on Board ${B.num}! Boss had ${bossHp.toLocaleString()} HP left!`;
-        document.getElementById('endTitle').textContent = `💥 BOARD ${B.num} FAILED!`;
-        document.getElementById('endSub').textContent = `${B.bossName} survived with ${bossHp.toLocaleString()} HP left. Build more Striped, Nova & Prism combos!`;
+        stopCountdown();
+        heroDead = true;
+        showCallout(`💀 ${B.hero.short} FALLEN!!`);
+        document.getElementById('log').textContent = `💥 Out of moves on Board ${B.num}! ${B.hero.name} could not be rescued in time!`;
+        const eImg = document.getElementById('endHeroImg');
+        eImg.src = B.hero.img;
+        eImg.classList.add('fallen');
+        document.getElementById('endTitle').textContent = `💀 OUT OF MOVES — ${B.hero.short} FALLEN!`;
+        document.getElementById('endSub').textContent = `${B.bossName} survived with ${bossHp.toLocaleString()} HP left. Build more Striped, Nova & Prism combos to save ${B.hero.name}!`;
         document.getElementById('btnNextBoard').style.display = 'none';
+        document.getElementById('btnReset').textContent = `⚡ RETRY & SAVE ${B.hero.short}`;
         document.getElementById('endOverlay').style.display = 'flex';
         if (window.GGKVoice) GGKVoice.sfx('gameover');
         saveScore();
@@ -866,7 +996,7 @@
   }
 
   async function trySwap(r1, c1, r2, c2) {
-    if (busy || moves <= 0 || bossHp <= 0) return;
+    if (busy || heroDead || moves <= 0 || bossHp <= 0) return;
     if (r2 < 0 || r2 >= N || c2 < 0 || c2 >= N) return;
     if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
     const a = grid[r1][c1], b = grid[r2][c2];
@@ -934,7 +1064,7 @@
   }
 
   async function onTileTap(r, c) {
-    if (busy || moves <= 0 || bossHp <= 0) return;
+    if (busy || heroDead || moves <= 0 || bossHp <= 0) return;
     if (hammerMode) {
       if (!isPlayable(grid[r][c])) return;
       hammerMode = false; bHammer--; busy = true; updateHUD();
@@ -1054,8 +1184,8 @@
     updateHUD(); render();
   };
 
-  document.getElementById('btnOpenMap').onclick = () => { renderBoardMap(); document.getElementById('mapOverlay').style.display = 'flex'; };
-  document.getElementById('btnCloseMap').onclick = () => { document.getElementById('mapOverlay').style.display = 'none'; };
+  document.getElementById('btnOpenMap').onclick = () => { timerPaused = true; renderBoardMap(); document.getElementById('mapOverlay').style.display = 'flex'; };
+  document.getElementById('btnCloseMap').onclick = () => { document.getElementById('mapOverlay').style.display = 'none'; timerPaused = false; };
   document.getElementById('btnNextBoard').onclick = () => loadBoard(boardIdx + 1);
   document.getElementById('btnReset').onclick = () => loadBoard(boardIdx);
 
