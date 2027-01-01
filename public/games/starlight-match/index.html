@@ -3,141 +3,155 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Shadow Titan Crush — Candy Saga Match-3 | Gods, Goddesses &amp; Kings</title>
+<title>Shadow Titan Gem Blast — Match-3 Boss Puzzle | Gods, Goddesses &amp; Kings</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-drag:none}
   html,body{
-    width:100%;min-height:100vh;
-    background:radial-gradient(circle at 50% 0%,#ec4899 0%,#4c1d95 38%,#120826 78%,#070412 100%);
+    width:100%;height:100vh;height:100dvh;max-height:100dvh;overflow:hidden;
+    background:radial-gradient(circle at 50% 0%,#9333ea 0%,#3b0764 40%,#120826 78%,#070412 100%);
     color:#fff;font-family:'Segoe UI',system-ui,sans-serif;
-    display:flex;flex-direction:column;align-items:center;padding:48px 10px 26px;overflow-x:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:38px 8px 6px;
   }
   #fxCv{position:fixed;inset:0;pointer-events:none;z-index:90}
-  .shell{width:100%;max-width:600px;display:flex;flex-direction:column;gap:10px;position:relative}
+  .shell{
+    width:100%;max-width:min(520px,96vw);height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative;
+  }
 
-  /* CANDY SAGA TOP HUD */
+  /* COSMIC MATCH-3 TOP HUD */
   .top-hud{
-    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
+    width:100%;flex-shrink:0;
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
     background:linear-gradient(180deg,#fdf2f8,#fbcfe8);color:#500724;
-    border:4px solid #fde047;border-radius:22px;padding:10px 14px;
-    box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 2px 6px #fff;
+    border:3px solid #fde047;border-radius:16px;padding:5px 11px;
+    box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 2px 5px #fff;
   }
   .moves-orb{
-    width:68px;height:68px;border-radius:50%;
+    width:50px;height:50px;border-radius:50%;
     background:radial-gradient(circle at 30% 28%,#fde047,#f97316 65%,#dc2626);
-    border:4px solid #fff;box-shadow:0 6px 16px rgba(220,38,38,.55);
+    border:3px solid #fff;box-shadow:0 4px 12px rgba(220,38,38,.55);
     display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;line-height:1;
   }
-  .moves-orb .n{font-size:26px;font-weight:900;text-shadow:0 2px 3px rgba(0,0,0,.5)}
-  .moves-orb .l{font-size:9px;font-weight:900;letter-spacing:.8px}
-  .star-bar{height:12px;background:#fce7f3;border:2px solid #db2777;border-radius:99px;overflow:hidden;margin-top:4px;position:relative}
+  .moves-orb .n{font-size:20px;font-weight:900;text-shadow:0 2px 3px rgba(0,0,0,.5)}
+  .moves-orb .l{font-size:8px;font-weight:900;letter-spacing:.6px}
+  .star-bar{height:8px;background:#fce7f3;border:1.5px solid #db2777;border-radius:99px;overflow:hidden;margin-top:2px;position:relative}
   .star-fill{height:100%;background:linear-gradient(90deg,#f59e0b,#fde047,#4ade80);transition:width .25s}
-  .stars-row{font-size:15px;letter-spacing:2px;margin-top:2px}
+  .stars-row{font-size:12px;letter-spacing:1.5px;line-height:1.1;margin-top:1px}
 
   /* BOSS CARD */
   .boss-card{
-    display:flex;align-items:center;gap:12px;
+    width:100%;flex-shrink:0;
+    display:flex;align-items:center;gap:9px;
     background:linear-gradient(135deg,rgba(30,10,58,.94),rgba(76,5,25,.92));
-    border:3px solid #f472b6;border-radius:20px;padding:10px 14px;
-    box-shadow:0 10px 26px rgba(0,0,0,.5);transition:transform .12s;
+    border:2.5px solid #f472b6;border-radius:14px;padding:5px 10px;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);transition:transform .12s;
   }
-  .boss-card.hurt{transform:translateX(6px) scale(1.02);border-color:#fde047;box-shadow:0 0 26px rgba(250,204,21,.8)}
-  .boss-card img{width:64px;height:64px;object-fit:contain;border-radius:14px;background:#0f0720;border:2.5px solid #fde047}
-  .hp-track{width:100%;height:14px;background:#1e1b4b;border-radius:99px;overflow:hidden;margin-top:5px;border:1.5px solid rgba(255,255,255,.25)}
+  .boss-card.hurt{transform:translateX(5px) scale(1.015);border-color:#fde047;box-shadow:0 0 20px rgba(250,204,21,.8)}
+  .boss-card img{width:40px;height:40px;object-fit:contain;border-radius:10px;background:#0f0720;border:2px solid #fde047;flex-shrink:0}
+  .hp-track{width:100%;height:10px;background:#1e1b4b;border-radius:99px;overflow:hidden;margin-top:3px;border:1.5px solid rgba(255,255,255,.25)}
   .hp-fill{height:100%;background:linear-gradient(90deg,#ef4444,#f97316,#fde047);transition:width .25s}
 
-  /* CANDY CRUSH 8x8 BOARD */
+  /* 8x8 COSMIC GEM BOARD (FITS 100% ON SCREEN WITH ZERO SCROLL!) */
   .board-wrap{
-    background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(139,92,246,.22));
-    border:5px solid #fde047;border-radius:24px;padding:9px;
-    box-shadow:0 16px 44px rgba(0,0,0,.6),inset 0 0 24px rgba(255,255,255,.25);
+    width:min(100%,calc(100dvh - 235px));aspect-ratio:1;flex-shrink:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(139,92,246,.22));
+    border:4px solid #fde047;border-radius:18px;padding:6px;
+    box-shadow:0 12px 34px rgba(0,0,0,.6),inset 0 0 18px rgba(255,255,255,.22);
     position:relative;touch-action:none;
   }
-  .board{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;position:relative}
+  .board{
+    width:100%;height:100%;
+    display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:3px;position:relative;
+  }
   .tile{
-    aspect-ratio:1;border-radius:13px;position:relative;cursor:pointer;
+    width:100%;height:100%;border-radius:10px;position:relative;cursor:pointer;
     background:rgba(15,23,42,.56);border:1.5px solid rgba(255,255,255,.16);
     display:flex;align-items:center;justify-content:center;
     transition:transform .12s,box-shadow .15s,border-color .15s;
   }
   .tile.alt{background:rgba(30,27,75,.64)}
-  .tile.sel{border-color:#fde047;box-shadow:0 0 18px #fde047,inset 0 0 12px rgba(250,204,21,.6);transform:scale(1.09);z-index:5}
-  .tile.hint{animation:hintWiggle .55s infinite alternate;border-color:#67e8f9;box-shadow:0 0 14px #38bdf8}
-  @keyframes hintWiggle{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.1) rotate(4deg)}}
+  .tile.sel{border-color:#fde047;box-shadow:0 0 16px #fde047,inset 0 0 10px rgba(250,204,21,.6);transform:scale(1.08);z-index:5}
+  .tile.hint{animation:hintWiggle .55s infinite alternate;border-color:#67e8f9;box-shadow:0 0 12px #38bdf8}
+  @keyframes hintWiggle{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.08) rotate(4deg)}}
 
-  /* GLOSSY 3D CANDY PIECES */
-  .candy{
-    width:84%;height:84%;display:flex;align-items:center;justify-content:center;position:relative;
-    font-size:clamp(18px,3.8vw,25px);font-weight:900;color:#fff;
-    box-shadow:0 4px 8px rgba(0,0,0,.45),inset 0 4px 6px rgba(255,255,255,.6),inset 0 -4px 6px rgba(0,0,0,.35);
+  /* GLOSSY 3D COSMIC GEM PIECES */
+  .gem{
+    width:85%;height:85%;display:flex;align-items:center;justify-content:center;position:relative;
+    font-size:clamp(14px,3.2vmin,22px);font-weight:900;color:#fff;
+    box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 3px 5px rgba(255,255,255,.6),inset 0 -3px 5px rgba(0,0,0,.35);
     transition:transform .16s,opacity .16s;animation:dropIn .24s cubic-bezier(.22,1.35,.4,1);
   }
-  @keyframes dropIn{from{transform:translateY(-28px) scale(.75);opacity:.4}to{transform:translateY(0) scale(1);opacity:1}}
-  .candy::before{
+  @keyframes dropIn{from{transform:translateY(-22px) scale(.75);opacity:.4}to{transform:translateY(0) scale(1);opacity:1}}
+  .gem::before{
     content:'';position:absolute;top:11%;left:18%;width:42%;height:24%;border-radius:50%;
     background:rgba(255,255,255,.55);filter:blur(1px);pointer-events:none;
   }
-  /* Distinct Candy Crush shapes per color */
-  .c0{background:radial-gradient(circle at 30% 25%,#fda4af,#ef4444 55%,#991b1b);border-radius:50%} /* Red Ruby Drop */
-  .c1{background:radial-gradient(circle at 30% 25%,#fef08a,#f59e0b 58%,#b45309);border-radius:30% 30% 45% 45%} /* Golden Lemon Crown */
-  .c2{background:radial-gradient(circle at 30% 25%,#86efac,#22c55e 55%,#15803d);border-radius:14px} /* Green Emerald Square */
-  .c3{background:radial-gradient(circle at 30% 25%,#7dd3fc,#0284c7 55%,#1e3a8a);border-radius:50% 18% 50% 18%} /* Blue Cryo Bean */
-  .c4{background:radial-gradient(circle at 30% 25%,#f0abfc,#a855f7 55%,#581c87);border-radius:38%} /* Purple Star Gumdrop */
-  .c5{background:radial-gradient(circle at 30% 25%,#fdba74,#f97316 55%,#9a3412);border-radius:50% 50% 24% 24%} /* Orange Solar Lozenge */
+  /* Distinct Cosmic Gem shapes per color */
+  .c0{background:radial-gradient(circle at 30% 25%,#fda4af,#ef4444 55%,#991b1b);border-radius:50%} /* Red Ruby Orb */
+  .c1{background:radial-gradient(circle at 30% 25%,#fef08a,#f59e0b 58%,#b45309);border-radius:30% 30% 45% 45%} /* Golden Sovereign Crest */
+  .c2{background:radial-gradient(circle at 30% 25%,#86efac,#22c55e 55%,#15803d);border-radius:11px} /* Green Emerald Square */
+  .c3{background:radial-gradient(circle at 30% 25%,#7dd3fc,#0284c7 55%,#1e3a8a);border-radius:50% 18% 50% 18%} /* Blue Cryo Crystal */
+  .c4{background:radial-gradient(circle at 30% 25%,#f0abfc,#a855f7 55%,#581c87);border-radius:36%} /* Purple Starlight Gem */
+  .c5{background:radial-gradient(circle at 30% 25%,#fdba74,#f97316 55%,#9a3412);border-radius:50% 50% 24% 24%} /* Orange Solar Relic */
 
-  /* SPECIAL CANDIES (Striped H, Striped V, Wrapped Bomb, Color Bomb) */
-  .candy.sp-h::after{
+  /* SPECIAL GEMS (Striped H, Striped V, Nova Bomb, Rainbow Prism Orb) */
+  .gem.sp-h::after{
     content:'';position:absolute;inset:0;border-radius:inherit;
-    background:repeating-linear-gradient(0deg,rgba(255,255,255,.85) 0 4px,transparent 4px 10px);
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.85) 0 3px,transparent 3px 8px);
     opacity:.78;pointer-events:none;
   }
-  .candy.sp-v::after{
+  .gem.sp-v::after{
     content:'';position:absolute;inset:0;border-radius:inherit;
-    background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 4px,transparent 4px 10px);
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 3px,transparent 3px 8px);
     opacity:.78;pointer-events:none;
   }
-  .candy.sp-wrap{
-    outline:3px solid #fde047;box-shadow:0 0 18px #fde047,inset 0 0 12px #fff;
+  .gem.sp-wrap{
+    outline:2.5px solid #fde047;box-shadow:0 0 16px #fde047,inset 0 0 10px #fff;
     animation:wrapPulse .55s infinite alternate;
   }
-  @keyframes wrapPulse{from{transform:scale(.95)}to{transform:scale(1.07)}}
-  .candy.sp-bomb{
+  @keyframes wrapPulse{from{transform:scale(.94)}to{transform:scale(1.06)}}
+  .gem.sp-bomb{
     background:conic-gradient(#ef4444,#f59e0b,#22c55e,#06b6d4,#a855f7,#ec4899,#ef4444)!important;
-    border-radius:50%!important;border:3px solid #fff;
-    box-shadow:0 0 22px #fde047,0 0 10px #fff;animation:bombSpin 1.8s linear infinite;
+    border-radius:50%!important;border:2.5px solid #fff;
+    box-shadow:0 0 20px #fde047,0 0 8px #fff;animation:bombSpin 1.8s linear infinite;
   }
   @keyframes bombSpin{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
-  .candy.popping{transform:scale(1.38);opacity:0}
+  .gem.popping{transform:scale(1.38);opacity:0}
 
-  /* SWEET / TASTY / DELICIOUS / DIVINE CALLOUT */
+  /* COSMIC COMBO CALLOUT */
   .callout{
-    position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.5);
-    font-family:Impact,'Segoe UI',sans-serif;font-size:clamp(34px,7vw,56px);font-weight:900;
+    position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(.5);
+    font-family:Impact,'Segoe UI',sans-serif;font-size:clamp(28px,6vw,48px);font-weight:900;
     letter-spacing:1.5px;pointer-events:none;z-index:40;opacity:0;white-space:nowrap;
     background:linear-gradient(180deg,#fff 0%,#fde047 45%,#ec4899 100%);
     -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-    filter:drop-shadow(0 4px 0 #500724) drop-shadow(0 0 20px rgba(250,204,21,.95));
+    filter:drop-shadow(0 4px 0 #500724) drop-shadow(0 0 18px rgba(250,204,21,.95));
     transition:all .26s cubic-bezier(.2,1.5,.4,1);
   }
   .callout.show{opacity:1;transform:translate(-50%,-50%) scale(1.08)}
 
   /* BOOSTERS BAR */
-  .boosters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .boosters{width:100%;flex-shrink:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .b-btn{
-    background:linear-gradient(180deg,#3b0764,#1e1b4b);border:2px solid #f472b6;border-radius:14px;
-    padding:9px 8px;color:#fff;font-weight:900;font-size:12px;cursor:pointer;
-    display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,.45);
+    background:linear-gradient(180deg,#3b0764,#1e1b4b);border:2px solid #f472b6;border-radius:12px;
+    padding:6px 5px;color:#fff;font-weight:900;font-size:11px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 10px rgba(0,0,0,.45);
   }
-  .b-btn.active{border-color:#fde047;background:linear-gradient(180deg,#b45309,#78350f);box-shadow:0 0 18px #fde047}
+  .b-btn.active{border-color:#fde047;background:linear-gradient(180deg,#b45309,#78350f);box-shadow:0 0 14px #fde047}
   .b-btn:disabled{opacity:.45;cursor:not-allowed}
 
   .log{
-    text-align:center;font-size:13.5px;font-weight:900;color:#fef08a;min-height:22px;
+    width:100%;flex-shrink:0;text-align:center;font-size:12px;font-weight:900;color:#fef08a;
+    line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     text-shadow:0 2px 4px rgba(0,0,0,.8);
+  }
+  .end-overlay{
+    position:absolute;inset:0;background:rgba(10,5,28,.88);border-radius:14px;z-index:50;
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;
   }
   .btn-play{
     background:linear-gradient(135deg,#fde047,#f97316,#ec4899);color:#050814;font-weight:900;
-    border:none;border-radius:14px;padding:13px 22px;font-size:16px;cursor:pointer;box-shadow:0 5px 0 #78350f;
+    border:none;border-radius:14px;padding:12px 24px;font-size:16px;cursor:pointer;box-shadow:0 5px 0 #78350f;
   }
 </style>
 </head>
@@ -147,8 +161,8 @@
 <div class="shell">
   <div class="top-hud">
     <div>
-      <div style="font-size:11px;font-weight:900;color:#be185d">SCORE</div>
-      <div style="font-size:22px;font-weight:900;color:#500724" id="uiScore">0</div>
+      <div style="font-size:10px;font-weight:900;color:#be185d">SCORE</div>
+      <div style="font-size:18px;font-weight:900;color:#500724;line-height:1.05" id="uiScore">0</div>
       <div class="star-bar"><div class="star-fill" id="starFill" style="width:0%"></div></div>
       <div class="stars-row" id="uiStars">☆☆☆</div>
     </div>
@@ -157,37 +171,40 @@
       <div class="l">MOVES</div>
     </div>
     <div style="text-align:right">
-      <div style="font-size:11px;font-weight:900;color:#be185d">SHADOW TITAN CRUSH</div>
-      <div style="font-size:12px;font-weight:900;color:#7e22ce" id="uiCombo">MATCH 4 = STRIPED!</div>
-      <div style="font-size:11px;font-weight:800;color:#9d174d">MATCH 5 = 🌈 BOMB!</div>
+      <div style="font-size:10px;font-weight:900;color:#be185d">SHADOW TITAN BLAST</div>
+      <div style="font-size:11px;font-weight:900;color:#7e22ce" id="uiCombo">MATCH 4 = STRIPED!</div>
+      <div style="font-size:10px;font-weight:800;color:#9d174d">MATCH 5 = 🌈 PRISM!</div>
     </div>
   </div>
 
   <div class="boss-card" id="bossCard">
     <img id="bossImg" src="/assets/heroes/villain_titan.png" alt="Boss">
-    <div style="flex:1">
+    <div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-        <b id="bossName" style="color:#fde047;font-size:15px">SHADOW TITAN • STAGE 1/5</b>
-        <span id="bossHpTxt" style="font-size:12.5px;font-weight:900;color:#fbcfe8">480 / 480</span>
+        <b id="bossName" style="color:#fde047;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">SHADOW TITAN • STAGE 1/5</b>
+        <span id="bossHpTxt" style="font-size:11.5px;font-weight:900;color:#fbcfe8;flex-shrink:0">480 / 480</span>
       </div>
       <div class="hp-track"><div class="hp-fill" id="bossBar" style="width:100%"></div></div>
     </div>
   </div>
 
-  <div class="log" id="log">Swipe or tap 2 candies! Match 4 for Striped Laser, L/T for Bomb, 5 for Rainbow Color Bomb!</div>
+  <div class="log" id="log">Swipe or tap 2 gems! Match 4 = Striped Laser, L/T = Nova Bomb, 5 = Prism Orb!</div>
 
   <div class="board-wrap" id="boardWrap">
-    <div class="callout" id="callout">SWEET!!</div>
+    <div class="callout" id="callout">COSMIC!!</div>
     <div class="board" id="board"></div>
+    <div class="end-overlay" id="endOverlay">
+      <div id="endTitle" style="font-size:26px;font-weight:900;color:#fde047">🏆 COSMIC VICTORY!!</div>
+      <div id="endSub" style="font-size:14px;color:#fbcfe8;font-weight:700"></div>
+      <button class="btn-play" id="btnReset">⚡ PLAY AGAIN!</button>
+    </div>
   </div>
 
   <div class="boosters">
-    <button class="b-btn" id="bHammer"><span>🔨 LOLLIPOP SMASH</span><span style="color:#fde047" id="cHammer">×3 LEFT</span></button>
+    <button class="b-btn" id="bHammer"><span>🔨 RELIC HAMMER</span><span style="color:#fde047" id="cHammer">×3 LEFT</span></button>
     <button class="b-btn" id="bShuffle"><span>🔀 FREE SHUFFLE</span><span style="color:#67e8f9" id="cShuffle">×3 LEFT</span></button>
-    <button class="b-btn" id="bBomb"><span>🌈 DROP COLOR BOMB</span><span style="color:#f0abfc" id="cBomb">×2 LEFT</span></button>
+    <button class="b-btn" id="bBomb"><span>🌈 DROP PRISM ORB</span><span style="color:#f0abfc" id="cBomb">×2 LEFT</span></button>
   </div>
-
-  <button class="btn-play" id="btnReset" style="display:none">🍬 PLAY SAGA AGAIN!</button>
 </div>
 
 <script src="/assets/js/ggk-voice-sfx.js"></script>
@@ -209,7 +226,7 @@
     { name:'GENERAL OBSIDIAN', hp:1320, img:'/assets/heroes/villain_obsidian.png' },
     { name:'LORD UMBRA', hp:1850, img:'/assets/heroes/villain_umbra.png' }
   ];
-  const CALLOUTS = ['', 'SWEET!!', 'TASTY!!', 'DELICIOUS!!', 'DIVINE!!', 'SUGAR CRUSH!!'];
+  const CALLOUTS = ['', 'NICE!!', 'AWESOME!!', 'COSMIC!!', 'GODLIKE!!', 'SUPER NOVA!!'];
 
   // Cell object: { c: 0..5 (or -1 for color bomb), sp: null|'h'|'v'|'wrap'|'bomb' }
   let grid = [], sel = null, busy = false, hammerMode = false;
@@ -272,7 +289,7 @@
     requestAnimationFrame(fxLoop);
   })();
 
-  // Juicy Candy Crush Ascending Marimba Chime
+  // Ascending Marimba Combo Chime
   let actx = null;
   function playNote(step = 1, kind = 'pop') {
     try {
@@ -384,7 +401,7 @@
       // Force guaranteed match near center
       grid[3][3] = { c: 0, sp: null }; grid[3][4] = { c: 0, sp: null }; grid[4][5] = { c: 0, sp: null };
     }
-    if (announce) { showCallout('SHUFFLE!'); document.getElementById('log').textContent = '🔀 Fresh Candy Shuffle!'; }
+    if (announce) { showCallout('SHUFFLE!'); document.getElementById('log').textContent = '🔀 Fresh Gem Shuffle!'; }
     render();
   }
 
@@ -412,7 +429,7 @@
   function saveScore() {
     fetch('/api/scores', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ game_id: 'starlight-match', score: Math.floor(score), hero: 'Shadow Titan Crush' })
+      body: JSON.stringify({ game_id: 'starlight-match', score: Math.floor(score), hero: 'Shadow Titan Gem Blast' })
     }).catch(() => {});
   }
 
@@ -464,7 +481,7 @@
     });
     if (firstRC) spawnPopup(firstRC[0], firstRC[1], `+${pts}`, '#fde047');
 
-    // Place newly formed special candies (Striped, Wrapped, Color Bomb)!
+    // Place newly formed special gems (Striped, Nova Bomb, Prism Orb)!
     spawns.forEach(sp => { grid[sp.r][sp.c] = { c: sp.cId, sp: sp.sp }; });
 
     if (combo >= 2 || count >= 6) {
@@ -476,21 +493,23 @@
       }
     }
     document.getElementById('uiCombo').textContent = combo > 1 ? `🔥 ${combo}× CASCADE COMBO!` : `⚡ -${dmg} BOSS HP!`;
-    document.getElementById('log').textContent = `💥 Crushed ${count} candies for -${dmg} HP (+${pts.toLocaleString()} pts)!`;
+    document.getElementById('log').textContent = `💥 Blasted ${count} gems for -${dmg} HP (+${pts.toLocaleString()} pts)!`;
 
     render();
     updateHUD();
 
-    // Boss defeated check -> SUGAR CRUSH!
+    // Boss defeated check -> COSMIC VICTORY!
     if (bossHp <= 0) {
       stage++;
       if (stage >= BOSSES.length) {
         score += moves * 500 + 7500;
         updateHUD();
-        showCallout('SUGAR CRUSH VICTORY!!');
-        document.getElementById('log').textContent = `🏆 ALL 5 VILLAINS CRUSHED!! GRAND SCORE: ${score.toLocaleString()} PTS!`;
-        document.getElementById('btnReset').style.display = 'block';
-        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say('Sugar crush victory! All five villains defeated!', 'announcer', true); }
+        showCallout('COSMIC VICTORY!!');
+        document.getElementById('log').textContent = `🏆 ALL 5 VILLAINS DEFEATED!! GRAND SCORE: ${score.toLocaleString()} PTS!`;
+        document.getElementById('endTitle').textContent = '🏆 COSMIC VICTORY!!';
+        document.getElementById('endSub').textContent = `All 5 Chicago Villains Defeated! Grand Score: ${score.toLocaleString()} PTS`;
+        document.getElementById('endOverlay').style.display = 'flex';
+        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say('Cosmic victory! All five villains defeated!', 'announcer', true); }
         saveScore();
         busy = false;
         return true;
@@ -498,9 +517,9 @@
         bossHp = BOSSES[stage].hp;
         moves += 12;
         bHammer++;
-        showCallout('SUGAR CRUSH! +12 MOVES!');
+        showCallout('BOSS BLASTED! +12 MOVES!');
         document.getElementById('log').textContent = `🎉 BOSS DEFEATED! +12 MOVES & +1 Hammer! Next: ${BOSSES[stage].name}!`;
-        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`Sugar crush! Next boss, ${BOSSES[stage].name}!`, 'announcer', true); }
+        if (window.GGKVoice) { GGKVoice.sfx('victory'); GGKVoice.say(`Boss defeated! Next villain, ${BOSSES[stage].name}!`, 'announcer', true); }
         updateHUD();
       }
     }
@@ -530,7 +549,9 @@
       if (moves <= 0 && bossHp > 0) {
         showCallout('OUT OF MOVES!');
         document.getElementById('log').textContent = `💥 Out of moves! Final Score: ${score.toLocaleString()} saved to Leaderboard!`;
-        document.getElementById('btnReset').style.display = 'block';
+        document.getElementById('endTitle').textContent = '💥 OUT OF MOVES!';
+        document.getElementById('endSub').textContent = `Final Score: ${score.toLocaleString()} PTS saved to Leaderboard!`;
+        document.getElementById('endOverlay').style.display = 'flex';
         if (window.GGKVoice) GGKVoice.sfx('gameover');
         saveScore();
         return;
@@ -546,7 +567,7 @@
     hRuns.forEach(r => r.cells.forEach(([y, x]) => hSet.add(`${y},${x}`)));
     vRuns.forEach(r => r.cells.forEach(([y, x]) => vSet.add(`${y},${x}`)));
 
-    // Detect L/T intersections -> Wrapped Bomb Candy!
+    // Detect L/T intersections -> Nova Bomb Gem!
     const wrappedSpots = new Set();
     hSet.forEach(k => {
       if (vSet.has(k)) {
@@ -556,7 +577,7 @@
       }
     });
 
-    // Detect 5-in-a-row -> Rainbow Color Bomb; 4-in-a-row -> Striped Candy!
+    // Detect 5-in-a-row -> Rainbow Prism Orb; 4-in-a-row -> Striped Laser Gem!
     [...hRuns, ...vRuns].forEach(run => {
       let chosen = run.cells[Math.floor(run.cells.length / 2)];
       if (lastSwap) {
@@ -590,14 +611,14 @@
       const toClear = new Set();
       if (a.sp === 'bomb' && b.sp === 'bomb') {
         // SUPERNOVA BOARD WIPE!
-        showCallout('SUPERNOVA CRUSH!!');
+        showCallout('SUPERNOVA BLAST!!');
         for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) toClear.add(`${r},${c}`);
       } else if (a.sp === 'bomb' || b.sp === 'bomb') {
         const bombPos = a.sp === 'bomb' ? [r1, c1] : [r2, c2];
         const other = a.sp === 'bomb' ? b : a;
         const bp = tileCenter(bombPos[0], bombPos[1]);
         toClear.add(`${bombPos[0]},${bombPos[1]}`);
-        showCallout('COLOR BOMB!!');
+        showCallout('PRISM BLAST!!');
         for (let r = 0; r < N; r++) {
           for (let c = 0; c < N; c++) {
             if (grid[r][c] && grid[r][c].c === other.c) {
@@ -670,7 +691,7 @@
         const cell = grid[r][c];
         if (cell) {
           const cd = document.createElement('div');
-          let cls = 'candy ' + (cell.c >= 0 ? 'c' + cell.c : '');
+          let cls = 'gem ' + (cell.c >= 0 ? 'c' + cell.c : '');
           if (cell.sp === 'h') cls += ' sp-h';
           else if (cell.sp === 'v') cls += ' sp-v';
           else if (cell.sp === 'wrap') cls += ' sp-wrap';
@@ -680,7 +701,7 @@
           tile.appendChild(cd);
         }
 
-        // Support BOTH smooth Candy Crush Swipe/Drag AND Click-Click!
+        // Support BOTH smooth Swipe/Drag AND Click-Click!
         tile.onpointerdown = e => {
           dragStart = { r, c, x: e.clientX, y: e.clientY, swiped: false };
         };
@@ -708,7 +729,7 @@
   document.getElementById('bHammer').onclick = () => {
     if (busy || bHammer <= 0) return;
     hammerMode = !hammerMode; sel = null; updateHUD(); render();
-    document.getElementById('log').textContent = hammerMode ? '🔨 HAMMER READY! Tap any candy on the board to smash it!' : 'Hammer canceled.';
+    document.getElementById('log').textContent = hammerMode ? '🔨 HAMMER READY! Tap any gem on the board to blast it!' : 'Hammer canceled.';
   };
   document.getElementById('bShuffle').onclick = () => {
     if (busy || bShuffle <= 0) return;
@@ -720,8 +741,8 @@
     const r = 2 + Math.floor(Math.random() * 4), c = 2 + Math.floor(Math.random() * 4);
     grid[r][c] = { c: -1, sp: 'bomb' };
     spawnBurst(r, c, '#fde047', 26);
-    showCallout('🌈 COLOR BOMB!!');
-    document.getElementById('log').textContent = '🌈 Rainbow Color Bomb dropped! Swap it with ANY candy to wipe that color!';
+    showCallout('🌈 PRISM ORB!!');
+    document.getElementById('log').textContent = '🌈 Rainbow Prism Orb dropped! Swap it with ANY gem to blast that color!';
     if (window.GGKVoice) GGKVoice.sfx('powerup');
     updateHUD(); render();
   };
@@ -729,8 +750,8 @@
   document.getElementById('btnReset').onclick = () => {
     stage = 0; bossHp = BOSSES[0].hp; moves = 28; score = 0; busy = false; sel = null; hammerMode = false;
     bHammer = 3; bShuffle = 3; bBomb = 2;
-    document.getElementById('btnReset').style.display = 'none';
-    document.getElementById('log').textContent = 'Fresh Candy Saga! Crush Shadow Titan & all 5 villains!';
+    document.getElementById('endOverlay').style.display = 'none';
+    document.getElementById('log').textContent = 'Fresh Match! Defeat Shadow Titan & all 5 villains!';
     updateHUD(); initGrid();
   };
 

@@ -283,7 +283,7 @@
     btn.style.cssText = 'pointer-events:auto;background:rgba(5,8,20,.86);color:#00f0ff;border:1.5px solid rgba(0,240,255,.65);border-radius:99px;padding:4px 11px;font-size:11px;font-weight:900;cursor:pointer;backdrop-filter:blur(4px);font-family:Segoe UI,system-ui,sans-serif;white-space:nowrap';
     const syncLabel = () => {
       if (tier === 'ultra') {
-        btn.textContent = '⚡ GFX: PS5 ULTRA';
+        btn.textContent = '⚡ GFX: ULTRA HD';
         btn.style.color = '#00f0ff';
         btn.style.borderColor = 'rgba(0,240,255,.75)';
       } else if (tier === 'high') {

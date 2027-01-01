@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Chicago Superhero Retail Tycoon 2 (3D) — Store Builder &amp; Manager</title>
+<title>Chicago Superhero Store Tycoon 3D — Store Builder &amp; Manager</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
   body{background:#38bdf8;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh;width:100vw}
@@ -122,8 +122,8 @@
 
 <div class="overlay" id="startOv">
   <div class="box">
-    <div style="font-size:11px;color:#38bdf8;font-weight:900;letter-spacing:2px;margin-bottom:4px">RETAIL TYCOON 2–STYLE 3D STORE SIMULATOR</div>
-    <h1 style="color:#ffd54f;font-size:clamp(22px,4vw,32px);margin-bottom:8px">🏬 CHICAGO SUPERHERO RETAIL TYCOON 3D!</h1>
+    <div style="font-size:11px;color:#38bdf8;font-weight:900;letter-spacing:2px;margin-bottom:4px">3D SUPERHERO STORE BUILDER &amp; MANAGER SIMULATOR</div>
+    <h1 style="color:#ffd54f;font-size:clamp(22px,4vw,32px);margin-bottom:8px">🏬 CHICAGO SUPERHERO STORE TYCOON 3D!</h1>
     <p style="font-size:13.5px;color:#e2e8f0;line-height:1.55">
       Run your own <b>Gods, Goddesses &amp; Kings Superstore</b>! Watch cars pull into your parking lot, shoppers walk in to buy <b>Action Figures, Hero Hoodies, Coffee Mugs &amp; Game Consoles</b>, expand your floor with <b>Build Mode</b>, dispatch <b>🚚 Delivery Vans</b> for stock, and hire <b>Cashiers &amp; Restockers</b>!
     </p>
@@ -595,7 +595,7 @@
   };
   document.getElementById('btnSaveScore').onclick = () => {
     const sc = Math.floor(cash + totalEarned);
-    fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: 'hero-tycoon-3d', score: sc, hero: 'Chicago Retail Tycoon' }) })
+    fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: 'hero-tycoon-3d', score: sc, hero: 'Chicago Store Tycoon' }) })
       .then(() => { setGuide(`🏆 Saved Store Value $${sc.toLocaleString()} to Chicago Leaderboard!`); if (window.GGKVoice) GGKVoice.sfx('victory'); }).catch(() => {});
   };
 
@@ -765,7 +765,7 @@
     window.focus();
     running = true;
     document.getElementById('startOv').classList.add('hidden');
-    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Grand opening! Chicago Superhero Retail Tycoon is open for business!', 'announcer', true); }
+    if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say('Grand opening! Chicago Superhero Store Tycoon is open for business!', 'announcer', true); }
     spawnShopper();
   }
 

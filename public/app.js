@@ -1325,7 +1325,7 @@
 
   document.getElementById('btnHeroShare').onclick = () => openShareModal({
     title: 'Share Gods, Goddesses & Kings',
-    text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 17 FREE Chicago superhero games (Lake Shore Hot Pursuit, Chicago Tower Blitz 3D, Retail Tycoon 3D & more)! #GodsGoddessesAndKings #Chicago',
+    text: '🏙️⚡ Watch Gods, Goddesses & Kings episodes & play 40 FREE Chicago superhero games (Lake Shore Turbo 3D, Chicago Tower Blitz 3D, Store Tycoon 3D & more)! #GodsGoddessesAndKings #Chicago',
     url: getShareBaseUrl()
   });
   document.getElementById('btnShareEp').onclick = () => {
