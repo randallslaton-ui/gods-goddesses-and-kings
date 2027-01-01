@@ -225,7 +225,7 @@ GAMES = [
     {
         "id": "lucky-sky-jump",
         "title": "Lucky #7's Chicago Sky Jump",
-        "genre": "NEW! Vertical Skyline Platform Jumper",
+        "genre": "NEW! Vertical Rooftop Platform Jumper",
         "badge": "NEW JUMPER",
         "url": "/games/lucky-sky-jump/",
         "thumb": "/assets/heroes/lucky7.jpg",
@@ -669,7 +669,7 @@ MERCH_PRODUCTS = [
     },
     {
         "id": "tshirt-skyline",
-        "name": "Neon Chicago Skyline Movie Graphic Tee",
+        "name": "Neon Windy City Movie Graphic Tee",
         "category": "clothing",
         "default_logo": "logo_ggk_chicago",
         "price_cents": 2699,
@@ -677,7 +677,7 @@ MERCH_PRODUCTS = [
         "img": "/assets/merch/tshirt_skyline.jpg",
         "sizes": ["Youth S", "Youth M", "Youth L", "Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL", "Adult 3XL"],
         "colors": ["Midnight Black", "Royal Purple", "Charcoal"],
-        "desc": "100% ring-spun cotton streetwear t-shirt printed with the glowing Chicago skyline & your choice of movie logo.",
+        "desc": "100% ring-spun cotton streetwear t-shirt printed with glowing Windy City towers & your choice of movie logo.",
     },
     {
         "id": "mug-gold-rim",
@@ -713,7 +713,7 @@ MERCH_PRODUCTS = [
         "img": "/assets/merch/tumbler_cap.jpg",
         "sizes": ["One Size (Adjustable)"],
         "colors": ["Black & Gold Embroidery", "Royal Purple & Gold"],
-        "desc": "Structured flat-brim snapback featuring 3D raised embroidery of the Royal Crown, Chicago skyline, or your favorite hero emblem.",
+        "desc": "Structured flat-brim snapback featuring 3D raised embroidery of the Royal Crown, Windy City towers, or your favorite hero emblem.",
     },
     {
         "id": "hoodie-king-jr",
@@ -725,7 +725,7 @@ MERCH_PRODUCTS = [
         "img": "/assets/logos/logo_king_jr.jpg",
         "sizes": ["Adult S", "Adult M", "Adult L", "Adult XL", "Adult 2XL", "Adult 3XL"],
         "colors": ["Matte Black & Gold", "Deep Navy & Gold"],
-        "desc": "Signature heavyweight pullover featuring The King Jr. metallic gold crown, kinetic lightning bolts & Willis Tower skyline.",
+        "desc": "Signature heavyweight pullover featuring The King Jr. metallic gold crown, kinetic lightning bolts & Willis Tower city view.",
     },
     {
         "id": "tee-rakesha",
@@ -1069,7 +1069,7 @@ def init_db():
                 "Behind the Scenes",
                 "Randall Slaton • Creator",
                 "/assets/heroes/king.jpg",
-                "From Millennium Park's Cloud Gate to Lake Shore Drive and the Willis Tower skyline, Gods, Goddesses & Kings was born right here in Chicago, Illinois. Every hero in our 6-member squad—The King Jr., Rakesha, The Goddess TT, Kid Ice God Eli, Super God Elias, and Baby God Lucky Number Seven—represents real family love, courage, and teamwork.",
+                "From Millennium Park's Cloud Gate to Lake Shore Drive and the Willis Tower city lights, Gods, Goddesses & Kings was born right here in Chicago, Illinois. Every hero in our 6-member squad—The King Jr., Rakesha, The Goddess TT, Kid Ice God Eli, Super God Elias, and Baby God Lucky Number Seven—represents real family love, courage, and teamwork.",
                 now - 172800,
             ),
             (
@@ -1125,7 +1125,7 @@ def calc_hero_rank(xp):
     xp = int(xp or 0)
     tiers = [
         (0, "Rookie Hero", "🌱", 100),
-        (100, "Skyline Defender", "🏙️", 250),
+        (100, "Windy City Defender", "🏙️", 250),
         (250, "Lakefront Guardian", "⚡", 500),
         (500, "Starlight Champion", "⭐", 1000),
         (1000, "Cosmic Legend", "🌌", 2000),
@@ -2068,7 +2068,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             day_key = time.strftime("%Y-%m-%d", time.gmtime())
             missions = [
                 {"id": "daily_checkin", "title": "🏙️ Daily Chicago HQ Check-In", "desc": "Sign in and report for duty in Chicago!", "xp": 50},
-                {"id": "play_arcade", "title": "🎮 Play Any Game in the 8-Game Arcade", "desc": "Launch a game and defend the skyline!", "xp": 75},
+                {"id": "play_arcade", "title": "🎮 Play Any Game in the 40-Game Arcade", "desc": "Launch a game and defend Chicago!", "xp": 75},
                 {"id": "read_comic_lore", "title": "📖 Explore Comics or Hero Lore", "desc": "Read a Digital Comic chapter or Hero Bio!", "xp": 60},
                 {"id": "vote_poll", "title": "🗳️ Vote in a Live Community Fan Poll", "desc": "Help decide the next episode & merch drop!", "xp": 65},
                 {"id": "daily_trivia", "title": "🧠 Complete the Daily Superhero Trivia Quiz", "desc": "Test your Gods, Goddesses & Kings knowledge!", "xp": 120},
