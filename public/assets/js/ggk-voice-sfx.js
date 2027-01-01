@@ -57,7 +57,8 @@
     lastSpeakAt = now;
     try {
       if (urgent) window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(text));
+      const cleanText = String(text).replace(/sugar\s*crush/gi, 'Cosmic Blast').replace(/candy\s*crush/gi, 'Gem Blast');
+      const u = new SpeechSynthesisUtterance(cleanText);
       const v = pickedVoice || pickBestVoice();
       if (v) u.voice = v;
       u.lang = 'en-US';

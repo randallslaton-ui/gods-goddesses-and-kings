@@ -79,9 +79,9 @@
     width:85%;height:85%;display:flex;align-items:center;justify-content:center;position:relative;
     font-size:clamp(14px,3.2vmin,22px);font-weight:900;color:#fff;
     box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 3px 5px rgba(255,255,255,.6),inset 0 -3px 5px rgba(0,0,0,.35);
-    transition:transform .16s,opacity .16s;animation:dropIn .24s cubic-bezier(.22,1.35,.4,1);
+    transition:transform .28s ease,opacity .28s ease;animation:dropIn .42s cubic-bezier(.22,1.18,.4,1);
   }
-  @keyframes dropIn{from{transform:translateY(-22px) scale(.75);opacity:.4}to{transform:translateY(0) scale(1);opacity:1}}
+  @keyframes dropIn{from{transform:translateY(-28px) scale(.82);opacity:.35}to{transform:translateY(0) scale(1);opacity:1}}
   .gem::before{
     content:'';position:absolute;top:11%;left:18%;width:42%;height:24%;border-radius:50%;
     background:rgba(255,255,255,.55);filter:blur(1px);pointer-events:none;
@@ -116,7 +116,7 @@
     box-shadow:0 0 20px #fde047,0 0 8px #fff;animation:bombSpin 1.8s linear infinite;
   }
   @keyframes bombSpin{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
-  .gem.popping{transform:scale(1.38);opacity:0}
+  .gem.popping{transform:scale(1.35);opacity:0;box-shadow:0 0 22px #fde047,0 0 12px #fff}
 
   /* COSMIC COMBO CALLOUT */
   .callout{
@@ -249,38 +249,38 @@
   function spawnBurst(r, c, hex, count = 14) {
     const pt = tileCenter(r, c);
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 6;
-      parts.push({ x: pt.x, y: pt.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.5, r: 3 + Math.random() * 4.5, col: hex, life: 28 + Math.random() * 18 });
+      const a = Math.random() * Math.PI * 2, spd = 1.2 + Math.random() * 3.6;
+      parts.push({ x: pt.x, y: pt.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.1, r: 3 + Math.random() * 4.5, col: hex, life: 42 + Math.random() * 24 });
     }
   }
   function spawnBeam(x1, y1, x2, y2, col) {
-    beams.push({ x1, y1, x2, y2, col, life: 16 });
+    beams.push({ x1, y1, x2, y2, col, life: 32 });
   }
   function spawnPopup(r, c, txt, col = '#fde047') {
     const pt = tileCenter(r, c);
-    popups.push({ x: pt.x, y: pt.y, txt, col, life: 36 });
+    popups.push({ x: pt.x, y: pt.y, txt, col, life: 56 });
   }
 
   (function fxLoop() {
     fctx.clearRect(0, 0, fx.width, fx.height);
     parts = parts.filter(p => p.life > 0);
     for (const p of parts) {
-      p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life--;
-      fctx.globalAlpha = Math.min(1, p.life / 20);
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--;
+      fctx.globalAlpha = Math.min(1, p.life / 26);
       fctx.fillStyle = p.col; fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); fctx.fill();
     }
     beams = beams.filter(b => b.life > 0);
     for (const b of beams) {
       b.life--;
-      fctx.globalAlpha = b.life / 16;
+      fctx.globalAlpha = b.life / 32;
       fctx.strokeStyle = b.col; fctx.lineWidth = 10; fctx.lineCap = 'round';
       fctx.beginPath(); fctx.moveTo(b.x1, b.y1); fctx.lineTo(b.x2, b.y2); fctx.stroke();
       fctx.strokeStyle = '#fff'; fctx.lineWidth = 4; fctx.stroke();
     }
     popups = popups.filter(p => p.life > 0);
     for (const p of popups) {
-      p.y -= 1.5; p.life--;
-      fctx.globalAlpha = Math.min(1, p.life / 18);
+      p.y -= 0.9; p.life--;
+      fctx.globalAlpha = Math.min(1, p.life / 24);
       fctx.font = '900 18px Segoe UI'; fctx.textAlign = 'center';
       fctx.strokeStyle = '#000'; fctx.lineWidth = 4; fctx.strokeText(p.txt, p.x, p.y);
       fctx.fillStyle = p.col; fctx.fillText(p.txt, p.x, p.y);
@@ -308,11 +308,13 @@
     } catch (e) {}
   }
 
+  let calloutTimer = null;
   function showCallout(text) {
     const el = document.getElementById('callout');
     el.textContent = text;
     el.classList.add('show');
-    setTimeout(() => el.classList.remove('show'), 850);
+    clearTimeout(calloutTimer);
+    calloutTimer = setTimeout(() => el.classList.remove('show'), 1250);
   }
 
   function randCell() { return { c: Math.floor(Math.random() * COLORS.length), sp: null }; }
@@ -386,7 +388,7 @@
     idleTimer = setTimeout(() => {
       hintPair = findAnyValidMove();
       if (hintPair) render();
-    }, 3800);
+    }, 6500);
   }
 
   function shuffleBoard(announce = true) {
@@ -470,7 +472,14 @@
     const bc = document.getElementById('bossCard');
     bc.classList.add('hurt'); setTimeout(() => bc.classList.remove('hurt'), 180);
 
+    // Pop animation on matched gems before clearing so every match is super clear!
+    toClear.forEach(k => {
+      const tileEl = document.querySelector(`[data-rc="${k}"] .gem`);
+      if (tileEl) tileEl.classList.add('popping');
+    });
     playNote(Math.min(10, combo + 1));
+    await new Promise(r => setTimeout(r, 240));
+
     let firstRC = null;
     toClear.forEach(k => {
       const [r, c] = k.split(',').map(Number);
@@ -524,7 +533,7 @@
       }
     }
 
-    await new Promise(r => setTimeout(r, 210));
+    await new Promise(r => setTimeout(r, 340));
     // Gravity drop
     for (let c = 0; c < N; c++) {
       let wr = N - 1;
@@ -538,7 +547,7 @@
       while (wr >= 0) { grid[wr][c] = randCell(); wr--; }
     }
     render();
-    await new Promise(r => setTimeout(r, 175));
+    await new Promise(r => setTimeout(r, 420));
     return false;
   }
 
@@ -654,6 +663,8 @@
       return;
     }
     moves--; busy = true; updateHUD();
+    render();
+    await new Promise(r => setTimeout(r, 220));
     await resolveBoard(1, { r: r2, c: c2 });
   }
 

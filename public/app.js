@@ -357,7 +357,7 @@
       focusGameFrame();
       setTimeout(focusGameFrame, 120);
     };
-    frame.src = g.url;
+    frame.src = g.url + (g.url.includes('?') ? '&' : '?') + 'v=' + Date.now();
     document.getElementById('gameModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     focusGameFrame();
