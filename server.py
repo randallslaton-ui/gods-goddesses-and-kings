@@ -1439,7 +1439,17 @@ IP_GEO_LOCK = threading.Lock()
 IP_GEO_MEM = {}       # ip -> { city, region, country, country_code, updated_at }
 IP_GEO_INFLIGHT = set()
 GAME_TITLE_MAP = {g["id"]: g["title"] for g in GAMES}
-GAME_TITLE_MAP["casino-lounge"] = "Chicago Superhero Casino Lounge 777"
+GAME_TITLE_MAP.update({
+    "casino-lounge": "Chicago Superhero Casino Lounge 777",
+    "site:home": "🏠 Homepage / Merch Store",
+    "site:comics": "📖 Digital Comic Book Reader",
+    "site:lore": "📚 Hero & Villain Lore Encyclopedia",
+    "site:news": "📰 Chicago HQ News & Fan Polls",
+    "site:downloads": "🎨 Free Wallpapers & Coloring",
+    "site:about": "✨ About Us Page",
+    "site:directions": "📖 How-To Directions",
+    "site:privacy": "🔒 Privacy Policy",
+})
 
 
 def _is_public_ip(ip):
@@ -1559,24 +1569,26 @@ def get_active_live_players_list():
     with MP_LOCK:
         for gid in list(MP_LOBBIES.keys()):
             room = mp_prune_locked(gid, now_ts)
+            is_site = gid.startswith("site:")
             for pid, p in room.items():
                 fr = MP_FRAMES.get((gid, pid))
                 has_frame = bool(fr and (now_ts - fr.get("ts", 0) < 25.0))
                 out.append({
+                    "kind": "site" if is_site else "game",
                     "game_id": gid,
                     "game_title": GAME_TITLE_MAP.get(gid, gid),
                     "peer_id": pid,
-                    "name": p.get("name", "Player"),
+                    "name": p.get("name", "Visitor" if is_site else "Player"),
                     "score": int(p.get("score", 0) or 0),
                     "device": p.get("device", "PC"),
                     "city": p.get("city", ""),
                     "region": p.get("region", ""),
                     "country": p.get("country", ""),
-                    "status": (fr.get("status", "") if fr else ""),
+                    "status": (fr.get("status", "") if fr else p.get("status", "")),
                     "has_frame": has_frame,
                     "updated_ago": max(0, int(now_ts - p.get("ts", now_ts))),
                 })
-    out.sort(key=lambda x: (not x["has_frame"], x["updated_ago"], -x["score"]))
+    out.sort(key=lambda x: (x["kind"] == "site", not x["has_frame"], x["updated_ago"], -x["score"]))
     return out
 
 
@@ -2054,7 +2066,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 p_city = (p.get("city", "") if p else "")
                 p_reg = (p.get("region", "") if p else "")
                 p_ctry = (p.get("country", "") if p else "")
-                p_stat = (fr.get("status", "") if fr else "")
+                p_stat = (fr.get("status", "") if fr else (p.get("status", "") if p else ""))
                 p_ago = max(0, int(now_ts - (fr.get("ts") if fr else p.get("ts", now_ts))))
             conn = db_conn()
             thread = [dict(r) for r in conn.execute(
@@ -2065,6 +2077,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({
                 "ok": True,
                 "active": True,
+                "kind": "site" if gid.startswith("site:") else "game",
                 "game_id": gid,
                 "game_title": GAME_TITLE_MAP.get(gid, gid),
                 "peer_id": pid,
@@ -2464,6 +2477,9 @@ class GGKHandler(BaseHTTPRequestHandler):
             total = 0
             with MP_LOCK:
                 for gid in list(MP_LOBBIES.keys()):
+                    if gid.startswith("site:"):
+                        mp_prune_locked(gid, now_ts)
+                        continue
                     room = mp_prune_locked(gid, now_ts)
                     c = len(room)
                     if c > 0:
@@ -2805,6 +2821,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             except Exception:
                 px = py = pz = ry = 0.0
             now_ts = time.time()
+            live_status = clean_text(data.get("status", ""), 120)
             with MP_LOCK:
                 room = MP_LOBBIES.setdefault(gid, {})
                 room[pid] = {
@@ -2818,6 +2835,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                     "city": geo["city"],
                     "region": geo["region"],
                     "country": geo["country"],
+                    "status": live_status,
                     "_ip": ip,
                     "ts": now_ts,
                 }
@@ -3313,6 +3331,9 @@ class GGKHandler(BaseHTTPRequestHandler):
             total = 0
             with MP_LOCK:
                 for gid in list(MP_LOBBIES.keys()):
+                    if gid.startswith("site:"):
+                        mp_prune_locked(gid, now_ts)
+                        continue
                     room = mp_prune_locked(gid, now_ts)
                     c = len(room)
                     if c > 0:
