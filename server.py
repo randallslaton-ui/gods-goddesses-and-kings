@@ -3072,6 +3072,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "metadata[plan_id]": plan_id,
                 "line_items[0][quantity]": "1",
                 "line_items[0][price_data][currency]": "usd",
+                "line_items[0][price_data][tax_behavior]": "inclusive",
                 "line_items[0][price_data][unit_amount]": str(plan["price_cents"]),
                 "line_items[0][price_data][product_data][name]": f"Gods, Goddesses & Kings — {plan['name']}",
             }
@@ -3241,6 +3242,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                     unit_after = int(round(it["unit_cents"] * (0.85 if vip else 1.0)))
                     fields[f"line_items[{idx}][quantity]"] = str(it["qty"])
                     fields[f"line_items[{idx}][price_data][currency]"] = "usd"
+                    fields[f"line_items[{idx}][price_data][tax_behavior]"] = "inclusive"
                     fields[f"line_items[{idx}][price_data][unit_amount]"] = str(unit_after)
                     logo_suffix = f" | Logo: {it['logo']}" if it.get("logo") else ""
                     fields[f"line_items[{idx}][price_data][product_data][name]"] = f"{it['name']} ({it['size']} / {it['color']}{logo_suffix})"

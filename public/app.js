@@ -1218,8 +1218,9 @@
     const finalTotal = subtotal - discount;
     tot.innerHTML = `
       <div style="display:flex;justify-content:space-between"><span>Subtotal</span><b>${fmtUsd(subtotal)}</b></div>
+      <div style="display:flex;justify-content:space-between;color:#86efac;font-size:12.5px"><span>Sales Tax</span><b>Included in price ($0.00 extra)</b></div>
       ${discount ? `<div style="display:flex;justify-content:space-between;color:#86efac"><span>👑 Royal VIP Discount (15% OFF)</span><b>-${fmtUsd(discount)}</b></div>` : `<div style="font-size:11px;color:#ffd54f;margin-top:4px">💡 Tip: Royal VIP Members save 15% automatically on all Merch!</div>`}
-      <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:6px;color:#ffd54f"><b>Total</b><b>${fmtUsd(finalTotal)}</b></div>
+      <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:6px;color:#ffd54f"><b>Total (Tax Included)</b><b>${fmtUsd(finalTotal)}</b></div>
     `;
   }
 
