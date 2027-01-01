@@ -84,6 +84,7 @@
     <div id="visitorSpotlight"></div>
 
     <div id="tabFeed"></div>
+    <div id="tabWatch" class="hidden"></div>
     <div id="tabTraffic" class="hidden"></div>
     <div id="tabPublish" class="hidden"></div>
     <div id="tabChat" class="hidden"></div>
@@ -96,7 +97,8 @@
 
 <nav class="bottom-nav hidden" id="bottomNav">
   <button class="bnav active" data-t="feed">📡<span>Feed</span></button>
-  <button class="bnav" data-t="traffic">🔍<span>Traffic</span></button>
+  <button class="bnav" data-t="watch">👁️<span>Watch</span></button>
+  <button class="bnav" data-t="traffic">🌍<span>Visitors</span></button>
   <button class="bnav" data-t="publish">📰<span>Publish</span></button>
   <button class="bnav" data-t="chat">💬<span>Chats</span></button>
   <button class="bnav" data-t="orders">🛍️<span>Orders</span></button>
@@ -124,9 +126,12 @@
   let chatFilter = 'all';
   let data = null;
   let pollTimer = null;
+  let watchTimer = null;
+  let watchingTarget = null; // { game_id, peer_id }
   let autoPollOn = true;
   let formsBuilt = false;
   const esc = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const fmtLoc = o => [o && o.city, o && o.region, o && o.country].filter(Boolean).join(', ') || 'Resolving...';
   const usd = c => '$' + ((c||0)/100).toFixed(2);
   const fmtTime = ts => ts ? new Date(ts * 1000).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
 
@@ -179,7 +184,8 @@
   function renderAll(isBackground = false) {
     const s = data.stats;
     document.getElementById('kpiGrid').innerHTML = `
-      <div class="kpi" style="border-color:#22c55e"><div class="v" style="color:#86efac">🟢 ${s.online_now || 1}</div><div class="l">Online Right Now</div></div>
+      <div class="kpi" style="border-color:#22c55e;cursor:pointer" id="kpiWatchNow"><div class="v" style="color:#86efac">🎮 ${s.live_players_now || 0}</div><div class="l">👁️ Playing Live (Tap to Watch)</div></div>
+      <div class="kpi" style="border-color:#00f0ff"><div class="v" style="color:#00f0ff">🟢 ${s.online_now || 1}</div><div class="l">Online Right Now</div></div>
       <div class="kpi"><div class="v" style="color:#00f0ff">${s.visits_today || 0}</div><div class="l">📅 Visits Today</div></div>
       <div class="kpi"><div class="v">${s.visits_unique || 0}</div><div class="l">🧑 Unique Visitors</div></div>
       <div class="kpi"><div class="v">${s.visits_total || 0}</div><div class="l">👀 Total Visits (📱${s.visits_mobile||0} / 💻${s.visits_pc||0})</div></div>
@@ -190,6 +196,8 @@
       <div class="kpi"><div class="v">${s.custom_heroes}</div><div class="l">🦸 Fan Heroes</div></div>
       <div class="kpi"><div class="v">${s.messages}</div><div class="l">💬 Chat Msgs</div></div>
     `;
+    const kw = document.getElementById('kpiWatchNow');
+    if (kw) kw.onclick = () => switchTab('watch');
 
     // Orders
     const ob = document.getElementById('tabOrders');
@@ -264,72 +272,134 @@
       ef.querySelector('#epSaveMsg').textContent = r.ok ? '✅ Saved! Your website immediately uses these episode streams!' : 'Error saving URLs';
     };
 
-    // ALWAYS-VISIBLE Website Visitor Count, Referring Website, Direct vs Search & Keyword Panel right on the main screen!
+    // ALWAYS-VISIBLE Website Visitor Count, Where Visitors Live, Referring Website & Keyword Panel!
     const srcs = data.traffic_sources || [];
     const refSites = data.referring_websites || [];
     const kws = data.search_keywords || [];
     const pages = data.top_pages || [];
     const rVisits = data.recent_visits || [];
+    const vLocs = data.visitor_locations || [];
+    const livePlayers = data.live_players || [];
     const gscUrl = 'https://search.google.com/search-console/performance/search-analytics?resource_id=' + encodeURIComponent('https://godsgoddessesandkings.com/');
 
     document.getElementById('visitorSpotlight').innerHTML = `
       <div class="section-box">
         <div class="row" style="margin-bottom:8px">
-          <h3 style="color:#ffd54f;font-size:16px">📊 Website Visitors, What Brought Them &amp; Search Keywords</h3>
-          <span class="pill paid">LIVE COUNT: ${s.visits_total || 0} VISITS • ${s.visits_unique || 0} UNIQUE</span>
+          <h3 style="color:#ffd54f;font-size:16px">🌍 Visitor Locations, Live Players &amp; Traffic Sources</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn sm" id="btnSpotWatch" style="background:linear-gradient(135deg,#22c55e,#10b981);color:#052e16">👁️ Watch Live (${livePlayers.length} Playing)</button>
+            <span class="pill paid">LIVE COUNT: ${s.visits_total || 0} VISITS • ${s.visits_unique || 0} UNIQUE</span>
+          </div>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:10px">
+          <div class="card" style="margin:0;border-color:rgba(34,197,94,.45)">
+            <b style="color:#86efac">📍 Where Visitors Live (Cities, States &amp; Countries)</b>
+            ${vLocs.length ? vLocs.slice(0, 10).map(l => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span style="font-size:12px">📍 <b>${esc([l.city, l.region].filter(Boolean).join(', '))}</b> <span style="color:#94a3b8;font-size:11px">${esc(l.country || '')}</span></span><span class="pill paid">${l.visits} visits (${l.unique_visitors} ppl)</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">City/State/Country resolves automatically as visitors browse your site!</div>'}
+            <div style="font-size:10.5px;color:#94a3b8;margin-top:4px">Shows City, State &amp; Country from visitor IP (exact street addresses appear in 🛍️ Orders when customers buy merch).</div>
+          </div>
           <div class="card" style="margin:0">
             <b style="color:#00f0ff">🌐 How Visitors Found Your Site (Direct vs. Search/Social)</b>
-            ${srcs.length ? srcs.map(x => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span>${esc(x.source)}</span><span class="pill">${x.cnt} visits</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">0 visits recorded since last server start — visit your main site to see live traffic appear here!</div>'}
+            ${srcs.length ? srcs.map(x => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span>${esc(x.source)}</span><span class="pill">${x.cnt} visits</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">0 visits recorded yet.</div>'}
           </div>
           <div class="card" style="margin:0">
-            <b style="color:#00f0ff">🔗 Referring Websites (Exact Site or Direct)</b>
-            ${refSites.length ? refSites.slice(0, 8).map(w => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span style="font-size:11px;color:#e2e8f0;max-width:75%;overflow-wrap:anywhere">${esc(w.website)}</span><span class="pill">${w.cnt}x</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">No referring websites yet.</div>'}
-          </div>
-          <div class="card" style="margin:0">
-            <b style="color:#00f0ff">🔍 Search Keywords That Brought Visitors</b>
-            ${kws.length ? kws.slice(0, 8).map(k => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span><b>"${esc(k.keyword)}"</b> <span style="font-size:11px;color:#94a3b8">(${esc(k.source)})</span></span><span class="pill paid">${k.cnt}x</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">No unencrypted/UTM keywords captured yet. Google encrypts organic searches for privacy — tap the blue button below to see every exact Google Search keyword!</div>'}
+            <b style="color:#00f0ff">🔗 Referring Websites &amp; Search Keywords</b>
+            ${refSites.length ? refSites.slice(0, 6).map(w => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:4px 0"><span style="font-size:11px;color:#e2e8f0;max-width:75%;overflow-wrap:anywhere">${esc(w.website)}</span><span class="pill">${w.cnt}x</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">No referring websites yet.</div>'}
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-              <a href="${gscUrl}" target="_blank" rel="noopener" class="btn sm cyan" style="text-decoration:none">🔎 View Exact Google Keywords</a>
+              <a href="${gscUrl}" target="_blank" rel="noopener" class="btn sm cyan" style="text-decoration:none">🔎 Google Keywords</a>
               <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener" class="btn sm" style="text-decoration:none">🌐 Bing Keywords</a>
             </div>
           </div>
         </div>
 
         <div class="card" style="margin:0">
-          <div class="row"><b style="color:#ffd54f">🧾 Latest Website Visitors Log (${rVisits.length} Recent Visits)</b><span style="font-size:11px;color:#94a3b8">Shows Source, Website/Direct, Keyword &amp; Page</span></div>
+          <div class="row"><b style="color:#ffd54f">🧾 Latest Website Visitors Log (${rVisits.length} Recent Visits)</b><span style="font-size:11px;color:#94a3b8">Shows Location, Device, Source, Referrer &amp; Page</span></div>
           ${rVisits.length ? `
             <div class="tbl-wrap">
               <table class="visit-table">
-                <thead><tr><th>Time</th><th>Device</th><th>Source</th><th>Referring Website / Direct</th><th>Keyword</th><th>Page</th></tr></thead>
+                <thead><tr><th>Time</th><th>📍 Location (City, State, Country)</th><th>Device</th><th>Source</th><th>Referring Site</th><th>Page</th></tr></thead>
                 <tbody>
                   ${rVisits.slice(0, 20).map(v => {
                     const isDirect = !v.referrer || v.source === 'Direct';
-                    const siteTxt = isDirect ? 'Direct (Typed URL / Bookmark)' : v.referrer;
-                    const kwTxt = v.keyword ? '"' + esc(v.keyword) + '"' : (v.source === 'Google Search' ? '<span style="color:#94a3b8">Encrypted (see Google Console)</span>' : '<span style="color:#64748b">—</span>');
+                    const siteTxt = isDirect ? 'Direct' : v.referrer;
                     return `<tr>
                       <td style="white-space:nowrap;color:#94a3b8">${esc(fmtTime(v.created_at))}</td>
+                      <td style="white-space:nowrap;color:#86efac;font-weight:700">📍 ${esc(fmtLoc(v))}</td>
                       <td style="white-space:nowrap">${v.device==='Phone'?'📱 Phone':'💻 PC'}</td>
                       <td><span class="pill ${v.source==='Direct'?'':'paid'}">${esc(v.source || 'Direct')}</span></td>
                       <td style="font-size:11px;color:#cbd5e1">${esc(siteTxt)}</td>
-                      <td style="color:#ffd54f;font-weight:700">${kwTxt}</td>
                       <td style="color:#00f0ff">${esc(v.path)}</td>
                     </tr>`;
                   }).join('')}
                 </tbody>
               </table>
             </div>
-          ` : '<div style="font-size:12px;color:#94a3b8;padding:6px 0">Waiting for visitors! As soon as anyone opens your website, every visit will appear in this table with Source, Referring Website/Direct, Keyword, and Page.</div>'}
+          ` : '<div style="font-size:12px;color:#94a3b8;padding:6px 0">Waiting for visitors! As soon as anyone opens your website, every visit will appear here with City, State, Country, Source, and Page.</div>'}
         </div>
       </div>
     `;
+    const swb = document.getElementById('btnSpotWatch');
+    if (swb) swb.onclick = () => switchTab('watch');
 
-    // Traffic Sources & Search Keywords Analytics Panel (Full Dedicated Tab)
+    // LIVE GAME SPECTATOR TAB (Watch Anyone Playing Any of Your 40 Games Live!)
+    const wb = document.getElementById('tabWatch');
+    wb.innerHTML = `
+      <div class="row" style="margin-bottom:8px">
+        <h3 style="color:#ffd54f">👁️ Watch People Playing Live (${livePlayers.length} Active Now)</h3>
+        <button class="btn sm cyan" id="btnRefreshWatch">🔄 Refresh Players</button>
+      </div>
+      <div id="spectateMonitorBox" class="card" style="border-color:#22c55e;${watchingTarget ? '' : 'display:none'}">
+        <div class="row">
+          <div><span class="pill" style="background:#dc2626;color:#fff">🔴 LIVE SPECTATOR</span> <b id="specTitle" style="color:#ffd54f;margin-left:6px">Connecting...</b></div>
+          <button class="btn sm red" id="btnStopWatch">⏹ Stop Watching</button>
+        </div>
+        <div id="specMeta" style="font-size:12px;color:#86efac;font-weight:700"></div>
+        <div style="background:#040714;border:2px solid rgba(0,240,255,.5);border-radius:12px;overflow:hidden;text-align:center;min-height:200px;display:flex;align-items:center;justify-content:center;position:relative">
+          <img id="specImg" style="width:100%;max-width:560px;height:auto;display:none;border-radius:10px" alt="Live Gameplay Feed">
+          <div id="specWait" style="color:#94a3b8;font-size:13px;padding:24px">📡 Waiting for next live game frame (updates every 2s)...</div>
+        </div>
+        <div id="specStatus" style="font-size:12px;color:#00f0ff;font-weight:700"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">
+        ${livePlayers.length ? livePlayers.map(p => `
+          <div class="card" style="margin:0;border-color:${p.has_frame ? 'rgba(34,197,94,.55)' : 'rgba(255,213,79,.3)'}">
+            <div class="row">
+              <b style="color:#ffd54f">🎮 ${esc(p.name)}</b>
+              <span class="pill paid">${p.device==='Phone'?'📱 Phone':'💻 PC'}</span>
+            </div>
+            <div style="font-size:13px;color:#00f0ff;font-weight:800">${esc(p.game_title)}</div>
+            <div style="font-size:12px;color:#86efac">📍 ${esc(fmtLoc(p))} • 🏆 Score: <b>${Number(p.score||0).toLocaleString()}</b></div>
+            ${p.status ? `<div style="font-size:11px;color:#cbd5e1">${esc(p.status)}</div>` : ''}
+            <button class="btn sm watch-btn" data-gid="${esc(p.game_id)}" data-pid="${esc(p.peer_id)}" style="background:linear-gradient(135deg,#22c55e,#10b981);color:#052e16;margin-top:4px">👁️ Watch Live Screen</button>
+          </div>
+        `).join('') : `
+          <div class="card" style="color:#cbd5e1">
+            <b>No one is inside a game at this exact second.</b>
+            <div style="font-size:12px;color:#94a3b8;margin-top:6px;line-height:1.5">
+              Whenever anyone opens any of your <b>40 games</b> or the <b>21+ Casino Lounge</b>, they automatically appear right here with their <b>Name, Game, City/State/Country, Live Score</b>, and a <b>👁️ Watch Live Screen</b> button!
+            </div>
+            <div style="margin-top:8px"><a href="/games/starlight-match/" target="_blank" class="btn sm cyan" style="text-decoration:none">🎮 Open a Game in New Tab to Test Live Watch →</a></div>
+          </div>
+        `}
+      </div>
+    `;
+    const rwb = wb.querySelector('#btnRefreshWatch');
+    if (rwb) rwb.onclick = () => loadDash(false);
+    const swStop = wb.querySelector('#btnStopWatch');
+    if (swStop) swStop.onclick = stopWatching;
+    wb.querySelectorAll('.watch-btn').forEach(btn => {
+      btn.onclick = () => startWatching(btn.dataset.gid, btn.dataset.pid);
+    });
+    if (watchingTarget) pollSpectateFrame();
+
+    // Full Visitor Locations, Traffic Sources & Search Keywords Analytics Panel (Full Dedicated Tab)
     const tb = document.getElementById('tabTraffic');
     tb.innerHTML = `
-      <h3 style="color:#ffd54f;margin-bottom:8px">🔍 Full Traffic, Referring Websites &amp; Search Keywords</h3>
+      <h3 style="color:#ffd54f;margin-bottom:8px">🌍 Visitor Locations (Cities, States &amp; Countries) &amp; Traffic</h3>
+      <div class="card" style="border-color:rgba(34,197,94,.45)">
+        <b style="color:#86efac">📍 Top Cities, States &amp; Countries Visiting Your Site</b>
+        ${vLocs.length ? vLocs.map(l => `<div class="row" style="border-bottom:1px solid rgba(148,163,184,.12);padding:6px 0"><span>📍 <b>${esc([l.city, l.region].filter(Boolean).join(', '))}</b> <span style="color:#94a3b8;font-size:11.5px">${esc(l.country || '')}</span></span><span class="pill paid">${l.visits} visits • ${l.unique_visitors} unique</span></div>`).join('') : '<div style="font-size:12px;color:#94a3b8">Locations appear automatically as visitors open any page or game.</div>'}
+      </div>
       <div class="card" style="border-color:rgba(0,240,255,.45)">
         <div class="row"><b>🔎 Exact Google &amp; Bing Search Keywords</b><span class="pill paid">VERIFIED</span></div>
         <div style="font-size:12px;color:#cbd5e1;line-height:1.5">
@@ -419,7 +489,7 @@
     (data.direct_messages || []).slice(0, 20).forEach(d => events.push({ ts:d.created_at, icon:'🔒', title:`PRIVATE DM: ${d.sender_name || 'User'} → ${d.receiver_name || 'Friend'}`, detail:d.text }));
     (data.custom_heroes || []).slice(0, 15).forEach(h => events.push({ ts:h.created_at, icon:'🦸', title:`CUSTOM HERO UPLOADED: ${h.hero_name}`, detail:`By ${h.username} (${h.power_theme})` }));
     (data.recent_scores || []).slice(0, 15).forEach(sc => events.push({ ts:sc.created_at, icon:'🏆', title:`NEW SCORE: ${sc.username} scored ${Number(sc.score).toLocaleString()}`, detail:`Game: ${sc.game_id} • Hero: ${sc.hero}` }));
-    (data.recent_visits || []).slice(0, 25).forEach(v => events.push({ ts:v.created_at, icon:v.device==='Phone'?'📱':'💻', title:`SITE VISIT (${v.device}) • ${v.source || 'Direct'}`, detail:`Visitor #${v.visitor_key.slice(0,6)} opened ${v.path}` + (v.keyword ? ` • 🔍 Keyword: "${v.keyword}"` : '') }));
+    (data.recent_visits || []).slice(0, 25).forEach(v => events.push({ ts:v.created_at, icon:v.device==='Phone'?'📱':'💻', title:`SITE VISIT (${v.device}) • 📍 ${fmtLoc(v)}`, detail:`Visitor #${v.visitor_key.slice(0,6)} opened ${v.path} (${v.source || 'Direct'})` + (v.keyword ? ` • 🔍 Keyword: "${v.keyword}"` : '') }));
     events.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     fb.innerHTML = `<div class="row" style="margin-bottom:8px"><h3 style="color:#ffd54f">📡 Live Site Activity Monitor (${events.length} Events)</h3><button class="btn sm cyan" id="btnJumpTraffic">🔍 View Sources &amp; Keywords</button></div>` +
       events.slice(0, 45).map(ev => `<div class="card"><div class="row"><b>${ev.icon} ${esc(ev.title)}</b><span style="font-size:11px;color:#94a3b8">${fmtTime(ev.ts)}</span></div><div style="font-size:12px;color:#cbd5e1">${esc(ev.detail)}</div></div>`).join('');
@@ -476,12 +546,56 @@
     loadDash();
   }
 
+  async function pollSpectateFrame() {
+    if (!watchingTarget) return;
+    const box = document.getElementById('spectateMonitorBox');
+    if (box) box.style.display = 'flex';
+    const r = await api(`/api/admin/spectate?game_id=${encodeURIComponent(watchingTarget.game_id)}&peer_id=${encodeURIComponent(watchingTarget.peer_id)}&_=${Date.now()}`);
+    const titleEl = document.getElementById('specTitle');
+    const metaEl = document.getElementById('specMeta');
+    const imgEl = document.getElementById('specImg');
+    const waitEl = document.getElementById('specWait');
+    const stEl = document.getElementById('specStatus');
+    if (!r.ok || !r.data || !r.data.active) {
+      if (titleEl) titleEl.textContent = 'Player left this game';
+      if (waitEl) { waitEl.style.display = 'block'; waitEl.textContent = 'Player disconnected or switched games. Tap Refresh Players to watch someone else.'; }
+      if (imgEl) imgEl.style.display = 'none';
+      return;
+    }
+    const d = r.data;
+    if (titleEl) titleEl.textContent = `${d.name} — ${d.game_title}`;
+    if (metaEl) metaEl.textContent = `📍 ${fmtLoc(d)} • ${d.device === 'Phone' ? '📱 Phone' : '💻 PC'} • 🏆 Score: ${Number(d.score||0).toLocaleString()} • Updated ${d.updated_ago}s ago`;
+    if (stEl) stEl.textContent = d.status ? `🎮 Live Status: ${d.status}` : '';
+    if (d.frame && imgEl) {
+      imgEl.src = d.frame;
+      imgEl.style.display = 'block';
+      if (waitEl) waitEl.style.display = 'none';
+    }
+  }
+  function startWatching(gid, pid) {
+    watchingTarget = { game_id: gid, peer_id: pid };
+    clearInterval(watchTimer);
+    pollSpectateFrame();
+    watchTimer = setInterval(pollSpectateFrame, 2000);
+    const box = document.getElementById('spectateMonitorBox');
+    if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function stopWatching() {
+    watchingTarget = null;
+    clearInterval(watchTimer);
+    watchTimer = null;
+    const box = document.getElementById('spectateMonitorBox');
+    if (box) box.style.display = 'none';
+  }
+
   function switchTab(t) {
     curTab = t;
-    ['feed','traffic','publish','chat','orders','users','episodes','heroes'].forEach(k => {
+    ['feed','watch','traffic','publish','chat','orders','users','episodes','heroes'].forEach(k => {
       document.getElementById('tab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== t);
     });
     document.querySelectorAll('.bnav').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+    if (t !== 'watch' && watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+    else if (t === 'watch' && watchingTarget && !watchTimer) { pollSpectateFrame(); watchTimer = setInterval(pollSpectateFrame, 2000); }
   }
   document.querySelectorAll('.bnav').forEach(b => b.onclick = () => switchTab(b.dataset.t));
   document.getElementById('btnRefreshNow').onclick = () => loadDash(false);

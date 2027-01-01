@@ -991,6 +991,14 @@ def init_db():
         token TEXT PRIMARY KEY,
         created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS ip_geo_cache (
+        ip TEXT PRIMARY KEY,
+        city TEXT DEFAULT '',
+        region TEXT DEFAULT '',
+        country TEXT DEFAULT '',
+        country_code TEXT DEFAULT '',
+        updated_at INTEGER NOT NULL
+    );
     """)
     # Safe column migrations for existing DBs
     for col_sql in [
@@ -1003,6 +1011,10 @@ def init_db():
         "ALTER TABLE visits ADD COLUMN referrer TEXT DEFAULT ''",
         "ALTER TABLE visits ADD COLUMN source TEXT DEFAULT 'Direct'",
         "ALTER TABLE visits ADD COLUMN keyword TEXT DEFAULT ''",
+        "ALTER TABLE visits ADD COLUMN city TEXT DEFAULT ''",
+        "ALTER TABLE visits ADD COLUMN region TEXT DEFAULT ''",
+        "ALTER TABLE visits ADD COLUMN country TEXT DEFAULT ''",
+        "ALTER TABLE visits ADD COLUMN country_code TEXT DEFAULT ''",
         "ALTER TABLE custom_heroes ADD COLUMN in_game_roster INTEGER DEFAULT 1",
         "ALTER TABLE custom_heroes ADD COLUMN movie_opt_in INTEGER DEFAULT 0",
         "ALTER TABLE custom_heroes ADD COLUMN movie_role_note TEXT DEFAULT ''",
@@ -1407,11 +1419,118 @@ def process_paid_merch_session(sess):
     return {"ok": True, "order_code": order_code, "printful": pf_res}
 
 
-# Thread-safe in-memory Global Drop-In Multiplayer Lobbies (ZERO room creation required!)
+# Thread-safe in-memory Global Drop-In Multiplayer Lobbies & Live Spectator Feed (ZERO room creation required!)
 MP_LOCK = threading.Lock()
 MP_LOBBIES = {}   # game_id -> { peer_id: { ... } }
 MP_CHATS = {}     # game_id -> [ { id, name, text, ts } ]
+MP_FRAMES = {}    # (game_id, peer_id) -> { frame, status, score, name, ts }
 MP_CHAT_SEQ = 0
+
+IP_GEO_LOCK = threading.Lock()
+IP_GEO_MEM = {}       # ip -> { city, region, country, country_code, updated_at }
+IP_GEO_INFLIGHT = set()
+GAME_TITLE_MAP = {g["id"]: g["title"] for g in GAMES}
+GAME_TITLE_MAP["casino-lounge"] = "Chicago Superhero Casino Lounge 777"
+
+
+def _is_public_ip(ip):
+    ip = (ip or "").strip()
+    if not ip or ip in ("127.0.0.1", "::1", "localhost", "local"):
+        return False
+    if ip.startswith(("10.", "192.168.", "127.", "169.254.", "fe80:", "fc", "fd")):
+        return False
+    if ip.startswith("172."):
+        try:
+            oct2 = int(ip.split(".")[1])
+            if 16 <= oct2 <= 31:
+                return False
+        except Exception:
+            pass
+    return True
+
+
+def _geo_lookup_worker(ip, vkey=None):
+    city = region = country = cc = ""
+    try:
+        for url in (f"https://ipwho.is/{urllib.parse.quote(ip)}", f"https://ipapi.co/{urllib.parse.quote(ip)}/json/"):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "GGK-Portal/1.0"})
+                with urllib.request.urlopen(req, timeout=4.5) as resp:
+                    payload = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                if payload.get("success") is False or payload.get("error"):
+                    continue
+                city = clean_text(payload.get("city", ""), 64)
+                region = clean_text(payload.get("region", "") or payload.get("region_name", ""), 64)
+                country = clean_text(payload.get("country", "") or payload.get("country_name", ""), 64)
+                cc = clean_text(payload.get("country_code", "") or payload.get("country_code_iso3", ""), 8).upper()[:2]
+                if city or region or country:
+                    break
+            except Exception:
+                continue
+        now_i = int(time.time())
+        if city or region or country:
+            with IP_GEO_LOCK:
+                IP_GEO_MEM[ip] = {"city": city, "region": region, "country": country, "country_code": cc, "updated_at": now_i}
+            try:
+                conn = db_conn()
+                conn.execute(
+                    "INSERT OR REPLACE INTO ip_geo_cache (ip, city, region, country, country_code, updated_at) VALUES (?,?,?,?,?,?)",
+                    (ip, city, region, country, cc, now_i),
+                )
+                if vkey:
+                    conn.execute(
+                        "UPDATE visits SET city=?, region=?, country=?, country_code=? WHERE visitor_key=? AND (city='' OR city IS NULL) AND created_at > ?",
+                        (city, region, country, cc, vkey, now_i - 3600),
+                    )
+                conn.commit()
+                conn.close()
+            except Exception:
+                pass
+            # Also enrich any active multiplayer session from this IP
+            with MP_LOCK:
+                for room in MP_LOBBIES.values():
+                    for p in room.values():
+                        if p.get("_ip") == ip:
+                            p["city"] = city
+                            p["region"] = region
+                            p["country"] = country
+    finally:
+        with IP_GEO_LOCK:
+            IP_GEO_INFLIGHT.discard(ip)
+
+
+def get_visitor_geo(ip, headers=None, vkey=None):
+    # 1. Instant Cloudflare geo headers if proxied
+    if headers:
+        cf_city = clean_text(headers.get("CF-IPCity", ""), 64)
+        cf_reg = clean_text(headers.get("CF-Region", ""), 64)
+        cf_cc = clean_text(headers.get("CF-IPCountry", ""), 8).upper()[:2]
+        if cf_city or (cf_cc and cf_cc not in ("XX", "T1")):
+            return {"city": cf_city, "region": cf_reg, "country": cf_cc, "country_code": cf_cc}
+    if not _is_public_ip(ip):
+        return {"city": "Local / Chicago", "region": "Illinois", "country": "United States", "country_code": "US"}
+    now_i = int(time.time())
+    with IP_GEO_LOCK:
+        cached = IP_GEO_MEM.get(ip)
+        if cached and now_i - cached.get("updated_at", 0) < 86400 * 30:
+            return cached
+    try:
+        conn = db_conn()
+        row = conn.execute("SELECT city, region, country, country_code, updated_at FROM ip_geo_cache WHERE ip=?", (ip,)).fetchone()
+        conn.close()
+        if row and now_i - int(row["updated_at"] or 0) < 86400 * 30:
+            d = {"city": row["city"] or "", "region": row["region"] or "", "country": row["country"] or "", "country_code": row["country_code"] or "", "updated_at": int(row["updated_at"] or 0)}
+            with IP_GEO_LOCK:
+                IP_GEO_MEM[ip] = d
+            return d
+    except Exception:
+        pass
+    # Trigger background non-blocking lookup so page load stays instant!
+    with IP_GEO_LOCK:
+        if ip not in IP_GEO_INFLIGHT:
+            IP_GEO_INFLIGHT.add(ip)
+            threading.Thread(target=_geo_lookup_worker, args=(ip, vkey), daemon=True).start()
+    return {"city": "", "region": "", "country": "", "country_code": ""}
 
 
 def mp_prune_locked(game_id, now_ts):
@@ -1421,7 +1540,35 @@ def mp_prune_locked(game_id, now_ts):
     stale = [pid for pid, p in room.items() if now_ts - p.get("ts", 0) > 15.0]
     for pid in stale:
         room.pop(pid, None)
+        MP_FRAMES.pop((game_id, pid), None)
     return room
+
+
+def get_active_live_players_list():
+    now_ts = time.time()
+    out = []
+    with MP_LOCK:
+        for gid in list(MP_LOBBIES.keys()):
+            room = mp_prune_locked(gid, now_ts)
+            for pid, p in room.items():
+                fr = MP_FRAMES.get((gid, pid))
+                has_frame = bool(fr and (now_ts - fr.get("ts", 0) < 25.0))
+                out.append({
+                    "game_id": gid,
+                    "game_title": GAME_TITLE_MAP.get(gid, gid),
+                    "peer_id": pid,
+                    "name": p.get("name", "Player"),
+                    "score": int(p.get("score", 0) or 0),
+                    "device": p.get("device", "PC"),
+                    "city": p.get("city", ""),
+                    "region": p.get("region", ""),
+                    "country": p.get("country", ""),
+                    "status": (fr.get("status", "") if fr else ""),
+                    "has_frame": has_frame,
+                    "updated_ago": max(0, int(now_ts - p.get("ts", now_ts))),
+                })
+    out.sort(key=lambda x: (not x["has_frame"], x["updated_ago"], -x["score"]))
+    return out
 
 
 class GGKHandler(BaseHTTPRequestHandler):
@@ -1551,25 +1698,26 @@ class GGKHandler(BaseHTTPRequestHandler):
             xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
             ip = xff or (self.client_address[0] if self.client_address else "local")
             vkey = hashlib.sha256(f"{ip}|{ua[:80]}".encode("utf-8")).hexdigest()[:16]
+            geo = get_visitor_geo(ip, self.headers, vkey=vkey)
             raw_ref = ref_override if ref_override is not None else (self.headers.get("Referer") or "")
             ref, source, keyword = self.parse_traffic_source(raw_ref, qs)
             now = int(time.time())
             conn = db_conn()
             # Avoid double-counting rapid reloads within 15s from same device/path
             recent = conn.execute(
-                "SELECT id, source, keyword FROM visits WHERE visitor_key=? AND path=? AND created_at > ? ORDER BY id DESC LIMIT 1",
+                "SELECT id, source, keyword, COALESCE(city,'') as city FROM visits WHERE visitor_key=? AND path=? AND created_at > ? ORDER BY id DESC LIMIT 1",
                 (vkey, path, now - 15),
             ).fetchone()
             if not recent:
                 conn.execute(
-                    "INSERT INTO visits (visitor_key, path, device, referrer, source, keyword, created_at) VALUES (?,?,?,?,?,?,?)",
-                    (vkey, path, device, ref, source, keyword, now),
+                    "INSERT INTO visits (visitor_key, path, device, referrer, source, keyword, city, region, country, country_code, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (vkey, path, device, ref, source, keyword, geo["city"], geo["region"], geo["country"], geo["country_code"], now),
                 )
                 conn.commit()
-            elif (source != "Direct" and recent["source"] == "Direct") or (keyword and not recent["keyword"]):
+            elif (source != "Direct" and recent["source"] == "Direct") or (keyword and not recent["keyword"]) or (geo["city"] and not recent["city"]):
                 conn.execute(
-                    "UPDATE visits SET referrer=?, source=?, keyword=? WHERE id=?",
-                    (ref or "", source, keyword, recent["id"]),
+                    "UPDATE visits SET referrer=?, source=?, keyword=?, city=CASE WHEN city='' THEN ? ELSE city END, region=CASE WHEN region='' THEN ? ELSE region END, country=CASE WHEN country='' THEN ? ELSE country END, country_code=CASE WHEN country_code='' THEN ? ELSE country_code END WHERE id=?",
+                    (ref or "", source, keyword, geo["city"], geo["region"], geo["country"], geo["country_code"], recent["id"]),
                 )
                 conn.commit()
             conn.close()
@@ -1874,6 +2022,40 @@ class GGKHandler(BaseHTTPRequestHandler):
             self.wfile.write(data)
             return
 
+        if path == "/api/admin/live-players":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            return self.send_json({"ok": True, "players": get_active_live_players_list()})
+
+        if path == "/api/admin/spectate":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            gid = clean_text((qs.get("game_id", [""])[0] or ""), 48).lower()
+            pid = clean_text((qs.get("peer_id", [""])[0] or ""), 48)
+            now_ts = time.time()
+            with MP_LOCK:
+                p = (MP_LOBBIES.get(gid) or {}).get(pid)
+                fr = MP_FRAMES.get((gid, pid))
+                if not p and not fr:
+                    return self.send_json({"ok": False, "active": False, "error": "Player is no longer in this game"})
+                frame_url = fr.get("frame", "") if (fr and now_ts - fr.get("ts", 0) < 30.0) else ""
+                return self.send_json({
+                    "ok": True,
+                    "active": True,
+                    "game_id": gid,
+                    "game_title": GAME_TITLE_MAP.get(gid, gid),
+                    "peer_id": pid,
+                    "name": (p.get("name") if p else (fr.get("name") if fr else "Player")),
+                    "score": int((p.get("score") if p else (fr.get("score") if fr else 0)) or 0),
+                    "device": (p.get("device", "PC") if p else "PC"),
+                    "city": (p.get("city", "") if p else ""),
+                    "region": (p.get("region", "") if p else ""),
+                    "country": (p.get("country", "") if p else ""),
+                    "status": (fr.get("status", "") if fr else ""),
+                    "frame": frame_url,
+                    "updated_ago": max(0, int(now_ts - (fr.get("ts") if fr else p.get("ts", now_ts)))),
+                })
+
         if path == "/api/admin/overview":
             if not self.is_admin():
                 return self.send_json({"error": "Founder PIN required"}, 401)
@@ -1889,7 +2071,8 @@ class GGKHandler(BaseHTTPRequestHandler):
                    ORDER BY d.id DESC LIMIT 120"""
             ).fetchall()]
             heroes = [dict(r) for r in conn.execute("SELECT id, username, hero_name, power_theme, tagline, image_url, COALESCE(in_game_roster, 1) as in_game_roster, COALESCE(movie_opt_in, 0) as movie_opt_in, COALESCE(movie_role_note, '') as movie_role_note, COALESCE(consent_accepted, 0) as consent_accepted, COALESCE(consent_at, 0) as consent_at, created_at FROM custom_heroes ORDER BY id DESC LIMIT 60").fetchall()]
-            recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, COALESCE(referrer,'') as referrer, COALESCE(NULLIF(source,''),'Direct') as source, COALESCE(keyword,'') as keyword, created_at FROM visits ORDER BY id DESC LIMIT 60").fetchall()]
+            recent_visits = [dict(r) for r in conn.execute("SELECT visitor_key, path, device, COALESCE(referrer,'') as referrer, COALESCE(NULLIF(source,''),'Direct') as source, COALESCE(keyword,'') as keyword, COALESCE(city,'') as city, COALESCE(region,'') as region, COALESCE(country,'') as country, COALESCE(country_code,'') as country_code, created_at FROM visits ORDER BY id DESC LIMIT 60").fetchall()]
+            visitor_locations = [dict(r) for r in conn.execute("SELECT COALESCE(NULLIF(city,''),'Unknown City') as city, COALESCE(region,'') as region, COALESCE(country,'') as country, COALESCE(country_code,'') as country_code, COUNT(*) as visits, COUNT(DISTINCT visitor_key) as unique_visitors, MAX(created_at) as last_seen FROM visits WHERE COALESCE(city,'') != '' OR COALESCE(country,'') != '' GROUP BY city, region, country, country_code ORDER BY visits DESC LIMIT 30").fetchall()]
             traffic_sources = [dict(r) for r in conn.execute("SELECT COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt FROM visits GROUP BY COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 20").fetchall()]
             referring_websites = [dict(r) for r in conn.execute("SELECT CASE WHEN referrer IS NULL OR referrer = '' THEN 'Direct (Typed URL / Bookmark / App)' ELSE referrer END as website, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits GROUP BY website, source ORDER BY cnt DESC LIMIT 25").fetchall()]
             search_keywords = [dict(r) for r in conn.execute("SELECT keyword, COALESCE(NULLIF(source,''),'Direct') as source, COUNT(*) as cnt, MAX(created_at) as last_seen FROM visits WHERE keyword IS NOT NULL AND keyword != '' GROUP BY keyword, COALESCE(NULLIF(source,''),'Direct') ORDER BY cnt DESC LIMIT 30").fetchall()]
@@ -1905,6 +2088,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             h_cnt = conn.execute("SELECT COUNT(*) FROM custom_heroes").fetchone()[0]
             conn.close()
             vstats = self.get_visit_stats()
+            live_players = get_active_live_players_list()
             return self.send_json({
                 "stats": {
                     "users": u_cnt, "vips": v_cnt, "orders": o_cnt, "order_revenue_cents": o_rev,
@@ -1912,6 +2096,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                     "visits_total": vstats["total"], "visits_unique": vstats["unique"],
                     "visits_today": vstats["today"], "online_now": vstats["online"],
                     "visits_mobile": vstats["mobile"], "visits_pc": vstats["pc"],
+                    "live_players_now": len(live_players),
                 },
                 "users": users,
                 "orders": orders,
@@ -1919,6 +2104,8 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "direct_messages": dms,
                 "custom_heroes": heroes,
                 "recent_visits": recent_visits,
+                "visitor_locations": visitor_locations,
+                "live_players": live_players,
                 "traffic_sources": traffic_sources,
                 "referring_websites": referring_websites,
                 "search_keywords": search_keywords,
@@ -2504,6 +2691,8 @@ class GGKHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def serve_game_html_with_og(self, file_path, game_id):
+        if not getattr(self, "_head_only", False):
+            self.record_visit(f"/games/{game_id}/")
         try:
             with open(file_path, "r", encoding="utf-8") as fh:
                 html = fh.read()
@@ -2573,6 +2762,11 @@ class GGKHandler(BaseHTTPRequestHandler):
             user = self.get_current_user()
             name = user["username"] if user else (clean_text(data.get("name", ""), 22) or f"Hero-{pid[-4:].upper()}")
             hero = clean_text(data.get("hero", "king"), 24)
+            ua = (self.headers.get("User-Agent") or "").lower()
+            device = "Phone" if any(k in ua for k in ("mobile", "android", "iphone", "ipad")) else "PC"
+            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            ip = xff or (self.client_address[0] if self.client_address else "local")
+            geo = get_visitor_geo(ip, self.headers)
             try:
                 score = int(float(data.get("score", 0) or 0))
             except Exception:
@@ -2594,12 +2788,50 @@ class GGKHandler(BaseHTTPRequestHandler):
                     "tier": user["tier"] if user else "free",
                     "score": score,
                     "x": px, "y": py, "z": pz, "ry": ry,
+                    "device": device,
+                    "city": geo["city"],
+                    "region": geo["region"],
+                    "country": geo["country"],
+                    "_ip": ip,
                     "ts": now_ts,
                 }
                 mp_prune_locked(gid, now_ts)
-                players = sorted(room.values(), key=lambda r: (-r["score"], r["name"]))[:24]
+                players = [
+                    {k: v for k, v in r.items() if k != "_ip"}
+                    for r in sorted(room.values(), key=lambda r: (-r["score"], r["name"]))[:24]
+                ]
                 chats = list(MP_CHATS.get(gid, []))[-10:]
             return self.send_json({"ok": True, "game_id": gid, "you": name, "count": len(players), "players": players, "chats": chats})
+
+        if path == "/api/mp/frame":
+            gid = clean_text(data.get("game_id", ""), 48).lower()
+            pid = clean_text(data.get("peer_id", ""), 48)
+            frame = str(data.get("frame", "") or "")
+            status_txt = clean_text(data.get("status", ""), 140)
+            if not gid or not pid:
+                return self.send_json({"error": "game_id and peer_id required"}, 400)
+            if frame and (not frame.startswith(("data:image/jpeg;base64,", "data:image/png;base64,")) or len(frame) > 120000):
+                frame = ""
+            user = self.get_current_user()
+            name = user["username"] if user else (clean_text(data.get("name", ""), 22) or f"Hero-{pid[-4:].upper()}")
+            try:
+                score = int(float(data.get("score", 0) or 0))
+            except Exception:
+                score = 0
+            now_ts = time.time()
+            with MP_LOCK:
+                MP_FRAMES[(gid, pid)] = {
+                    "frame": frame,
+                    "status": status_txt,
+                    "score": score,
+                    "name": name,
+                    "ts": now_ts,
+                }
+                # Prune old frames (>30s)
+                if len(MP_FRAMES) > 64:
+                    for k in [k for k, v in MP_FRAMES.items() if now_ts - v.get("ts", 0) > 30.0]:
+                        MP_FRAMES.pop(k, None)
+            return self.send_json({"ok": True})
 
         if path == "/api/mp/chat":
             global MP_CHAT_SEQ

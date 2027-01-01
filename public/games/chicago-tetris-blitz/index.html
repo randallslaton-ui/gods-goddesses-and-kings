@@ -5,83 +5,326 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>🏙️ Willis Tower Block Drop — Gods, Goddesses &amp; Kings</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
-  body{background:radial-gradient(circle at 50% 0%,#0c2d48,#060918 65%,#03040c);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 12px 24px;overflow-x:hidden}
-  h1{color:#fde047;font-size:clamp(20px,3.8vw,32px);text-align:center;text-shadow:0 2px 14px rgba(250,204,21,.4);margin-bottom:4px}
-  .sub{color:#cbd5e1;font-size:13px;text-align:center;margin-bottom:10px;max-width:680px}
-  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
-  .pill{background:rgba(10,15,35,.9);border:1.5px solid rgba(250,204,21,.5);border-radius:12px;padding:6px 14px;font-weight:900;font-size:13.5px;color:#fde047}
-  canvas{background:#050816;border:3px solid #00f0ff;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.7),0 0 26px rgba(0,240,255,.35);max-width:100%;touch-action:none}
-  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
-  .btn{background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:12px;padding:10px 20px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #78350f}
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-drag:none}
+  html,body{
+    width:100%;height:100vh;height:100dvh;max-height:100dvh;overflow:hidden;
+    background:radial-gradient(circle at 50% 0%,#0c2d48,#060918 65%,#03040c);
+    color:#fff;font-family:'Segoe UI',system-ui,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 8px 8px;
+  }
+  .shell{
+    width:100%;max-width:460px;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;
+  }
+  h1{color:#fde047;font-size:clamp(17px,3.2vw,23px);text-align:center;text-shadow:0 2px 12px rgba(250,204,21,.45);line-height:1.1}
+  .hud{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;width:100%}
+  .pill{background:rgba(10,15,35,.92);border:1.5px solid rgba(250,204,21,.5);border-radius:10px;padding:4px 10px;font-weight:900;font-size:12px;color:#fde047}
+  .stage-row{
+    flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;
+  }
+  .board-box{
+    height:100%;max-height:min(540px,calc(100dvh - 175px));aspect-ratio:10/18;position:relative;
+    display:flex;align-items:center;justify-content:center;
+  }
+  canvas#cv{
+    width:100%;height:100%;background:#050816;border:3px solid #00f0ff;border-radius:14px;
+    box-shadow:0 10px 28px rgba(0,0,0,.7),0 0 22px rgba(0,240,255,.35);touch-action:none;display:block;
+  }
+  .side-col{display:flex;flex-direction:column;gap:8px;align-items:center}
+  .next-card{
+    background:rgba(10,15,35,.92);border:1.5px solid rgba(0,240,255,.45);border-radius:12px;padding:6px;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  .next-card span{font-size:10px;font-weight:900;color:#67e8f9;letter-spacing:1px}
+  canvas#nextCv{background:#040714;border-radius:8px;display:block}
+  .ov{
+    position:absolute;inset:0;background:rgba(5,8,22,.86);border-radius:14px;
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;z-index:10;
+  }
+  .bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;max-width:420px;flex-shrink:0}
+  .btn{
+    background:linear-gradient(135deg,#fde047,#f59e0b);color:#050814;border:none;border-radius:11px;
+    padding:10px 6px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 3px 0 #78350f;
+    touch-action:manipulation;
+  }
   .btn:active{transform:translateY(2px)}
-  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6)}
+  .btn.cyan{background:linear-gradient(135deg,#00f0ff,#3b82f6);color:#030712}
+  .btn.purple{background:linear-gradient(135deg,#c084fc,#7c3aed);color:#fff}
   .btn.red{background:linear-gradient(135deg,#f43f5e,#be123c);color:#fff}
-  .msg{margin-top:8px;min-height:24px;font-weight:800;font-size:14px;color:#67e8f9;text-align:center}
-  
+  .btn.sm{padding:5px 10px;font-size:11.5px;border-radius:9px}
+  .msg{font-weight:800;font-size:12px;color:#67e8f9;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 </style>
 </head>
 <body>
-<h1>🏙️ Willis Tower Block Drop</h1>
-<p class="sub">Stack & clear glowing neon skyscraper floors! Left/Right = Move, Up = Rotate, Down = Soft Drop, Space = Hard Drop!</p>
-<div class="hud"><div class="pill">🏆 SCORE: <span id="sc">0</span></div><div class="pill" style="color:#00f0ff">🧱 LINES: <span id="ln">0</span></div><div class="pill" style="color:#c084fc">⚡ LEVEL: <span id="lv">1</span></div></div>
-<canvas id="cv" width="300" height="540"></canvas>
-<div class="bar"><button class="btn" id="btnStart">▶ PLAY</button><button class="btn cyan" id="bL">◀</button><button class="btn cyan" id="bRot">↻</button><button class="btn cyan" id="bR">▶</button><button class="btn red" id="bDrop">⬇ DROP</button></div>
-<div class="msg" id="msg">Clear 4 lines at once for a Chicago Skyscraper Blast!</div>
+<div class="shell">
+  <h1>🏙️ Willis Tower Block Drop</h1>
+  <div class="hud">
+    <div class="pill">🏆 <span id="uScore">0</span></div>
+    <div class="pill" style="color:#00f0ff">🧱 LINES: <span id="ln">0</span></div>
+    <div class="pill" style="color:#c084fc">⚡ LVL: <span id="lv">1</span></div>
+    <button class="btn sm" id="btnPause">⏸ PAUSE</button>
+    <button class="btn sm cyan" id="btnRestart">🔄 NEW</button>
+  </div>
+
+  <div class="stage-row">
+    <div class="board-box">
+      <canvas id="cv" width="300" height="540"></canvas>
+      <div class="ov" id="gameOverOv">
+        <div style="font-size:24px;font-weight:900;color:#fde047" id="ovTitle">🏙️ TOWER COMPLETE!</div>
+        <div style="font-size:14px;color:#e2e8f0;font-weight:700" id="ovSub">Score saved!</div>
+        <button class="btn" id="btnPlayAgain" style="padding:11px 22px;font-size:15px">▶ PLAY AGAIN</button>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="next-card">
+        <span>NEXT</span>
+        <canvas id="nextCv" width="84" height="84"></canvas>
+      </div>
+      <div style="font-size:10px;color:#94a3b8;text-align:center;max-width:92px;line-height:1.35">
+        <b style="color:#fde047">PC:</b> Arrows / WASD + Space<br>
+        <b style="color:#00f0ff">Touch:</b> Swipe or Buttons
+      </div>
+    </div>
+  </div>
+
+  <div class="msg" id="msg">Stack glowing neon blocks — clear 4 lines at once for a Chicago Skyscraper Blast!</div>
+
+  <div class="bar">
+    <button class="btn cyan" id="bL">◀</button>
+    <button class="btn purple" id="bRot">↻ ROT</button>
+    <button class="btn cyan" id="bDown">▼</button>
+    <button class="btn cyan" id="bR">▶</button>
+    <button class="btn red" id="bDrop">⬇ DROP</button>
+  </div>
+</div>
+
 <script src="/assets/js/ggk-voice-sfx.js"></script>
 <script>
 function ggkPostScore(gid, sc, hero){
   if (sc <= 0) return;
-  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Willis Builder'})}).catch(()=>{});
 }
 (()=>{
-  const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=10,H=18,S=30;
-  const SHAPES=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
-  const COLS=['#00f0ff','#fde047','#c084fc','#f59e0b','#3b82f6','#22c55e','#f43f5e'];
-  let grid,cur,score=0,lines=0,level=1,running=false,timer=0,last=0;
-  function newPiece(){const i=Math.floor(Math.random()*SHAPES.length);return{m:SHAPES[i].map(r=>[...r]),c:COLS[i],x:3,y:0};}
-  function collide(p,ox=0,oy=0,m=p.m){
-    for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x]){
-      const nx=p.x+x+ox,ny=p.y+y+oy;
-      if(nx<0||nx>=W||ny>=H||(ny>=0&&grid[ny][nx]))return true;
-    }return false;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const ncv = document.getElementById('nextCv'), nctx = ncv.getContext('2d');
+  const W = 10, H = 18, S = 30;
+  const SHAPES = [
+    [[1,1,1,1]],
+    [[1,1],[1,1]],
+    [[0,1,0],[1,1,1]],
+    [[1,0,0],[1,1,1]],
+    [[0,0,1],[1,1,1]],
+    [[1,1,0],[0,1,1]],
+    [[0,1,1],[1,1,0]]
+  ];
+  const COLS = ['#00f0ff','#fde047','#c084fc','#f59e0b','#3b82f6','#22c55e','#f43f5e'];
+  let grid, cur, nextP, score = 0, lines = 0, level = 1, running = false, paused = false, timer = 0, last = 0;
+
+  function makePiece(){
+    const i = Math.floor(Math.random() * SHAPES.length);
+    const m = SHAPES[i].map(r => [...r]);
+    return { m, c: COLS[i], x: Math.floor((W - m[0].length) / 2), y: 0 };
   }
-  function merge(){cur.m.forEach((r,y)=>r.forEach((v,x)=>{if(v&&cur.y+y>=0)grid[cur.y+y][cur.x+x]=cur.c;}));}
+  function collide(p, ox = 0, oy = 0, m = p.m){
+    for (let y = 0; y < m.length; y++) {
+      for (let x = 0; x < m[y].length; x++) {
+        if (!m[y][x]) continue;
+        const nx = p.x + x + ox, ny = p.y + y + oy;
+        if (nx < 0 || nx >= W || ny >= H || (ny >= 0 && grid[ny][nx])) return true;
+      }
+    }
+    return false;
+  }
+  function merge(){
+    cur.m.forEach((r, y) => r.forEach((v, x) => {
+      if (v && cur.y + y >= 0 && cur.y + y < H) grid[cur.y + y][cur.x + x] = cur.c;
+    }));
+  }
   function sweep(){
-    let cleared=0;
-    for(let y=H-1;y>=0;y--){if(grid[y].every(v=>v)){grid.splice(y,1);grid.unshift(Array(W).fill(0));cleared++;y++;}}
-    if(cleared){lines+=cleared;score+=[0,150,400,900,2000][cleared]*level;level=1+Math.floor(lines/8);
-      if(window.GGKVoice)GGKVoice.sfx(cleared>=4?'victory':'coin');updateHud();}
-  }
-  function updateHud(){document.getElementById('sc').textContent=score;document.getElementById('ln').textContent=lines;document.getElementById('lv').textContent=level;}
-  function drop(){
-    if(!running)return;
-    if(!collide(cur,0,1)){cur.y++;return;}
-    merge();sweep();cur=newPiece();
-    if(collide(cur,0,0)){running=false;document.getElementById('msg').textContent=`🏙️ Tower Complete! Score: ${score} saved!`;if(window.GGKVoice)GGKVoice.sfx('gameover');ggkPostScore('chicago-tetris-blitz',score,'Willis Builder');}
-  }
-  function rotate(){const m=cur.m[0].map((_,i)=>cur.m.map(r=>r[i]).reverse());if(!collide(cur,0,0,m))cur.m=m;}
-  function draw(){
-    ctx.fillStyle='#050816';ctx.fillRect(0,0,300,540);
-    ctx.strokeStyle='rgba(255,255,255,.06)';
-    for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*S,0);ctx.lineTo(x*S,540);ctx.stroke();}
-    for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*S);ctx.lineTo(300,y*S);ctx.stroke();}
-    if(grid)grid.forEach((r,y)=>r.forEach((c,x)=>{if(c){ctx.fillStyle=c;ctx.fillRect(x*S+1,y*S+1,S-2,S-2);}}));
-    if(cur){
-      let gy=cur.y;while(!collide(cur,0,gy-cur.y+1))gy++;
-      cur.m.forEach((r,y)=>r.forEach((v,x)=>{if(v){ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect((cur.x+x)*S+2,(gy+y)*S+2,S-4,S-4);}}));
-      cur.m.forEach((r,y)=>r.forEach((v,x)=>{if(v){ctx.fillStyle=cur.c;ctx.fillRect((cur.x+x)*S+1,(cur.y+y)*S+1,S-2,S-2);}}));
+    let cleared = 0;
+    for (let y = H - 1; y >= 0; y--) {
+      if (grid[y].every(v => v)) {
+        grid.splice(y, 1);
+        grid.unshift(Array(W).fill(0));
+        cleared++;
+        y++;
+      }
+    }
+    if (cleared) {
+      lines += cleared;
+      const pts = [0, 150, 400, 900, 2000][Math.min(4, cleared)] * level;
+      score += pts;
+      level = 1 + Math.floor(lines / 8);
+      document.getElementById('msg').textContent = cleared >= 4
+        ? `⚡ 4-LINE SKYSCRAPER BLAST!! +${pts} PTS!`
+        : `✨ Cleared ${cleared} line${cleared>1?'s':''}! +${pts} PTS!`;
+      if (window.GGKVoice) GGKVoice.sfx(cleared >= 4 ? 'victory' : 'coin');
+      updateHud();
     }
   }
-  function loop(t){if(!last)last=t;const dt=t-last;last=t;if(running){timer+=dt;if(timer>Math.max(110,560-level*45)){timer=0;drop();}}draw();requestAnimationFrame(loop);}
-  function start(){grid=Array.from({length:H},()=>Array(W).fill(0));cur=newPiece();score=0;lines=0;level=1;running=true;updateHud();document.getElementById('msg').textContent='Build & clear lines!';if(window.GGKVoice)GGKVoice.sfx('start');}
-  document.getElementById('btnStart').onclick=start;
-  document.getElementById('bL').onclick=()=>{if(running&&!collide(cur,-1,0))cur.x--;};
-  document.getElementById('bR').onclick=()=>{if(running&&!collide(cur,1,0))cur.x++;};
-  document.getElementById('bRot').onclick=()=>{if(running)rotate();};
-  document.getElementById('bDrop').onclick=()=>{if(!running)return;while(!collide(cur,0,1))cur.y++;drop();};
-  window.addEventListener('keydown',e=>{if(!running)return;if(e.key==='ArrowLeft'){e.preventDefault();if(!collide(cur,-1,0))cur.x--;}else if(e.key==='ArrowRight'){e.preventDefault();if(!collide(cur,1,0))cur.x++;}else if(e.key==='ArrowUp'){e.preventDefault();rotate();}else if(e.key==='ArrowDown'){e.preventDefault();drop();}else if(e.key===' '){e.preventDefault();while(!collide(cur,0,1))cur.y++;drop();}});
-  grid=Array.from({length:H},()=>Array(W).fill(0));requestAnimationFrame(loop);
+  function updateHud(){
+    document.getElementById('uScore').textContent = score.toLocaleString();
+    document.getElementById('ln').textContent = lines;
+    document.getElementById('lv').textContent = level;
+  }
+  function drawNext(){
+    nctx.fillStyle = '#040714';
+    nctx.fillRect(0, 0, ncv.width, ncv.height);
+    if (!nextP) return;
+    const bs = 18;
+    const pw = nextP.m[0].length * bs, ph = nextP.m.length * bs;
+    const ox = (ncv.width - pw) / 2, oy = (ncv.height - ph) / 2;
+    nextP.m.forEach((r, y) => r.forEach((v, x) => {
+      if (!v) return;
+      nctx.fillStyle = nextP.c;
+      nctx.fillRect(ox + x * bs + 1, oy + y * bs + 1, bs - 2, bs - 2);
+      nctx.fillStyle = 'rgba(255,255,255,.35)';
+      nctx.fillRect(ox + x * bs + 2, oy + y * bs + 2, bs - 4, 4);
+    }));
+  }
+  function spawnNext(){
+    cur = nextP || makePiece();
+    nextP = makePiece();
+    drawNext();
+    if (collide(cur, 0, 0)) {
+      running = false;
+      document.getElementById('ovTitle').textContent = '🏙️ TOWER COMPLETE!';
+      document.getElementById('ovSub').textContent = `Final Score: ${score.toLocaleString()} • Lines: ${lines} • Level ${level}`;
+      document.getElementById('gameOverOv').style.display = 'flex';
+      document.getElementById('msg').textContent = `🏙️ Tower Complete! Score: ${score.toLocaleString()} saved!`;
+      if (window.GGKVoice) GGKVoice.sfx('gameover');
+      ggkPostScore('chicago-tetris-blitz', score, 'Willis Builder');
+    }
+  }
+  function stepDown(){
+    if (!running || paused) return;
+    if (!collide(cur, 0, 1)) { cur.y++; return; }
+    merge();
+    sweep();
+    spawnNext();
+  }
+  function hardDrop(){
+    if (!running || paused) return;
+    let moved = 0;
+    while (!collide(cur, 0, 1)) { cur.y++; moved++; }
+    score += moved * 2;
+    updateHud();
+    merge();
+    sweep();
+    spawnNext();
+    if (window.GGKVoice) GGKVoice.sfx('hit');
+  }
+  function moveX(dx){
+    if (!running || paused) return;
+    if (!collide(cur, dx, 0)) cur.x += dx;
+  }
+  function rotate(){
+    if (!running || paused) return;
+    const m = cur.m[0].map((_, i) => cur.m.map(r => r[i]).reverse());
+    // Wall-kick offsets so rotating near edges always feels smooth!
+    for (const kick of [0, -1, 1, -2, 2]) {
+      if (!collide(cur, kick, 0, m)) {
+        cur.x += kick;
+        cur.m = m;
+        return;
+      }
+    }
+  }
+  function drawBlock(x, y, col, alpha = 1){
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = col;
+    ctx.fillRect(x * S + 1, y * S + 1, S - 2, S - 2);
+    ctx.fillStyle = 'rgba(255,255,255,.32)';
+    ctx.fillRect(x * S + 2, y * S + 2, S - 4, 5);
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.fillRect(x * S + 2, (y + 1) * S - 5, S - 4, 3);
+    ctx.globalAlpha = 1;
+  }
+  function draw(){
+    ctx.fillStyle = '#050816';
+    ctx.fillRect(0, 0, 300, 540);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    for (let x = 0; x <= W; x++) { ctx.beginPath(); ctx.moveTo(x * S, 0); ctx.lineTo(x * S, 540); ctx.stroke(); }
+    for (let y = 0; y <= H; y++) { ctx.beginPath(); ctx.moveTo(0, y * S); ctx.lineTo(300, y * S); ctx.stroke(); }
+    if (grid) grid.forEach((r, y) => r.forEach((c, x) => { if (c) drawBlock(x, y, c, 1); }));
+    if (cur && running) {
+      let gy = cur.y;
+      while (!collide(cur, 0, gy - cur.y + 1)) gy++;
+      cur.m.forEach((r, y) => r.forEach((v, x) => {
+        if (v) {
+          ctx.fillStyle = 'rgba(255,255,255,.15)';
+          ctx.fillRect((cur.x + x) * S + 2, (gy + y) * S + 2, S - 4, S - 4);
+        }
+      }));
+      cur.m.forEach((r, y) => r.forEach((v, x) => { if (v) drawBlock(cur.x + x, cur.y + y, cur.c, 1); }));
+    }
+  }
+  function loop(t){
+    if (!last) last = t;
+    const dt = Math.min(100, t - last);
+    last = t;
+    if (running && !paused) {
+      timer += dt;
+      const speed = Math.max(150, 620 - (level - 1) * 48);
+      if (timer >= speed) { timer = 0; stepDown(); }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  function start(silent = false){
+    grid = Array.from({ length: H }, () => Array(W).fill(0));
+    score = 0; lines = 0; level = 1; timer = 0; paused = false; running = true;
+    document.getElementById('gameOverOv').style.display = 'none';
+    document.getElementById('btnPause').textContent = '⏸ PAUSE';
+    nextP = makePiece();
+    spawnNext();
+    updateHud();
+    document.getElementById('msg').textContent = 'Arrows/WASD or Buttons to play • Space/DROP slams block!';
+    if (!silent && window.GGKVoice) GGKVoice.sfx('start');
+  }
+
+  document.getElementById('btnRestart').onclick = () => start(false);
+  document.getElementById('btnPlayAgain').onclick = () => start(false);
+  document.getElementById('btnPause').onclick = () => {
+    if (!running) { start(false); return; }
+    paused = !paused;
+    document.getElementById('btnPause').textContent = paused ? '▶ RESUME' : '⏸ PAUSE';
+    document.getElementById('msg').textContent = paused ? '⏸ Game Paused — tap RESUME!' : 'Back in action!';
+  };
+  document.getElementById('bL').onclick = () => moveX(-1);
+  document.getElementById('bR').onclick = () => moveX(1);
+  document.getElementById('bRot').onclick = () => rotate();
+  document.getElementById('bDown').onclick = () => { stepDown(); score += 1; updateHud(); };
+  document.getElementById('bDrop').onclick = () => hardDrop();
+
+  // Touch swipe & tap directly on canvas!
+  let touchStart = null;
+  cv.addEventListener('pointerdown', e => { touchStart = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+  cv.addEventListener('pointerup', e => {
+    if (!touchStart) return;
+    const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.hypot(dx, dy) < 18) { rotate(); return; }
+    if (Math.abs(dx) > Math.abs(dy)) moveX(dx > 0 ? 1 : -1);
+    else if (dy > 45) hardDrop();
+    else if (dy > 18) stepDown();
+    else rotate();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (!running) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); moveX(-1); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); moveX(1); }
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); rotate(); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); stepDown(); score += 1; updateHud(); }
+    else if (k === ' ') { e.preventDefault(); hardDrop(); }
+    else if (k === 'p' || k === 'P') { document.getElementById('btnPause').click(); }
+  });
+
+  // Auto-start immediately so blocks are falling the second you open the game!
+  start(true);
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>

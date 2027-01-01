@@ -28,6 +28,139 @@
   let activeScene = null;
   let panelOpen = false;
 
+  // --- Live Founder Spectator Broadcaster (Game Canvas / Board Only, ~1 frame every 2.5s) ---
+  let lastSpecFrameAt = 0;
+  let latestWebGLDataUrl = '';
+  let specCanvas = null, specCtx = null;
+
+  function getSpecCanvas() {
+    if (!specCanvas) {
+      specCanvas = document.createElement('canvas');
+      specCanvas.width = 320;
+      specCanvas.height = 180;
+      specCtx = specCanvas.getContext('2d');
+    }
+    return { cv: specCanvas, ctx: specCtx };
+  }
+
+  function readLiveStatus() {
+    const ids = ['bossName', 'log', 'msg', 'slotMsg', 'bjMsg', 'rlMsg', 'pkMsg', 'uiCombo', 'status'];
+    const parts = [];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && el.textContent) {
+        const t = el.textContent.trim().replace(/\s+/g, ' ');
+        if (t && !parts.includes(t)) parts.push(t.slice(0, 64));
+        if (parts.length >= 2) break;
+      }
+    }
+    return parts.join(' • ').slice(0, 130);
+  }
+
+  function captureLiveFrameDataUrl() {
+    try {
+      // 1. Fresh WebGL frame captured directly inside THREE.WebGLRenderer.render hook!
+      if (latestWebGLDataUrl) {
+        const out = latestWebGLDataUrl;
+        latestWebGLDataUrl = '';
+        return out;
+      }
+      const { cv, ctx } = getSpecCanvas();
+      // 2. Find largest visible non-FX 2D game <canvas>
+      const canvases = [...document.querySelectorAll('canvas')].filter(c => {
+        if (c.id === 'fxCv') return false;
+        const r = c.getBoundingClientRect();
+        return r.width >= 140 && r.height >= 120 && c.width > 0 && c.height > 0;
+      });
+      if (canvases.length) {
+        canvases.sort((a, b) => (b.width * b.height) - (a.width * a.height));
+        const src = canvases[0];
+        ctx.fillStyle = '#050814';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        const scale = Math.min(cv.width / src.width, cv.height / src.height);
+        const dw = src.width * scale, dh = src.height * scale;
+        ctx.drawImage(src, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        return cv.toDataURL('image/jpeg', 0.56);
+      }
+      // 3. DOM-based board games (e.g., Shadow Titan Gem Blast, Solitaire, Mahjong, Chess, Casino)
+      ctx.fillStyle = '#0b1026';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      const grad = ctx.createLinearGradient(0, 0, 320, 180);
+      grad.addColorStop(0, '#1e1b4b'); grad.addColorStop(1, '#090d20');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 320, 180);
+
+      // Live mini 8x8 Gem Grid preview if playing Shadow Titan Gem Blast!
+      const gems = document.querySelectorAll('#board .tile');
+      if (gems.length === 64) {
+        const pal = { c0: '#ef4444', c1: '#f59e0b', c2: '#22c55e', c3: '#0284c7', c4: '#a855f7', c5: '#f97316' };
+        const bx = 148, by = 14, cell = 19;
+        ctx.fillStyle = 'rgba(15,23,42,0.85)';
+        ctx.fillRect(bx - 4, by - 4, cell * 8 + 8, cell * 8 + 8);
+        gems.forEach((t, i) => {
+          const r = Math.floor(i / 8), c = i % 8;
+          const g = t.querySelector('.gem');
+          let col = '#334155';
+          if (g) {
+            if (g.classList.contains('sp-bomb')) col = '#fde047';
+            else { for (const k in pal) if (g.classList.contains(k)) col = pal[k]; }
+          }
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(bx + c * cell + cell / 2, by + r * cell + cell / 2, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px Segoe UI';
+        ctx.fillText('SHADOW TITAN BLAST', 10, 28);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Segoe UI';
+        ctx.fillText('SCORE: ' + readLiveScore().toLocaleString(), 10, 56);
+        const bn = (document.getElementById('bossName') || {}).textContent || '';
+        const hp = (document.getElementById('bossHpTxt') || {}).textContent || '';
+        const mv = (document.getElementById('uiMoves') || {}).textContent || '';
+        ctx.fillStyle = '#f472b6'; ctx.font = 'bold 11px Segoe UI';
+        ctx.fillText(bn.slice(0, 20), 10, 84);
+        ctx.fillStyle = '#fbcfe8'; ctx.fillText('HP: ' + hp, 10, 102);
+        ctx.fillStyle = '#4ade80'; ctx.fillText('MOVES: ' + mv, 10, 124);
+        return cv.toDataURL('image/jpeg', 0.62);
+      }
+
+      // Generic live DOM game HUD card
+      ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3; ctx.strokeRect(4, 4, 312, 172);
+      ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 14px Segoe UI';
+      const title = (document.title || GAME_ID).split('—')[0].trim().slice(0, 34);
+      ctx.fillText(title, 14, 34);
+      ctx.fillStyle = '#4ade80'; ctx.font = 'bold 20px Segoe UI';
+      ctx.fillText('SCORE / CHIPS: ' + readLiveScore().toLocaleString(), 14, 72);
+      ctx.fillStyle = '#00f0ff'; ctx.font = 'bold 12px Segoe UI';
+      ctx.fillText('PLAYER: ' + playerName, 14, 102);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '11px Segoe UI';
+      const st = readLiveStatus() || 'Playing live right now!';
+      ctx.fillText(st.slice(0, 44), 14, 130);
+      ctx.fillText(st.slice(44, 88), 14, 148);
+      return cv.toDataURL('image/jpeg', 0.6);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  let frameBusy = false;
+  function sendSpectateFrame() {
+    if (frameBusy || document.hidden) return;
+    frameBusy = true;
+    const frame = captureLiveFrameDataUrl();
+    fetch('/api/mp/frame', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        game_id: GAME_ID,
+        peer_id: peerId,
+        name: playerName,
+        score: readLiveScore(),
+        status: readLiveStatus(),
+        frame: frame || ''
+      })
+    }).catch(() => {}).finally(() => { frameBusy = false; });
+  }
+
   function readLiveScore() {
     const ids = ['uScore', 'uiScore', 'uiChips', 'uCash', 'uiCash'];
     for (const id of ids) {
@@ -154,7 +287,22 @@
         entry.group.position.z += (entry.tz - entry.group.position.z) * 0.14;
         entry.group.rotation.y += (entry.try - entry.group.rotation.y) * 0.14;
       }
-      return origRender.apply(this, arguments);
+      const ret = origRender.apply(this, arguments);
+      // Capture fresh WebGL frame right after render while buffer is live (~every 2.4s)
+      const nowMs = Date.now();
+      if (!document.hidden && nowMs - lastSpecFrameAt >= 2400 && this.domElement && this.domElement.width > 0) {
+        lastSpecFrameAt = nowMs;
+        try {
+          const { cv, ctx } = getSpecCanvas();
+          ctx.fillStyle = '#050814';
+          ctx.fillRect(0, 0, cv.width, cv.height);
+          const scale = Math.min(cv.width / this.domElement.width, cv.height / this.domElement.height);
+          const dw = this.domElement.width * scale, dh = this.domElement.height * scale;
+          ctx.drawImage(this.domElement, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+          latestWebGLDataUrl = cv.toDataURL('image/jpeg', 0.55);
+        } catch (_) {}
+      }
+      return ret;
     };
   }
 
@@ -339,6 +487,8 @@
     mountUi();
     syncOnce();
     setInterval(syncOnce, 800);
+    setTimeout(sendSpectateFrame, 1400);
+    setInterval(sendSpectateFrame, 2600);
   }
 
   hookThreeForMp();
