@@ -73,10 +73,16 @@ function ggkPostScore(gid, sc, hero){
       }
       if(ball.y>H+25||ball.x<-25||ball.x>W+25){if(!ball.scored){streak=0;upd();}resetBall();}
     }
+    if(window.GGKMovieCast){
+      const mh=GGKMovieCast.getActiveHero('king');
+      GGKMovieCast.drawSprite(ctx,'/assets/heroes/villain_titan.png',hoopX,168,58,72,{glow:'#f43f5e',glowBlur:12,alpha:0.88});
+      GGKMovieCast.drawSprite(ctx,mh.sprite,ball.flying?270:Math.max(40,ball.x-36),374,64,82,{glow:mh.color,glowBlur:12});
+    }
     ctx.fillStyle=streak>=3?'#fde047':'#f97316';ctx.beginPath();ctx.arc(ball.x,ball.y,18,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#050814';ctx.lineWidth=2;ctx.stroke();
     requestAnimationFrame(loop);
   }
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'king',villainId:'titan',heroLabel:'SLAM SHOOTER',villainLabel:'RIM GUARD'});
   document.getElementById('btnStart').onclick=start;loop();
 })();
 </script>

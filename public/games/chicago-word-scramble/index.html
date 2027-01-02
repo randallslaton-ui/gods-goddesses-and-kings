@@ -46,13 +46,15 @@ function ggkPostScore(gid, sc, hero){
   ];
   let cur=null,score=0,streak=0,timeLeft=60,running=false,tm=null;
   function scramble(w){let s=w.split('');for(let i=0;i<8;i++){s.sort(()=>Math.random()-.5);if(s.join('')!==w)break;}return s.join('');}
-  function next(){cur=WORDS[Math.floor(Math.random()*WORDS.length)];document.getElementById('clue').textContent='💡 HINT: '+cur[1];document.getElementById('scram').textContent=scramble(cur[0]);document.getElementById('inp').value='';document.getElementById('inp').focus();}
+  const W_ART={CHICAGO:'/assets/heroes/king_sprite.png',RAKESHA:'/assets/heroes/rakesha_sprite.png',KING:'/assets/heroes/king_sprite.png',GODDESS:'/assets/heroes/goddess_tt_sprite.png',LUCKY:'/assets/heroes/lucky7_sprite.png',UMBRA:'/assets/heroes/villain_umbra.png',WILLIS:'/assets/heroes/super_eli_sprite.png',CROWN:'/assets/heroes/lucky7_sprite.png',RELIC:'/assets/heroes/goddess_tt_sprite.png',PRISM:'/assets/heroes/rakesha_sprite.png',LIGHTNING:'/assets/heroes/ice_eli_sprite.png',SHIELD:'/assets/heroes/super_eli_sprite.png',GALAXY:'/assets/heroes/villain_empress.png',HEROES:'/assets/heroes/king_sprite.png',FORTUNE:'/assets/heroes/lucky7_sprite.png',THUNDER:'/assets/heroes/ice_eli_sprite.png'};
+  function next(){cur=WORDS[Math.floor(Math.random()*WORDS.length)];const art=W_ART[cur[0]]||'/assets/heroes/king_sprite.png';document.getElementById('clue').innerHTML=`<div style="display:flex;align-items:center;justify-content:center;gap:10px"><img src="${art}" style="width:48px;height:52px;object-fit:contain;filter:drop-shadow(0 0 6px #fde047)"><span>💡 HINT: ${cur[1]}</span></div>`;document.getElementById('scram').textContent=scramble(cur[0]);document.getElementById('inp').value='';document.getElementById('inp').focus();}
   function check(){
     if(!running||!cur)return;
     const v=document.getElementById('inp').value.trim().toUpperCase();
     if(v===cur[0]){streak++;const pts=150+streak*30;score+=pts;document.getElementById('sc').textContent=score;document.getElementById('st').textContent=streak;document.getElementById('msg').textContent=`✅ CORRECT: ${cur[0]}! +${pts} pts!`;if(window.GGKVoice)GGKVoice.sfx('coin');next();}
     else{document.getElementById('msg').textContent='❌ Not quite — try again or tap SKIP!';if(window.GGKVoice)GGKVoice.sfx('hit');}
   }
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'rakesha',villainId:'obsidian',heroLabel:'WORD HERO',villainLabel:'SHADOW SCRAMBLER'});
   document.getElementById('btnStart').onclick=()=>{
     score=0;streak=0;timeLeft=60;running=true;document.getElementById('sc').textContent='0';document.getElementById('st').textContent='0';document.getElementById('tm').textContent='60';
     clearInterval(tm);tm=setInterval(()=>{timeLeft--;document.getElementById('tm').textContent=timeLeft;if(timeLeft<=0){running=false;clearInterval(tm);document.getElementById('msg').textContent=`🏆 TIME UP! Final Score: ${score} saved!`;if(window.GGKVoice)GGKVoice.sfx('victory');ggkPostScore('chicago-word-scramble',score,'Word Hero');}},1000);

@@ -72,14 +72,23 @@ function ggkPostScore(gid, sc, hero){
         resetBall();upd();
       }
     }else{ball.x=aimX;}
-    pins.forEach(p=>{if(!p.up)return;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#dc2626';ctx.lineWidth=2;ctx.stroke();});
-    ctx.fillStyle='#00f0ff';ctx.beginPath();ctx.arc(ball.x,ball.y,18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.stroke();
+    pins.forEach((p,pi)=>{
+      if(!p.up)return;
+      if(window.GGKMovieCast){const mv=pi===0?GGKMovieCast.getVillain('umbra'):GGKMovieCast.getVillain(1+(pi%4));GGKMovieCast.drawSprite(ctx,mv.sprite,p.x,p.y,26,32,{glow:mv.color,glowBlur:8});}
+      else{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.fill();}
+    });
+    if(window.GGKMovieCast){
+      const mh=GGKMovieCast.getActiveHero('goddess_tt');
+      GGKMovieCast.drawMedallion(ctx,mh.portrait,ball.x,ball.y,19,mh.color);
+      if(!rolling)GGKMovieCast.drawSprite(ctx,mh.sprite,aimX,496,44,50,{glow:mh.color,glowBlur:10});
+    }else{ctx.fillStyle='#00f0ff';ctx.beginPath();ctx.arc(ball.x,ball.y,18,0,Math.PI*2);ctx.fill();}
     requestAnimationFrame(loop);
   }
   document.getElementById('bL').onclick=()=>{aimX=Math.max(85,aimX-22);};
   document.getElementById('bR').onclick=()=>{aimX=Math.min(275,aimX+22);};
   document.getElementById('btnRoll').onclick=roll;document.getElementById('btnNew').onclick=start;
   window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')aimX=Math.max(85,aimX-18);if(e.key==='ArrowRight')aimX=Math.min(275,aimX+18);if(e.key===' '){e.preventDefault();roll();}});
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'goddess_tt',villainId:'umbra',heroLabel:'PRO BOWLER',villainLabel:'SHADOW PINS'});
   start();loop();
 })();
 </script>

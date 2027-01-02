@@ -155,6 +155,12 @@
     pg.addColorStop(0,'#f59e0b'); pg.addColorStop(0.5,'#fef08a'); pg.addColorStop(1,'#f59e0b');
     ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(paddle.x - paddle.w/2, paddle.y - 7, paddle.w, 14, 7); ctx.fill();
     ctx.restore();
+    if (window.GGKMovieCast) {
+      const mh = GGKMovieCast.getActiveHero('king');
+      GGKMovieCast.drawSprite(ctx, mh.sprite, paddle.x, paddle.y - 22, 46, 54, { glow: mh.color, glowBlur: 12 });
+      const mv = GGKMovieCast.getVillain(lvl - 1);
+      GGKMovieCast.drawSprite(ctx, mv.sprite, W/2 + Math.sin(Date.now()*0.002)*140, 34, 52, 58, { glow: mv.color, glowBlur: 12, alpha: 0.9 });
+    }
     // Powerups
     for (const p of powers) {
       ctx.fillStyle = p.kind==='multi' ? '#00f0ff' : '#34d399';

@@ -44,8 +44,10 @@ function ggkPostScore(gid, sc, hero){
     const b=document.getElementById('board');b.innerHTML='';
     for(let r=0;r<4;r++)for(let c=0;c<4;c++){
       const v=grid[r][c],d=document.createElement('div');
-      d.style.cssText=`background:${COLS[v]||'#be123c'};border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:${v>=1024?24:v>=128?28:34}px;color:${v?'#fff':'transparent'};box-shadow:${v?'0 4px 14px rgba(0,0,0,.5)':'inset 0 0 12px rgba(0,0,0,.6)'};border:2px solid ${v>=128?'#fde047':'rgba(255,255,255,.12)'}`;
-      d.textContent=v||'';b.appendChild(d);
+      const ART={2:'/assets/heroes/lucky7_sprite.png',4:'/assets/heroes/ice_eli_sprite.png',8:'/assets/heroes/super_eli_sprite.png',16:'/assets/heroes/goddess_tt_sprite.png',32:'/assets/heroes/rakesha_sprite.png',64:'/assets/heroes/king_sprite.png',128:'/assets/heroes/villain_obsidian.png',256:'/assets/heroes/villain_empress.png',512:'/assets/heroes/villain_magma.png',1024:'/assets/heroes/villain_titan.png',2048:'/assets/heroes/villain_umbra.png'};
+      d.style.cssText=`position:relative;overflow:hidden;background:${COLS[v]||'#be123c'};border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;box-shadow:${v?'0 4px 14px rgba(0,0,0,.5)':'inset 0 0 12px rgba(0,0,0,.6)'};border:2px solid ${v>=64?'#fde047':'rgba(255,255,255,.16)'}`;
+      if(v){d.innerHTML=`<img src="${ART[v]||'/assets/heroes/king_sprite.png'}" style="width:68%;height:68%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))"><span style="position:absolute;bottom:2px;right:5px;font-size:${v>=1024?13:15}px;color:#fff;text-shadow:0 1px 4px #000">${v}</span>`;}
+      b.appendChild(d);
     }
     document.getElementById('sc').textContent=score;
     if(score>best){best=score;localStorage.setItem('ggk_2048_best',best);document.getElementById('bs').textContent=best;}
@@ -74,6 +76,7 @@ function ggkPostScore(gid, sc, hero){
   document.getElementById('mL').onclick=()=>move('left');document.getElementById('mR').onclick=()=>move('right');
   document.getElementById('mU').onclick=()=>move('up');document.getElementById('mD').onclick=()=>move('down');
   window.addEventListener('keydown',e=>{const m={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down'}[e.key];if(m){e.preventDefault();move(m);}});
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'king',villainId:'umbra',heroLabel:'MERGE HEROES',villainLabel:'2048 BOSS'});
   init();
 })();
 </script>

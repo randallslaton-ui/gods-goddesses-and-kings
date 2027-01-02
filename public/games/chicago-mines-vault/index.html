@@ -57,7 +57,9 @@ function ggkPostScore(gid, sc, hero){
       const v=B[r][c],openCell=rev[r][c];
       const cols=['','#38bdf8','#4ade80','#f43f5e','#c084fc','#fde047','#fb923c','#fff','#fff'];
       b.style.cssText=`aspect-ratio:1;border-radius:7px;border:1.5px solid ${openCell?'rgba(148,163,184,.25)':'rgba(250,204,21,.4)'};background:${openCell?(v===-1?'#991b1b':'#0f172a'):'#1e293b'};font-weight:900;font-size:16px;color:${cols[v]||'#fff'};cursor:pointer`;
-      b.textContent=openCell?(v===-1?'💣':v||''):(flag[r][c]?'🚩':'');
+      if(openCell&&v===-1){b.innerHTML='<img src="/assets/heroes/villain_umbra.png" style="width:92%;height:92%;object-fit:contain;pointer-events:none">';}
+      else if(!openCell&&flag[r][c]){b.innerHTML='<img src="/assets/heroes/king.jpg" style="width:84%;height:84%;border-radius:50%;object-fit:cover;object-position:top;border:1.5px solid #fde047;pointer-events:none">';}
+      else{b.textContent=openCell?(v||''):'';}
       b.onclick=()=>{
         if(over)return;
         if(flagMode){if(!rev[r][c]){flag[r][c]=!flag[r][c];render();}return;}
@@ -73,6 +75,7 @@ function ggkPostScore(gid, sc, hero){
   }
   document.getElementById('btnNew').onclick=init;
   document.getElementById('btnFlag').onclick=()=>{flagMode=!flagMode;document.getElementById('btnFlag').textContent=flagMode?'🚩 FLAG MODE: ON':'🚩 FLAG MODE: OFF';};
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'king',villainId:'umbra',heroLabel:'VAULT HERO',villainLabel:'HIDDEN TRAPS'});
   init();
 })();
 </script>

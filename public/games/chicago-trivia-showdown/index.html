@@ -52,7 +52,9 @@ function ggkPostScore(gid, sc, hero){
   let idx=0,score=0,streak=0,used50=false,active=false;
   function show(){
     if(idx>=QS.length){active=false;document.getElementById('qTxt').textContent=`🏆 QUIZ COMPLETE! Final Score: ${score.toLocaleString()} pts!`;document.getElementById('opts').innerHTML='';if(window.GGKVoice)GGKVoice.sfx('victory');ggkPostScore('chicago-trivia-showdown',score,'Quiz Sovereign');return;}
-    const[q,opts,ans]=QS[idx];document.getElementById('qn').textContent=idx+1;document.getElementById('qTxt').textContent=q;
+    const[q,opts,ans]=QS[idx];document.getElementById('qn').textContent=idx+1;
+    const qArt=['/assets/heroes/king_sprite.png','/assets/heroes/rakesha_sprite.png','/assets/heroes/lucky7_sprite.png','/assets/heroes/goddess_tt_sprite.png','/assets/heroes/super_eli_sprite.png','/assets/heroes/villain_umbra.png','/assets/heroes/ice_eli_sprite.png','/assets/heroes/lucky7_sprite.png','/assets/heroes/rakesha_sprite.png','/assets/heroes/king_sprite.png'][idx%10];
+    document.getElementById('qTxt').innerHTML=`<div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap"><img src="${qArt}" style="width:62px;height:68px;object-fit:contain;filter:drop-shadow(0 0 8px #fde047)"><span style="flex:1;min-width:180px">${q}</span></div>`;
     const box=document.getElementById('opts');box.innerHTML='';
     opts.forEach((o,i)=>{
       const b=document.createElement('button');b.className='btn cyan';b.style.cssText='padding:12px;font-size:14px;color:#050814';b.textContent=o;b.dataset.i=i;
@@ -65,6 +67,7 @@ function ggkPostScore(gid, sc, hero){
       box.appendChild(b);
     });
   }
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'king',villainId:'umbra',heroLabel:'QUIZ HOST',villainLabel:'CHALLENGER'});
   document.getElementById('btnStart').onclick=()=>{idx=0;score=0;streak=0;used50=false;active=true;document.getElementById('btn50').disabled=false;document.getElementById('sc').textContent='0';document.getElementById('st').textContent='0';show();};
   document.getElementById('btn50').onclick=()=>{
     if(!active||used50||idx>=QS.length)return;used50=true;document.getElementById('btn50').disabled=true;

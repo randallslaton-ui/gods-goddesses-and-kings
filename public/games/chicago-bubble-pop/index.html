@@ -90,8 +90,9 @@ function ggkPostScore(gid, sc, hero){
     ctx.strokeStyle='rgba(250,204,21,.45)';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(W/2,H-36);ctx.lineTo(W/2+Math.cos(aimA)*150,H-36+Math.sin(aimA)*150);ctx.stroke();ctx.setLineDash([]);
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(grid[r][c]){
       const x=gx(r,c),y=gy(r);
-      const g=ctx.createRadialGradient(x-6,y-6,3,x,y,R);g.addColorStop(0,'#fff');g.addColorStop(0.3,grid[r][c]);g.addColorStop(1,'#090d1e');
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R-1,0,Math.PI*2);ctx.fill();
+      const bArt={'#f43f5e':'/assets/heroes/villain_umbra.png','#fde047':'/assets/heroes/king.jpg','#38bdf8':'/assets/heroes/ice_eli.jpg','#a855f7':'/assets/heroes/goddess_tt.jpg','#4ade80':'/assets/heroes/lucky7.jpg'};
+      if(window.GGKMovieCast){GGKMovieCast.drawMedallion(ctx,bArt[grid[r][c]]||'/assets/heroes/king.jpg',x,y,R-2,grid[r][c]);}
+      else{ctx.fillStyle=grid[r][c];ctx.beginPath();ctx.arc(x,y,R-1,0,Math.PI*2);ctx.fill();}
     }
     if(shot){
       shot.x+=shot.vx;shot.y+=shot.vy;
@@ -100,11 +101,17 @@ function ggkPostScore(gid, sc, hero){
       let hit=shot.y<=R+8;
       if(!hit)for(let r=0;r<ROWS&&!hit;r++)for(let c=0;c<COLS;c++)if(grid[r][c]&&Math.hypot(gx(r,c)-shot.x,gy(r)-shot.y)<R*1.85){hit=true;break;}
       if(hit)snapShot();
-      else{ctx.fillStyle=shot.col;ctx.beginPath();ctx.arc(shot.x,shot.y,R-1,0,Math.PI*2);ctx.fill();}
+      else{const bArt={'#f43f5e':'/assets/heroes/villain_umbra.png','#fde047':'/assets/heroes/king.jpg','#38bdf8':'/assets/heroes/ice_eli.jpg','#a855f7':'/assets/heroes/goddess_tt.jpg','#4ade80':'/assets/heroes/lucky7.jpg'};if(window.GGKMovieCast)GGKMovieCast.drawMedallion(ctx,bArt[shot.col]||'/assets/heroes/king.jpg',shot.x,shot.y,R-2,shot.col);else{ctx.fillStyle=shot.col;ctx.beginPath();ctx.arc(shot.x,shot.y,R-1,0,Math.PI*2);ctx.fill();}}
     }
-    ctx.fillStyle=curCol;ctx.beginPath();ctx.arc(W/2,H-36,R,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.stroke();
+    if(window.GGKMovieCast){
+      const bArt={'#f43f5e':'/assets/heroes/villain_umbra.png','#fde047':'/assets/heroes/king.jpg','#38bdf8':'/assets/heroes/ice_eli.jpg','#a855f7':'/assets/heroes/goddess_tt.jpg','#4ade80':'/assets/heroes/lucky7.jpg'};
+      const mh=GGKMovieCast.getActiveHero('goddess_tt');
+      GGKMovieCast.drawSprite(ctx,mh.sprite,W/2-62,H-36,46,54,{glow:mh.color,glowBlur:12});
+      GGKMovieCast.drawMedallion(ctx,bArt[curCol]||'/assets/heroes/king.jpg',W/2,H-36,R,curCol);
+    }else{ctx.fillStyle=curCol;ctx.beginPath();ctx.arc(W/2,H-36,R,0,Math.PI*2);ctx.fill();}
     requestAnimationFrame(loop);
   }
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'goddess_tt',villainId:'umbra',heroLabel:'ORB BLASTER',villainLabel:'SHADOW ORBS'});
   document.getElementById('btnNew').onclick=init;init();loop();
 })();
 </script>

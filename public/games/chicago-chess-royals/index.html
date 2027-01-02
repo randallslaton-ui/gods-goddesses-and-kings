@@ -71,7 +71,12 @@ function ggkPostScore(gid, sc, hero){
       const sq=document.createElement('button');const hi=moves.some(([mr,mc])=>mr===r&&mc===c);
       const isSel=sel&&sel[0]===r&&sel[1]===c;
       sq.style.cssText=`border:none;font-size:clamp(22px,5vw,34px);cursor:pointer;display:flex;align-items:center;justify-content:center;background:${isSel?'#eab308':hi?'#22c55e':(r+c)%2?'#1e293b':'#475569'};color:${isW(B[r][c])?'#fef08a':'#c084fc'};text-shadow:0 2px 4px #000`;
-      sq.textContent=B[r][c]?UNI[B[r][c]]:(hi?'•':'');
+      const pc=B[r][c];
+      if(pc){
+        const pm={K:'/assets/heroes/king_sprite.png',Q:'/assets/heroes/rakesha_sprite.png',R:'/assets/heroes/super_eli_sprite.png',B:'/assets/heroes/goddess_tt_sprite.png',N:'/assets/heroes/ice_eli_sprite.png',P:'/assets/heroes/lucky7_sprite.png',k:'/assets/heroes/villain_umbra.png',q:'/assets/heroes/villain_empress.png',r:'/assets/heroes/villain_titan.png',b:'/assets/heroes/villain_obsidian.png',n:'/assets/heroes/villain_magma.png',p:'/assets/heroes/villain_obsidian.png'};
+        sq.style.position='relative';
+        sq.innerHTML=`<img src="${pm[pc]}" style="width:88%;height:88%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 4px ${isW(pc)?'#fde047':'#f43f5e'})"><span style="position:absolute;right:1px;bottom:0;font-size:12px;line-height:1;background:rgba(5,8,20,.82);border-radius:4px;padding:0 2px;color:${isW(pc)?'#fde047':'#f43f5e'}">${UNI[pc]}</span>`;
+      }else{sq.textContent=hi?'•':'';}
       sq.onclick=()=>{
         if(over||turn!=='w')return;
         if(hi&&sel){doMove(sel[0],sel[1],r,c);sel=null;moves=[];turn='b';render();setTimeout(aiMove,320);}
@@ -83,6 +88,7 @@ function ggkPostScore(gid, sc, hero){
     document.getElementById('trn').textContent=over?'GAME OVER':turn==='w'?'YOUR MOVE':'AI THINKING...';
     document.getElementById('cap').textContent=caps;
   }
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'king',villainId:'umbra',heroLabel:'GOLDEN ROYALS',villainLabel:'SHADOW LEGION'});
   document.getElementById('btnNew').onclick=init;init();
 })();
 </script>

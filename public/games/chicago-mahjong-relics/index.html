@@ -35,7 +35,7 @@ function ggkPostScore(gid, sc, hero){
   fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_id:gid,score:Math.floor(sc),hero:hero||'Chicago Hero'})}).catch(()=>{});
 }
 (()=>{
-  const SYMS=['👑','🦋','⭐','❄️','☄️','🍀','🏙️','💎','🔥','⚡','🛡️','🎯'];
+  const SYMS=['/assets/heroes/king_sprite.png','/assets/heroes/rakesha_sprite.png','/assets/heroes/goddess_tt_sprite.png','/assets/heroes/ice_eli_sprite.png','/assets/heroes/super_eli_sprite.png','/assets/heroes/lucky7_sprite.png','/assets/heroes/villain_umbra.png','/assets/heroes/villain_empress.png','/assets/heroes/villain_magma.png','/assets/heroes/villain_obsidian.png','/assets/heroes/villain_titan.png','/assets/logos/logo_ggk_chicago.jpg'];
   const COLS=8,ROWS=6;
   let grid=[],sel=null,score=0,matches=0;
   function init(){
@@ -53,7 +53,7 @@ function ggkPostScore(gid, sc, hero){
       const isHint=hintPair&&hintPair.some(([hr,hc])=>hr===r&&hc===c);
       const b=document.createElement('button');
       b.style.cssText=`aspect-ratio:.82;border-radius:10px;border:2.5px solid ${isSel?'#00f0ff':isHint?'#4ade80':free?'#fde047':'rgba(148,163,184,.25)'};background:${!v?'transparent':free?'linear-gradient(180deg,#fefce8,#fde68a)':'#334155'};opacity:${!v?0:free?1:.55};font-size:clamp(20px,4vw,30px);cursor:${free?'pointer':'default'};box-shadow:${v&&free?'0 4px 0 #92400e':'none'};transform:${isSel?'scale(1.08)':''}`;
-      b.textContent=v||'';
+      b.innerHTML=v?`<img src="${v}" style="width:88%;height:88%;object-fit:contain;pointer-events:none;border-radius:6px">`:'';
       if(free)b.onclick=()=>{
         if(!sel){sel=[r,c];render();return;}
         if(sel[0]===r&&sel[1]===c){sel=null;render();return;}
@@ -77,6 +77,7 @@ function ggkPostScore(gid, sc, hero){
     let k=0;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(grid[r][c])grid[r][c]=vals[k++];
     sel=null;render();document.getElementById('msg').textContent='🔀 Remaining tiles shuffled!';
   };
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'rakesha',villainId:'empress',heroLabel:'6 HEROES',villainLabel:'5 VILLAINS'});
   document.getElementById('btnNew').onclick=init;init();
 })();
 </script>

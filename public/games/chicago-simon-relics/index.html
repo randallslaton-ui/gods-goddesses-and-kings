@@ -40,6 +40,9 @@ function ggkPostScore(gid, sc, hero){
 }
 (()=>{
   const pads=[...document.querySelectorAll('.pad')],FREQS=[330,440,554,659];
+  const PAD_HEROES=[{n:'The King Jr.',img:'/assets/heroes/king_sprite.png'},{n:'Rakesha',img:'/assets/heroes/rakesha_sprite.png'},{n:'The Goddess TT',img:'/assets/heroes/goddess_tt_sprite.png'},{n:'Baby God Lucky #7',img:'/assets/heroes/lucky7_sprite.png'}];
+  pads.forEach((p,idx)=>{const h=PAD_HEROES[idx];if(h)p.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><img src="${h.img}" style="width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));pointer-events:none"><span style="font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 4px #000">${h.n}</span></div>`;});
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'goddess_tt',villainId:'empress',heroLabel:'STARLIGHT BEAT',villainLabel:'ECLIPSE CHALLENGE'});
   const actx=new (window.AudioContext||window.webkitAudioContext)();
   let seq=[],idx=0,playing=false,active=false,best=+localStorage.getItem('ggk_simon_best')||0;
   document.getElementById('bs').textContent=best;

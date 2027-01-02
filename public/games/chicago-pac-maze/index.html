@@ -106,14 +106,21 @@ function ggkPostScore(gid, sc, hero){
       else if(c==='.'){ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(x*T+12,y*T+12,3,0,Math.PI*2);ctx.fill();}
       else if(c==='o'){ctx.fillStyle='#4ade80';ctx.beginPath();ctx.arc(x*T+12,y*T+12,7,0,Math.PI*2);ctx.fill();}
     }
-    ctx.fillStyle='#10b981';ctx.beginPath();ctx.arc(p.x*T+12,p.y*T+12,9,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fde047';ctx.font='900 12px sans-serif';ctx.textAlign='center';ctx.fillText('7',p.x*T+12,p.y*T+16);
-    ghosts.forEach(g=>{ctx.fillStyle=power>0?'#38bdf8':g.c;ctx.beginPath();ctx.arc(g.x*T+12,g.y*T+12,9,0,Math.PI*2);ctx.fill();});
+    if(window.GGKMovieCast){
+      const mh=GGKMovieCast.getActiveHero('lucky7');
+      GGKMovieCast.drawSprite(ctx,mh.sprite,p.x*T+12,p.y*T+12,26,28,{glow:mh.color,glowBlur:10});
+      const vIds=['umbra','empress','magma'];
+      ghosts.forEach((g,gi)=>{const mv=GGKMovieCast.getVillain(vIds[gi%3]);GGKMovieCast.drawSprite(ctx,mv.sprite,g.x*T+12,g.y*T+12,26,28,{glow:power>0?'#38bdf8':mv.color,glowBlur:10,filter:power>0?'hue-rotate(165deg) brightness(1.4)':'none'});});
+    }else{
+      ctx.fillStyle='#10b981';ctx.beginPath();ctx.arc(p.x*T+12,p.y*T+12,9,0,Math.PI*2);ctx.fill();
+      ghosts.forEach(g=>{ctx.fillStyle=power>0?'#38bdf8':g.c;ctx.beginPath();ctx.arc(g.x*T+12,g.y*T+12,9,0,Math.PI*2);ctx.fill();});
+    }
   }
   document.getElementById('btnStart').onclick=reset;
   document.getElementById('mU').onclick=()=>ndir={x:0,y:-1};document.getElementById('mD').onclick=()=>ndir={x:0,y:1};
   document.getElementById('mL').onclick=()=>ndir={x:-1,y:0};document.getElementById('mR').onclick=()=>ndir={x:1,y:0};
   window.addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(m){e.preventDefault();if(!running)reset();ndir={x:m[0],y:m[1]};}});
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'lucky7',villainId:'umbra',heroLabel:'MAZE HERO',villainLabel:'SHADOW CHASERS'});
   reset();
 })();
 </script>

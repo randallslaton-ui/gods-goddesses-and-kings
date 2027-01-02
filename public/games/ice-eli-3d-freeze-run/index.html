@@ -119,13 +119,13 @@
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.48, 0.9), darkMetal);
   windshield.position.set(0, 1.0, -0.6); windshield.rotation.x = -0.35; eliCar.add(windshield);
 
-  // Kid Ice God Eli visibly seated inside the open Cryo-Speedster cockpit!
-  const eliTorso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 0.48), carPaint);
-  eliTorso.position.set(0, 1.1, 0.15); eliCar.add(eliTorso);
-  const eliHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.45 }));
-  eliHead.position.set(0, 1.65, 0.15); eliCar.add(eliHead);
-  const eliVisor = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.12), iceGlow);
-  eliVisor.position.set(0, 1.68, -0.18); eliCar.add(eliVisor);
+  // Real Movie Kid Ice God Eli (or active Roster Hero!) visibly piloting the Cryo-Speedster!
+  const eliDriver = window.GGKMovieCast ? GGKMovieCast.getActiveHero('ice_eli') : { sprite:'/assets/heroes/ice_eli_sprite.png', hex:0x00f0ff };
+  const eliTex = window.GGKMovieCast ? GGKMovieCast.getTex(THREE, eliDriver.sprite) : new THREE.TextureLoader().load('/assets/heroes/ice_eli_sprite.png');
+  const eliSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eliTex, transparent: true, alphaTest: 0.06 }));
+  eliSp.scale.set(1.65, 2.25, 1);
+  eliSp.position.set(0, 1.75, 0.25);
+  eliCar.add(eliSp);
 
   // Rear GT Cryo Wing Spoiler + Twin Hood Cryo-Laser Cannons!
   const wing = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.12, 0.65), carPaint);
@@ -239,8 +239,11 @@
           const m = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.35, 0.6), gateMat);
           m.position.set(LANES[l], 0.68, -145); scene.add(m); gates.push({ mesh: m, lane: l });
         } else {
-          const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.0), droneMat);
-          m.position.set(LANES[l], 1.4, -145); scene.add(m); drones.push({ mesh: m, lane: l });
+          const v = window.GGKMovieCast ? GGKMovieCast.getVillain(frame) : { sprite:'/assets/heroes/villain_umbra.png', hex:0xa855f7 };
+          const m = window.GGKMovieCast
+            ? GGKMovieCast.make3DCharacter(THREE, v.sprite, { height: 3.4, width: 2.5, glowHex: v.hex, shadow: false })
+            : new THREE.Mesh(new THREE.OctahedronGeometry(1.0), droneMat);
+          m.position.set(LANES[l], 0.3, -145); scene.add(m); drones.push({ mesh: m, lane: l });
         }
         const gl = (l + 1 + Math.floor(Math.random() * 2)) % 3;
         const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), orbMat);

@@ -79,10 +79,17 @@ function ggkPostScore(gid, sc, hero){
       loadHole();
     }
     if(drag&&curP){ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ball.x,ball.y);ctx.lineTo(ball.x+(drag.x-curP.x),ball.y+(drag.y-curP.y));ctx.stroke();}
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,9,0,Math.PI*2);ctx.fill();
+    if(window.GGKMovieCast){
+      const mh=GGKMovieCast.getActiveHero('king');
+      GGKMovieCast.drawSprite(ctx,mh.sprite,Math.max(26,ball.x-26),Math.max(32,ball.y-10),34,42,{glow:mh.color,glowBlur:8});
+      GGKMovieCast.drawSprite(ctx,'/assets/heroes/lucky7_sprite.png',Math.min(W-24,h.hx+24),Math.max(32,h.hy-16),32,38,{glow:'#4ade80',glowBlur:8});
+      h.obs.forEach((o,oi)=>{const mv=GGKMovieCast.getVillain(oi+hi);GGKMovieCast.drawSprite(ctx,mv.sprite,o.x+o.w/2,o.y+o.h/2,Math.min(44,Math.max(26,o.w)),Math.min(50,Math.max(32,o.h*0.55)),{glow:mv.color,glowBlur:6});});
+    }
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fde047';ctx.lineWidth=2;ctx.stroke();
     requestAnimationFrame(loop);
   }
   document.getElementById('btnReset').onclick=()=>{hi=0;strokes=0;score=0;document.getElementById('st').textContent='0';document.getElementById('sc').textContent='0';loadHole();};
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'king',villainId:'magma',heroLabel:'PRO GOLFER',villainLabel:'COURSE GUARDS'});
   loadHole();loop();
 })();
 </script>

@@ -104,16 +104,16 @@
     scene.add(b);
   }
 
-  // 3D Sculpted Super God Elias Hero Rig
-  const hero = new THREE.Group();
-  const suitMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, metalness: 0.85, roughness: 0.2 });
-  const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.15 });
-  const glowMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xc084fc, emissiveIntensity: 2.0 });
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 0.7), suitMat); torso.position.y = 1.65; torso.castShadow = true; hero.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.5 })); head.position.y = 2.75; hero.add(head);
-  const chestStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), glowMat); chestStar.position.set(0, 1.8, 0.4); hero.add(chestStar);
-  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.14, 18), silverMat);
-  shield.rotation.x = Math.PI/2; shield.position.set(0.95, 1.6, 0.55); hero.add(shield);
+  // Movie Super God Elias 3D Cutout + Glowing Violet Star-Shield Aura!
+  const eliasHero = window.GGKMovieCast ? GGKMovieCast.getActiveHero('super_elias') : { sprite:'/assets/heroes/super_eli_sprite.png', hex:0xc084fc };
+  const hero = window.GGKMovieCast
+    ? GGKMovieCast.make3DCharacter(THREE, eliasHero.sprite, { height: 4.1, width: 3.05, glowHex: eliasHero.hex })
+    : new THREE.Group();
+  const shield = new THREE.Mesh(
+    new THREE.TorusGeometry(1.45, 0.14, 10, 32),
+    new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.75 })
+  );
+  shield.rotation.x = Math.PI / 2; shield.position.y = 1.65; hero.add(shield);
   const heroLight = new THREE.PointLight(0xc084fc, 2.2, 12); heroLight.position.set(0, 2, 0); hero.add(heroLight);
   scene.add(hero);
 
@@ -139,15 +139,16 @@
   let enemies=[], sparks=[];
   const keys = { up:false, down:false, left:false, right:false };
 
+  let villainIdx = 0;
   function spawnEnemy(isBoss=false) {
     const a = Math.random()*Math.PI*2;
-    const g = new THREE.Group();
-    const sc = isBoss ? 1.85 : 1.0;
-    const body = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.85 * sc),
-      new THREE.MeshStandardMaterial({ color: isBoss?0xef4444:0x1e293b, metalness: 0.85, roughness: 0.2, emissive: isBoss?0xdc2626:0xf43f5e, emissiveIntensity: 0.85 })
-    );
-    body.position.y = 1.2 * sc; body.castShadow = true; g.add(body);
+    const vSpec = window.GGKMovieCast
+      ? (isBoss ? GGKMovieCast.getVillain('umbra') : GGKMovieCast.getVillain(1 + (villainIdx++ % 4)))
+      : { sprite: isBoss ? '/assets/heroes/villain_umbra.png' : '/assets/heroes/villain_obsidian.png', hex: isBoss ? 0xef4444 : 0xa855f7 };
+    const h = isBoss ? 5.2 : 3.4;
+    const g = window.GGKMovieCast
+      ? GGKMovieCast.make3DCharacter(THREE, vSpec.sprite, { height: h, width: h * 0.74, glowHex: vSpec.hex })
+      : new THREE.Group();
     g.position.set(Math.cos(a)*12.8, 0, Math.sin(a)*12.8);
     scene.add(g);
     enemies.push({ mesh:g, hp: isBoss ? 4+wave : 1 + Math.floor(wave/3), spd: isBoss ? 0.045 : 0.055 + wave*0.005, boss:isBoss, vx:0, vz:0 });

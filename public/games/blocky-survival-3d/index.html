@@ -105,19 +105,26 @@
   );
   lava.rotation.x = -Math.PI/2; lava.position.y = -2; scene.add(lava);
 
-  // Blocky Hero Avatar (fixed proper Three.js .position.set()!)
-  const hero = new THREE.Group();
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.85,0.85,0.85), new THREE.MeshStandardMaterial({color:0x6b4423}));
-  head.position.set(0, 2.55, 0); head.castShadow = true; hero.add(head);
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2,1.25,0.68), new THREE.MeshStandardMaterial({color:0x10b981}));
-  torso.position.set(0, 1.45, 0); torso.castShadow = true; hero.add(torso);
-  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.95,0.28,0.95), new THREE.MeshStandardMaterial({color:0xffd54f, emissive:0xd97706}));
-  crown.position.set(0, 3.1, 0); hero.add(crown);
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.36,1.0,0.36), new THREE.MeshStandardMaterial({color:0x10b981})); armL.position.set(-0.82,1.45,0); hero.add(armL);
-  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.36,1.0,0.36), new THREE.MeshStandardMaterial({color:0x10b981})); armR.position.set(0.82,1.45,0); hero.add(armR);
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.95,0.48), new THREE.MeshStandardMaterial({color:0xf8fafc})); legL.position.set(-0.3,0.48,0); hero.add(legL);
-  const legR = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.95,0.48), new THREE.MeshStandardMaterial({color:0xf8fafc})); legR.position.set(0.3,0.48,0); hero.add(legR);
+  // Movie Superhero 3D Cutout Avatar + Giant Disaster Movie Villains!
+  const activeH = window.GGKMovieCast ? GGKMovieCast.getActiveHero('lucky7') : { sprite:'/assets/heroes/lucky7_sprite.png', hex:0xffd54f, name:'Baby God Lucky #7' };
+  const hero = window.GGKMovieCast
+    ? GGKMovieCast.make3DCharacter(THREE, activeH.sprite, { height: 3.5, width: 2.6, glowHex: activeH.hex })
+    : new THREE.Group();
+  const legL = new THREE.Object3D(), legR = new THREE.Object3D();
   scene.add(hero);
+
+  // Towering Movie Villains summoning each Disaster (Magma Crusher / Shadow Titan / Lord Umbra)
+  const bossSprites = {};
+  if (window.GGKMovieCast) {
+    [['lava','magma'], ['meteors','titan'], ['wind','umbra']].forEach(([did, vid]) => {
+      const v = GGKMovieCast.getVillain(vid);
+      const vg = GGKMovieCast.make3DCharacter(THREE, v.sprite, { height: 10.5, width: 7.8, glowHex: v.hex, shadow: false, ring: false });
+      vg.position.set(0, 7.5, -18);
+      vg.visible = false;
+      scene.add(vg);
+      bossSprites[did] = vg;
+    });
+  }
 
   const DISASTERS = [
     { id:'lava', label:'🌋 FLOOR IS LAVA! CLIMB TO HIGH GROUND!', voice:'Disaster alert! The floor is lava! Climb the tower right now!' },
@@ -137,6 +144,7 @@
     meteors.forEach(m => scene.remove(m.mesh)); meteors = [];
     document.getElementById('uDisaster').textContent = curDis.label;
     document.getElementById('uRound').textContent = round;
+    Object.keys(bossSprites).forEach(k => { bossSprites[k].visible = (k === curDis.id); });
     if (window.GGKVoice) { GGKVoice.sfx('start'); GGKVoice.say(`Round ${round}! ${curDis.voice}`, 'announcer', true); }
   }
 
@@ -181,9 +189,13 @@
         const l = Math.hypot(mx, mz); mx /= l; mz /= l;
         vx = mx * 0.24; vz = mz * 0.24;
         hero.rotation.y = Math.atan2(mx, mz);
-        const sw = Math.sin(tick * 0.25) * 0.65;
-        legL.rotation.x = sw; legR.rotation.x = -sw;
-      } else { vx *= 0.72; vz *= 0.72; }
+        if (hero.userData.sprite) {
+          hero.userData.sprite.position.y = (hero.userData.baseY || 1.8) + Math.abs(Math.sin(tick * 0.25)) * 0.25;
+          hero.userData.sprite.material.rotation = -mx * 0.12;
+        }
+      } else { vx *= 0.72; vz *= 0.72; if (hero.userData.sprite) hero.userData.sprite.material.rotation = 0; }
+      const bVis = bossSprites[curDis.id];
+      if (bVis) { bVis.position.y = 7.5 + Math.sin(tick * 0.05) * 1.1; bVis.position.x = Math.sin(tick * 0.025) * 6; }
 
       if (curDis.id === 'wind') { vx += Math.sin(tick * 0.04) * 0.085; vz += Math.cos(tick * 0.03) * 0.06; }
       if (keys.jump && onGround) { vy = 0.48; onGround = false; if (window.GGKVoice) GGKVoice.sfx('coin'); }

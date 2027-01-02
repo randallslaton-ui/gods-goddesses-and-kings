@@ -49,10 +49,10 @@ function ggkPostScore(gid, sc, hero){
     ctx.fillStyle='#080a1c';ctx.fillRect(0,0,W,H);
     // Side walls & sloped gutters
     ctx.strokeStyle='#fde047';ctx.lineWidth=4;ctx.strokeRect(8,8,W-16,H-16);
-    BUMPERS.forEach(b=>{
-      ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#fde047';ctx.lineWidth=3;ctx.stroke();
-      ctx.fillStyle='#fff';ctx.font='900 16px Impact';ctx.textAlign='center';ctx.fillText(b.lbl,b.x,b.y+6);
+    const bArt=['/assets/heroes/villain_umbra.png','/assets/heroes/king.jpg','/assets/heroes/goddess_tt.jpg','/assets/heroes/lucky7.jpg'];
+    BUMPERS.forEach((b,bi)=>{
+      if(window.GGKMovieCast){GGKMovieCast.drawMedallion(ctx,bArt[bi%4],b.x,b.y,b.r,b.c,b.lbl);}
+      else{ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();}
     });
     // Flippers
     const la=lFlip?-0.45:0.32, ra=rFlip?Math.PI+0.45:Math.PI-0.32;
@@ -95,6 +95,7 @@ function ggkPostScore(gid, sc, hero){
   document.getElementById('btnLaunch').onclick=launch;
   window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='z')lFlip=true;if(e.key==='ArrowRight'||e.key==='m')rFlip=true;if(e.key===' '){e.preventDefault();launch();}});
   window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='z')lFlip=false;if(e.key==='ArrowRight'||e.key==='m')rFlip=false;});
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'lucky7',villainId:'umbra',heroLabel:'777 HEROES',villainLabel:'UMBRA BUMPER'});
   loop();
 })();
 </script>

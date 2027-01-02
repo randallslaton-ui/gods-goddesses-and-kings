@@ -70,7 +70,9 @@ function ggkPostScore(gid, sc, hero){
       const open=isOpen(n);
       const el=document.createElement('button');
       el.style.cssText=`position:absolute;left:${n.x*stepX+6}px;top:${n.y*52}px;width:${Math.min(68,stepX*0.95)}px;height:94px;border-radius:10px;border:2.5px solid ${open?'#fde047':'#475569'};background:${open?'#fff':'repeating-linear-gradient(45deg,#1e1b4b,#1e1b4b 6px,#3b0764 6px,#3b0764 12px)'};color:${open?(n.c.red?'#dc2626':'#0f172a'):'#fde047'};font-weight:900;font-size:17px;cursor:${open?'pointer':'default'};box-shadow:0 5px 12px rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:space-between;padding:5px;z-index:${n.y+1}`;
-      el.innerHTML=open?`<span>${n.c.r}${n.c.s}</span><span style="font-size:24px;text-align:center">${n.c.s}</span>`:`<span style="margin:auto;font-size:20px">👑</span>`;
+      const fArt={A:'/assets/heroes/king_sprite.png',K:'/assets/heroes/king_sprite.png',Q:'/assets/heroes/rakesha_sprite.png',J:'/assets/heroes/super_eli_sprite.png','7':'/assets/heroes/lucky7_sprite.png','10':'/assets/heroes/goddess_tt_sprite.png','9':'/assets/heroes/ice_eli_sprite.png'};
+      const spA=fArt[n.c.r]||(n.c.v%2?'/assets/heroes/villain_obsidian.png':'/assets/heroes/villain_empress.png');
+      el.innerHTML=open?`<span style="font-size:14px;line-height:1">${n.c.r}${n.c.s}</span><img src="${spA}" style="width:100%;height:56px;object-fit:contain;margin:auto;pointer-events:none">`:`<img src="/assets/heroes/king.jpg" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top;margin:auto;border:1.5px solid #fde047;pointer-events:none">`;
       if(open)el.onclick=()=>{
         if(waste.wild||matches(n.c,waste)){
           n.gone=true;waste=n.c;streak++;const pts=100+streak*50;score+=pts;
@@ -83,7 +85,8 @@ function ggkPostScore(gid, sc, hero){
       box.appendChild(el);
     });
     const ws=document.getElementById('wasteSlot');
-    ws.innerHTML=`<div style="width:78px;height:108px;border-radius:12px;border:3px solid #fde047;background:${waste.wild?'linear-gradient(135deg,#10b981,#047857)':'#fff'};color:${waste.wild?'#fef08a':(waste.red?'#dc2626':'#0f172a')};font-weight:900;font-size:20px;display:flex;flex-direction:column;justify-content:space-between;padding:7px;box-shadow:0 0 20px rgba(250,204,21,.6)"><span>${waste.wild?'7★':waste.r+waste.s}</span><span style="font-size:30px;text-align:center">${waste.wild?'🍀':waste.s}</span></div>`;
+    const wArt=waste.wild?'/assets/heroes/lucky7_sprite.png':(waste.r==='K'||waste.r==='A'?'/assets/heroes/king_sprite.png':waste.r==='Q'?'/assets/heroes/rakesha_sprite.png':'/assets/heroes/goddess_tt_sprite.png');
+    ws.innerHTML=`<div style="width:78px;height:108px;border-radius:12px;border:3px solid #fde047;background:${waste.wild?'linear-gradient(135deg,#10b981,#047857)':'#fff'};color:${waste.wild?'#fef08a':(waste.red?'#dc2626':'#0f172a')};font-weight:900;font-size:17px;display:flex;flex-direction:column;justify-content:space-between;padding:5px;box-shadow:0 0 20px rgba(250,204,21,.6)"><span>${waste.wild?'7★':waste.r+waste.s}</span><img src="${wArt}" style="width:100%;height:68px;object-fit:contain;margin:auto"></div>`;
     document.getElementById('sc').textContent=score;document.getElementById('st').textContent=streak;
     document.getElementById('dk').textContent=stock.length;document.getElementById('wl').textContent=wilds;
   }
@@ -94,6 +97,7 @@ function ggkPostScore(gid, sc, hero){
   document.getElementById('btnWild').onclick=()=>{
     if(wilds<=0)return;wilds--;waste={r:'7',s:'🍀',v:7,wild:true};if(window.GGKVoice)GGKVoice.sfx('powerup');document.getElementById('msg').textContent='🍀 LUCKY #7 WILD ACTIVE! Tap ANY open card!';render();
   };
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'lucky7',villainId:'umbra',heroLabel:'LUCKY #7 WILD',villainLabel:'SHADOW PEAKS'});
   document.getElementById('btnNew').onclick=init;window.addEventListener('resize',render);init();
 })();
 </script>

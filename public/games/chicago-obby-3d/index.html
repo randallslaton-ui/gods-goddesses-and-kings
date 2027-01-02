@@ -56,12 +56,12 @@
 <script>
 (() => {
   const HEROES = [
-    { name:'The King Jr.', torso:0x1d4ed8, accent:0xffd54f, legs:0x111827 },
-    { name:'Rakesha', torso:0x06b6d4, accent:0xec4899, legs:0xf8fafc },
-    { name:'The Goddess TT', torso:0x7e22ce, accent:0xe2e8f0, legs:0x1e1b4b },
-    { name:'Kid Ice God Eli', torso:0x2563eb, accent:0x00f0ff, legs:0x0f172a },
-    { name:'Super God Elias', torso:0x6d28d9, accent:0xc084fc, legs:0x1e293b },
-    { name:'Baby God Lucky #7', torso:0x10b981, accent:0xffd54f, legs:0xf8fafc }
+    { name:'The King Jr.', torso:0x1d4ed8, accent:0xffd54f, legs:0x111827, sprite:'/assets/heroes/king_sprite.png' },
+    { name:'Rakesha', torso:0x06b6d4, accent:0xec4899, legs:0xf8fafc, sprite:'/assets/heroes/rakesha_sprite.png' },
+    { name:'The Goddess TT', torso:0x7e22ce, accent:0xe2e8f0, legs:0x1e1b4b, sprite:'/assets/heroes/goddess_tt_sprite.png' },
+    { name:'Kid Ice God Eli', torso:0x2563eb, accent:0x00f0ff, legs:0x0f172a, sprite:'/assets/heroes/ice_eli_sprite.png' },
+    { name:'Super God Elias', torso:0x6d28d9, accent:0xc084fc, legs:0x1e293b, sprite:'/assets/heroes/super_eli_sprite.png' },
+    { name:'Baby God Lucky #7', torso:0x10b981, accent:0xffd54f, legs:0xf8fafc, sprite:'/assets/heroes/lucky7_sprite.png' }
   ];
   let selHero = HEROES[0];
   const hp = document.getElementById('heroPick');
@@ -83,7 +83,7 @@
     const cols = { golden:[0xf59e0b,0xffd54f], starlight:[0x7e22ce,0xe2e8f0], prism:[0x06b6d4,0xec4899], cryo:[0x2563eb,0x00f0ff], violet:[0x6d28d9,0xc084fc], emerald:[0x10b981,0xffd54f] };
     d.heroes.slice(0, 10).forEach(fh => {
       const key = Object.keys(cols).find(k => (fh.power_theme || '').toLowerCase().includes(k)) || 'golden';
-      HEROES.push({ name: fh.hero_name, torso: cols[key][0], accent: cols[key][1], legs: 0x0f172a, isFan: true });
+      HEROES.push({ name: fh.hero_name, torso: cols[key][0], accent: cols[key][1], legs: 0x0f172a, sprite: fh.image_url, isFan: true });
     });
     renderHeroPick();
   }).catch(() => {});
@@ -116,25 +116,20 @@
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
   }
 
-  // Build Classic Blocky Roblox-Style Hero Avatar (with swinging arms & legs!)
-  let avatar = null, limbL, limbR, legL, legR;
+  // Build Movie Superhero 3D Cutout Avatar (Real Movie Hero + Glowing Hover Aura!)
+  let avatar = null, limbL = new THREE.Object3D(), limbR = new THREE.Object3D(), legL = new THREE.Object3D(), legR = new THREE.Object3D();
   function buildAvatar() {
     if (avatar) scene.remove(avatar);
-    avatar = new THREE.Group();
-    const skin = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.45 });
-    const torsoMat = new THREE.MeshStandardMaterial({ color: selHero.torso, roughness: 0.35, metalness: 0.2 });
-    const legMat = new THREE.MeshStandardMaterial({ color: selHero.legs, roughness: 0.4 });
-    const accMat = new THREE.MeshStandardMaterial({ color: selHero.accent, emissive: selHero.accent, emissiveIntensity: 0.35, roughness: 0.25 });
-
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), skin); head.position.y = 2.65; head.castShadow = true; avatar.add(head);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.14), accMat); visor.position.set(0, 2.72, -0.45); avatar.add(visor);
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.35, 0.72), torsoMat); torso.position.y = 1.5; torso.castShadow = true; avatar.add(torso);
-    const cape = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.25, 0.1), accMat); cape.position.set(0, 1.45, 0.42); avatar.add(cape);
-
-    limbL = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.22, 0.46), torsoMat); limbL.position.set(-0.92, 1.5, 0); avatar.add(limbL);
-    limbR = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.22, 0.46), torsoMat); limbR.position.set(0.92, 1.5, 0); avatar.add(limbR);
-    legL = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.0, 0.54), legMat); legL.position.set(-0.34, 0.5, 0); avatar.add(legL);
-    legR = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.0, 0.54), legMat); legR.position.set(0.34, 0.5, 0); avatar.add(legR);
+    const spUrl = selHero.sprite || '/assets/heroes/king_sprite.png';
+    if (window.GGKMovieCast) {
+      avatar = GGKMovieCast.make3DCharacter(THREE, spUrl, { height: 3.6, width: 2.65, glowHex: selHero.accent });
+    } else {
+      avatar = new THREE.Group();
+      const tx = new THREE.TextureLoader().load(spUrl);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, alphaTest: 0.06 }));
+      sp.scale.set(2.65, 3.6, 1); sp.position.y = 1.85; avatar.add(sp);
+      avatar.userData.sprite = sp; avatar.userData.baseY = 1.85;
+    }
     scene.add(avatar);
   }
   buildAvatar();
@@ -171,6 +166,12 @@
       new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.2 })
     );
     m.position.set(x, y, z); scene.add(m);
+    if (window.GGKMovieCast) {
+      const v = GGKMovieCast.getVillain(spinners.length);
+      const vg = GGKMovieCast.make3DCharacter(THREE, v.sprite, { height: 3.4, width: 2.5, glowHex: v.hex, shadow: false });
+      vg.position.set(x, y + 0.3, z);
+      scene.add(vg);
+    }
     spinners.push({ mesh: m, x, y, z, len, spd, ang: 0 });
   }
 
@@ -342,9 +343,12 @@
 
       if (py < spawnPt.y - 16) respawn();
 
-      // Blocky limb swing animation!
-      const sw = moving && onGround ? Math.sin(t * 14) * 0.75 : 0;
-      limbL.rotation.x = sw; limbR.rotation.x = -sw; legL.rotation.x = -sw; legR.rotation.x = sw;
+      // Dynamic Movie Hero bounce & stride animation!
+      if (avatar.userData.sprite) {
+        const bob = moving && onGround ? Math.abs(Math.sin(t * 14)) * 0.28 : Math.sin(t * 3) * 0.06;
+        avatar.userData.sprite.position.y = (avatar.userData.baseY || 1.85) + bob;
+        avatar.userData.sprite.material.rotation = moving ? -mx * 0.12 : 0;
+      }
 
       avatar.position.set(px, py, pz);
       camera.position.lerp(new THREE.Vector3(px, py + 6.5, pz + 11.5), 0.12);

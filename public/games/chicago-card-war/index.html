@@ -45,12 +45,14 @@ function ggkPostScore(gid, sc, hero){
     const deck=[];for(const s of SUITS)for(let i=0;i<13;i++)deck.push({s,r:RANKS[i],v:i+2,red:s==='♥'||s==='♦'});
     for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
     d1=deck.slice(0,26);d2=deck.slice(26);score=0;upd();
-    document.getElementById('c1').innerHTML='<div style="margin:auto;font-size:40px">👑</div>';
-    document.getElementById('c2').innerHTML='<div style="margin:auto;font-size:40px">😈</div>';
+    document.getElementById('c1').innerHTML='<img src="/assets/heroes/king_sprite.png" style="width:88%;height:88%;margin:auto;object-fit:contain">';
+    document.getElementById('c2').innerHTML='<img src="/assets/heroes/villain_umbra.png" style="width:88%;height:88%;margin:auto;object-fit:contain">';
     document.getElementById('msg').textContent='Tap DRAW BATTLE CARD! High card wins both cards!';
   }
   function upd(){document.getElementById('sc').textContent=score;document.getElementById('p1').textContent=d1.length;document.getElementById('p2').textContent=d2.length;}
-  function showCard(id,c){const el=document.getElementById(id);el.style.color=c.red?'#dc2626':'#0f172a';el.innerHTML=`<div>${c.r}${c.s}</div><div style="font-size:42px;text-align:center">${c.s}</div><div style="text-align:right">${c.r}${c.s}</div>`;}
+  const H_CARDS=['/assets/heroes/lucky7_sprite.png','/assets/heroes/ice_eli_sprite.png','/assets/heroes/super_eli_sprite.png','/assets/heroes/goddess_tt_sprite.png','/assets/heroes/rakesha_sprite.png','/assets/heroes/king_sprite.png'];
+  const V_CARDS=['/assets/heroes/villain_obsidian.png','/assets/heroes/villain_magma.png','/assets/heroes/villain_empress.png','/assets/heroes/villain_titan.png','/assets/heroes/villain_umbra.png'];
+  function showCard(id,c){const el=document.getElementById(id);const isP1=id==='c1';const art=isP1?H_CARDS[c.v%H_CARDS.length]:V_CARDS[c.v%V_CARDS.length];el.style.color=c.red?'#dc2626':'#0f172a';el.innerHTML=`<div style="font-size:18px;line-height:1">${c.r}${c.s}</div><img src="${art}" style="width:78%;height:96px;margin:auto;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))"><div style="text-align:right;font-size:18px;line-height:1">${c.r}${c.s}</div>`;}
   document.getElementById('btnBattle').onclick=()=>{
     if(!d1.length||!d2.length){init();return;}
     const a=d1.shift(),b=d2.shift();showCard('c1',a);showCard('c2',b);
@@ -71,6 +73,7 @@ function ggkPostScore(gid, sc, hero){
     if(!d2.length){score+=2000;document.getElementById('msg').textContent=`👑 TOTAL DECK VICTORY! Score: ${score} saved!`;ggkPostScore('chicago-card-war',score,'Card War King');}
     else if(!d1.length){document.getElementById('msg').textContent=`Final Score: ${score} saved! Tap SHUFFLE NEW DECK!`;ggkPostScore('chicago-card-war',score,'Card War King');}
   };
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'king',villainId:'umbra',heroLabel:'HERO DECK',villainLabel:'SHADOW DECK'});
   document.getElementById('btnNew').onclick=init;init();
 })();
 </script>

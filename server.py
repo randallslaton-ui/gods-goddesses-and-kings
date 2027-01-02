@@ -3323,6 +3323,8 @@ class GGKHandler(BaseHTTPRequestHandler):
             )
             if "</head>" in html:
                 html = html.replace("</head>", og_block + "</head>", 1)
+        if "/assets/js/ggk-movie-cast.js" not in html and "</head>" in html:
+            html = html.replace("</head>", '<script src="/assets/js/ggk-movie-cast.js"></script>\n</head>', 1)
         data = html.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")

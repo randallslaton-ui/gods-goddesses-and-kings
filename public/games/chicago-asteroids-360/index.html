@@ -75,19 +75,21 @@ function ggkPostScore(gid, sc, hero){
       }
       if(!rocks.length){wave++;score+=500;spawnWave(4+wave);if(window.GGKVoice)GGKVoice.sfx('victory');upd();}
     }
-    ctx.strokeStyle='#c084fc';ctx.lineWidth=2.5;
-    rocks.forEach(r=>{ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.fillStyle='rgba(88,28,135,.45)';ctx.fill();ctx.stroke();});
-    ctx.fillStyle='#fde047';bullets.forEach(b=>{ctx.beginPath();ctx.arc(b.x,b.y,3.5,0,Math.PI*2);ctx.fill();});
+    rocks.forEach((r,ri)=>{
+      if(window.GGKMovieCast){const mv=GGKMovieCast.getVillain(ri);GGKMovieCast.drawSprite(ctx,mv.sprite,r.x,r.y,r.r*2.1,r.r*2.2,{glow:mv.color,glowBlur:12});}
+      else{ctx.strokeStyle='#c084fc';ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.stroke();}
+    });
+    ctx.fillStyle='#fde047';bullets.forEach(b=>{ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();});
     if(inv%6<4){
-      ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);
-      ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-12,-10);ctx.lineTo(-7,0);ctx.lineTo(-12,10);ctx.closePath();
-      ctx.fillStyle='#00f0ff';ctx.fill();ctx.strokeStyle='#fde047';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+      if(window.GGKMovieCast){const mh=GGKMovieCast.getActiveHero('rakesha');GGKMovieCast.drawSprite(ctx,mh.sprite,ship.x,ship.y,42,46,{rot:ship.a+Math.PI/2,glow:mh.color,glowBlur:14});}
+      else{ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-12,-10);ctx.lineTo(-7,0);ctx.lineTo(-12,10);ctx.closePath();ctx.fillStyle='#00f0ff';ctx.fill();ctx.restore();}
     }
     requestAnimationFrame(loop);
   }
   document.getElementById('btnStart').onclick=start;document.getElementById('bFire').onclick=fire;
   window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();fire();}});
   window.addEventListener('keyup',e=>keys[e.key]=false);
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'rakesha',villainId:'titan',heroLabel:'COSMIC FLYER',villainLabel:'SPACE INVADERS'});
   start();loop();
 })();
 </script>

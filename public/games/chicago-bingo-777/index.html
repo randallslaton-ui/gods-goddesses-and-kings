@@ -93,7 +93,9 @@ function ggkPostScore(gid, sc, hero){
       const v=nums[r][c],hit=daub[r][c],ready=!hit&&called.has(v);
       const b=document.createElement('button');
       b.style.cssText=`aspect-ratio:1;border-radius:12px;border:2.5px solid ${hit?'#4ade80':ready?'#fde047':'rgba(148,163,184,.3)'};background:${hit?'linear-gradient(135deg,#16a34a,#065f46)':ready?'#7c2d12':'#1e293b'};color:#fff;font-weight:900;font-size:20px;cursor:pointer;box-shadow:${ready?'0 0 14px #fde047':''}`;
-      b.textContent=hit&&v!=='7★'?'★'+v:v;
+      if(v==='7★'){b.innerHTML='<img src="/assets/heroes/lucky7_sprite.png" style="width:88%;height:88%;object-fit:contain;pointer-events:none">';}
+      else if(hit){b.style.position='relative';b.innerHTML=`<img src="/assets/heroes/king.jpg" style="width:78%;height:78%;border-radius:50%;object-fit:cover;object-position:top;opacity:.45;pointer-events:none"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-shadow:0 2px 4px #000">${v}</span>`;}
+      else{b.textContent=v;}
       b.onclick=()=>{
         if(hit||!called.has(v))return;
         daub[r][c]=true;const bonus=(v%10===7)?777:150;score+=bonus;
@@ -110,6 +112,7 @@ function ggkPostScore(gid, sc, hero){
     if(autoTimer){clearInterval(autoTimer);autoTimer=null;document.getElementById('btnAuto').textContent='⚡ AUTO-CALL: OFF';}
     else{callBall();autoTimer=setInterval(callBall,2200);document.getElementById('btnAuto').textContent='⏹ AUTO-CALL: ON';}
   };
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'lucky7',villainId:'umbra',heroLabel:'LUCKY 7 DAUBER',villainLabel:'BINGO CALLER'});
   document.getElementById('btnNew').onclick=init;init();
 })();
 </script>

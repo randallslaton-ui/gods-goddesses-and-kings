@@ -66,17 +66,20 @@ function ggkPostScore(gid, sc, hero){
       ctx.fillStyle=flash[i]>0?'rgba(255,255,255,.18)':'rgba(255,255,255,.04)';ctx.fillRect(i*100+4,0,92,460);
       if(flash[i]>0)flash[i]--;
       ctx.strokeStyle=COLS[i];ctx.lineWidth=3;ctx.strokeRect(i*100+10,378,80,34);
+      if(window.GGKMovieCast){const laneH=['king','rakesha','goddess_tt','ice_eli'][i];const mh=GGKMovieCast.getHero(laneH);GGKMovieCast.drawSprite(ctx,mh.sprite,i*100+50,425-(flash[i]>0?8:0),54,60,{glow:COLS[i],glowBlur:flash[i]>0?18:6});}
     }
     if(running){
       notes.forEach(n=>n.y+=4.8);
       notes=notes.filter(n=>{if(n.y>465){combo=0;document.getElementById('cb').textContent='0';return false;}return true;});
     }
-    notes.forEach(n=>{ctx.fillStyle=COLS[n.lane];ctx.fillRect(n.lane*100+14,n.y-12,72,24);});
+    const laneP=['/assets/heroes/king.jpg','/assets/heroes/rakesha.jpg','/assets/heroes/goddess_tt.jpg','/assets/heroes/ice_eli.jpg'];
+    notes.forEach(n=>{if(window.GGKMovieCast)GGKMovieCast.drawMedallion(ctx,laneP[n.lane],n.lane*100+50,n.y,17,COLS[n.lane]);else{ctx.fillStyle=COLS[n.lane];ctx.fillRect(n.lane*100+14,n.y-12,72,24);}});
     requestAnimationFrame(loop);
   }
   document.getElementById('btnStart').onclick=start;
   [0,1,2,3].forEach(i=>document.getElementById('p'+i).onpointerdown=()=>hit(i));
   window.addEventListener('keydown',e=>{const i={d:0,f:1,j:2,k:3}[e.key.toLowerCase()];if(i!==undefined)hit(i);});
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'goddess_tt',villainId:'empress',heroLabel:'DJ HERO SQUAD',villainLabel:'BEAT RIVAL'});
   loop();
 })();
 </script>

@@ -74,11 +74,18 @@ function ggkPostScore(gid, sc, hero){
       const tx=puck.y<H/2?puck.x:W/2;ai.x+=Math.max(-5.2,Math.min(5.2,(tx-ai.x)*0.16));
       hitPaddle(pl,pl.x-pl.px,pl.y-pl.py);hitPaddle(ai,0,1.5);
     }
-    ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(pl.x,pl.y,28,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fde047';ctx.stroke();
-    ctx.fillStyle='#f43f5e';ctx.beginPath();ctx.arc(ai.x,ai.y,28,0,Math.PI*2);ctx.fill();ctx.stroke();
+    if(window.GGKMovieCast){
+      const mh=GGKMovieCast.getActiveHero('ice_eli');
+      GGKMovieCast.drawMedallion(ctx,mh.portrait,pl.x,pl.y,29,mh.color);
+      GGKMovieCast.drawMedallion(ctx,'/assets/heroes/villain_umbra.png',ai.x,ai.y,29,'#f43f5e');
+    }else{
+      ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(pl.x,pl.y,28,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fde047';ctx.stroke();
+      ctx.fillStyle='#f43f5e';ctx.beginPath();ctx.arc(ai.x,ai.y,28,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
     ctx.fillStyle='#fde047';ctx.shadowColor='#00f0ff';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(puck.x,puck.y,15,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
     requestAnimationFrame(loop);
   }
+  if(window.GGKMovieCast)GGKMovieCast.mountCastBanner({heroId:'ice_eli',villainId:'umbra',heroLabel:'YOUR STRIKER',villainLabel:'AI RIVAL'});
   document.getElementById('btnStart').onclick=start;start();loop();
 })();
 </script>
