@@ -1653,6 +1653,7 @@
     const prevWrap = document.getElementById('homeSocialPreview');
     const toastEl = document.getElementById('homeFollowToast');
     if (!followWrap && !prevWrap) return;
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     try {
       const r = await api('/api/social/feed?limit=3');
       if (!r.ok || !r.data) return;
