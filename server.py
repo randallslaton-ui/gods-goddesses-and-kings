@@ -27,6 +27,7 @@ PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 DATA_DIR = os.environ.get("GGK_DATA_DIR") or ("/var/data" if os.path.isdir("/var/data") else BASE_DIR)
 DB_PATH = os.environ.get("GGK_DB_PATH", os.path.join(DATA_DIR, "ggk_portal.db"))
 UPLOADS_HERO_DIR = os.path.join(DATA_DIR, "uploads", "heroes") if DATA_DIR != BASE_DIR else os.path.join(PUBLIC_DIR, "uploads", "heroes")
+UPLOADS_SOCIAL_DIR = os.path.join(DATA_DIR, "uploads", "social") if DATA_DIR != BASE_DIR else os.path.join(PUBLIC_DIR, "uploads", "social")
 
 # Existing Franchise Asset Roots (prefers bundled public/games/* when deployed to 24/7 cloud!)
 PREP_ROOT = os.environ.get("GGK_ASSET_ROOT", r"C:\Users\randa\.gemini\antigravity\scratch\superhero-comic-prep")
@@ -1026,6 +1027,44 @@ def init_db():
         key TEXT PRIMARY KEY,
         value TEXT DEFAULT ''
     );
+    CREATE TABLE IF NOT EXISTS social_posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        username TEXT NOT NULL,
+        hero_avatar TEXT DEFAULT 'king',
+        custom_avatar TEXT DEFAULT '',
+        tier TEXT DEFAULT 'free',
+        category TEXT DEFAULT 'General',
+        body TEXT NOT NULL,
+        image_url TEXT DEFAULT '',
+        pinned INTEGER DEFAULT 0,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS social_reactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER NOT NULL,
+        user_key TEXT NOT NULL,
+        reaction TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE(post_id, user_key, reaction)
+    );
+    CREATE TABLE IF NOT EXISTS social_comments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        username TEXT NOT NULL,
+        hero_avatar TEXT DEFAULT 'king',
+        custom_avatar TEXT DEFAULT '',
+        tier TEXT DEFAULT 'free',
+        body TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS social_follows (
+        follower_id INTEGER NOT NULL,
+        following_id INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (follower_id, following_id)
+    );
     """)
     # Safe column migrations for existing DBs
     for col_sql in [
@@ -1057,6 +1096,7 @@ def init_db():
         except sqlite3.OperationalError:
             pass
     os.makedirs(UPLOADS_HERO_DIR, exist_ok=True)
+    os.makedirs(UPLOADS_SOCIAL_DIR, exist_ok=True)
     # Seed welcome messages & sample leaderboard if empty
     if cur.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0] == 0:
         now = int(time.time())
@@ -1156,6 +1196,34 @@ def init_db():
             ),
         ]
         cur.executemany("INSERT INTO polls (question, options_json, created_at) VALUES (?,?,?)", seed_polls)
+    if cur.execute("SELECT COUNT(*) FROM social_posts").fetchone()[0] == 0:
+        now = int(time.time())
+        f_row = cur.execute("SELECT id, username, hero_avatar, custom_avatar, tier FROM users WHERE tier='founder' ORDER BY id ASC LIMIT 1").fetchone()
+        fid = f_row["id"] if f_row else 0
+        fname = f_row["username"] if f_row else "TheKingJr"
+        fav = f_row["hero_avatar"] if f_row else "king"
+        fcav = (f_row["custom_avatar"] or "") if f_row else ""
+        seed_social = [
+            (
+                fid, fname, fav, fcav, "founder", "Official Drop",
+                "Welcome to the brand-new Gods, Goddesses & Kings Social Hub! Share your photos, high scores, superhero cards, Episode 5 3D reactions, and follow fellow heroes from Chicago & worldwide! #GGKSocial #ChicagoHeroes #WindyCityHeroes",
+                "/assets/cover_hero.jpg?v=wc1", 1, now - 1800,
+            ),
+            (
+                fid, fname, fav, fcav, "founder", "Episode React",
+                "Episode 5: The Shadow Fortress (3D Edition!) is LIVE now! Drop a comment and let us know which Chicago Hero stole the show — The King Jr., Rakesha, The Goddess TT, Kid Ice God Eli, Super God Elias, or Baby God Lucky #7! #Episode5 #3DSeries #ChicagoSuperheroes",
+                "/assets/ep5_3d_thumb.jpg", 0, now - 7200,
+            ),
+            (
+                fid, fname, fav, fcav, "founder", "Game Highlight",
+                "40-Game Arcade Challenge! Can you beat all 30 boards in Shadow Titan Gem Blast before the Hero Rescue timer runs out, or hit the 7-777 jackpot in the 21+ Casino Lounge? Post your high scores right here! #40Games #ShadowTitan #ChicagoArcade",
+                "/assets/heroes/king.jpg", 0, now - 14400,
+            ),
+        ]
+        cur.executemany(
+            "INSERT INTO social_posts (user_id, username, hero_avatar, custom_avatar, tier, category, body, image_url, pinned, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            seed_social,
+        )
     conn.commit()
     conn.close()
 
@@ -1666,6 +1734,176 @@ def get_site_reviews_summary(limit=30):
     }
 
 
+SOCIAL_REACTIONS_ALLOWED = ("❤️", "🔥", "👑", "⚡")
+SOCIAL_CATEGORIES = (
+    "General",
+    "Official Drop",
+    "Game Highlight",
+    "Hero Art",
+    "Episode React",
+    "Chicago Shoutout",
+    "Merch Flex",
+)
+
+
+def get_official_social_links():
+    raw = get_site_setting("official_social_links", "").strip()
+    defaults = {
+        "tiktok": "",
+        "instagram": "",
+        "facebook": "",
+        "youtube": "",
+        "twitter": "",
+        "itchio": "https://jojoicry.itch.io/chicago-sky-hero-3d-rise-of-the-heroes",
+        "google_review_url": get_site_setting("google_review_url", "").strip(),
+    }
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                for k in ("tiktok", "instagram", "facebook", "youtube", "twitter", "itchio"):
+                    v = str(parsed.get(k, "") or "").strip()
+                    if v and v.startswith(("https://", "http://")):
+                        defaults[k] = v
+                    elif k in parsed and v == "":
+                        defaults[k] = ""
+        except Exception:
+            pass
+    return defaults
+
+
+def get_social_feed_data(user=None, visitor_key="", tab="all", category="", tag="", author="", limit=30):
+    limit = max(1, min(int(limit or 30), 60))
+    ukey = f"u:{user['id']}" if user else (f"v:{visitor_key}" if visitor_key else "")
+    uid = user["id"] if user else 0
+    conn = db_conn()
+    where = []
+    params = []
+    if tab == "official":
+        where.append("(tier = 'founder' OR category = 'Official Drop')")
+    elif tab == "following" and uid:
+        where.append("(user_id IN (SELECT following_id FROM social_follows WHERE follower_id = ?) OR user_id = ?)")
+        params.extend([uid, uid])
+    if category and category != "All":
+        where.append("category = ?")
+        params.append(category)
+    if tag:
+        clean_t = re.sub(r"[^A-Za-z0-9_]", "", tag.lstrip("#"))
+        if clean_t:
+            where.append("LOWER(body) LIKE ?")
+            params.append(f"%#{clean_t.lower()}%")
+    if author:
+        where.append("LOWER(username) = LOWER(?)")
+        params.append(author)
+    where_sql = ("WHERE " + " AND ".join(where)) if where else ""
+    posts = [dict(r) for r in conn.execute(
+        f"SELECT id, user_id, username, hero_avatar, custom_avatar, tier, category, body, image_url, pinned, created_at FROM social_posts {where_sql} ORDER BY pinned DESC, id DESC LIMIT ?",
+        tuple(params) + (limit,),
+    ).fetchall()]
+
+    following_set = set()
+    if uid:
+        for fr in conn.execute("SELECT following_id FROM social_follows WHERE follower_id = ?", (uid,)).fetchall():
+            following_set.add(fr["following_id"])
+
+    # Aggregate reactions & comments for returned posts
+    post_ids = [p["id"] for p in posts]
+    react_map = {}
+    my_react_map = {}
+    comment_map = {}
+    follower_counts = {}
+    if post_ids:
+        ph = ",".join("?" for _ in post_ids)
+        for rr in conn.execute(
+            f"SELECT post_id, reaction, COUNT(*) as c FROM social_reactions WHERE post_id IN ({ph}) GROUP BY post_id, reaction",
+            tuple(post_ids),
+        ).fetchall():
+            react_map.setdefault(rr["post_id"], {})[rr["reaction"]] = rr["c"]
+        if ukey:
+            for mr in conn.execute(
+                f"SELECT post_id, reaction FROM social_reactions WHERE post_id IN ({ph}) AND user_key = ?",
+                tuple(post_ids) + (ukey,),
+            ).fetchall():
+                my_react_map.setdefault(mr["post_id"], []).append(mr["reaction"])
+        for cm in conn.execute(
+            f"SELECT id, post_id, user_id, username, hero_avatar, custom_avatar, tier, body, created_at FROM social_comments WHERE post_id IN ({ph}) ORDER BY id ASC",
+            tuple(post_ids),
+        ).fetchall():
+            comment_map.setdefault(cm["post_id"], []).append(dict(cm))
+        author_ids = list({p["user_id"] for p in posts if p["user_id"]})
+        if author_ids:
+            aph = ",".join("?" for _ in author_ids)
+            for fc in conn.execute(
+                f"SELECT following_id, COUNT(*) as c FROM social_follows WHERE following_id IN ({aph}) GROUP BY following_id",
+                tuple(author_ids),
+            ).fetchall():
+                follower_counts[fc["following_id"]] = fc["c"]
+
+    for p in posts:
+        rc = react_map.get(p["id"], {})
+        p["reactions"] = {em: int(rc.get(em, 0)) for em in SOCIAL_REACTIONS_ALLOWED}
+        p["total_reactions"] = sum(p["reactions"].values())
+        p["my_reactions"] = my_react_map.get(p["id"], [])
+        c_list = comment_map.get(p["id"], [])
+        p["comments_count"] = len(c_list)
+        p["comments"] = c_list[-20:]
+        p["is_following"] = p["user_id"] in following_set
+        p["author_followers"] = follower_counts.get(p["user_id"], 0)
+        p["can_delete"] = bool(uid and (p["user_id"] == uid or (user and user.get("tier") == "founder")))
+
+    # Trending hashtags from last 100 posts
+    tag_counts = {}
+    for br in conn.execute("SELECT body FROM social_posts ORDER BY id DESC LIMIT 100").fetchall():
+        for ht in re.findall(r"#([A-Za-z0-9_]{2,28})", br["body"] or ""):
+            k = "#" + ht
+            tag_counts[k.lower()] = (k, tag_counts.get(k.lower(), (k, 0))[1] + 1)
+    trending_tags = [{"tag": v[0], "count": v[1]} for v in sorted(tag_counts.values(), key=lambda x: -x[1])[:10]]
+
+    # Suggested heroes to follow
+    sug_rows = conn.execute(
+        """SELECT u.id, u.username, u.hero_avatar, u.custom_avatar, u.hero_title, u.tier,
+                  (SELECT COUNT(*) FROM social_follows f WHERE f.following_id = u.id) as followers,
+                  (SELECT COUNT(*) FROM social_posts sp WHERE sp.user_id = u.id) as posts_cnt
+           FROM users u
+           ORDER BY (u.tier = 'founder') DESC, posts_cnt DESC, followers DESC, u.id DESC
+           LIMIT 10"""
+    ).fetchall()
+    suggested = []
+    for sr in sug_rows:
+        d = dict(sr)
+        d["is_following"] = sr["id"] in following_set
+        d["is_me"] = bool(uid and sr["id"] == uid)
+        suggested.append(d)
+
+    total_posts = conn.execute("SELECT COUNT(*) FROM social_posts").fetchone()[0]
+    total_comments = conn.execute("SELECT COUNT(*) FROM social_comments").fetchone()[0]
+    total_reactions = conn.execute("SELECT COUNT(*) FROM social_reactions").fetchone()[0]
+    total_members = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    my_followers = conn.execute("SELECT COUNT(*) FROM social_follows WHERE following_id=?", (uid,)).fetchone()[0] if uid else 0
+    my_following = conn.execute("SELECT COUNT(*) FROM social_follows WHERE follower_id=?", (uid,)).fetchone()[0] if uid else 0
+    conn.close()
+
+    return {
+        "posts": posts,
+        "trending_tags": trending_tags,
+        "suggested_heroes": suggested,
+        "official_links": get_official_social_links(),
+        "categories": list(SOCIAL_CATEGORIES),
+        "stats": {
+            "total_posts": total_posts,
+            "total_comments": total_comments,
+            "total_reactions": total_reactions,
+            "total_members": total_members,
+        },
+        "me": {
+            "logged_in": bool(user),
+            "user": user,
+            "followers": my_followers,
+            "following": my_following,
+        },
+    }
+
+
 def get_active_live_players_list():
     now_ts = time.time()
     out = []
@@ -2051,6 +2289,7 @@ class GGKHandler(BaseHTTPRequestHandler):
                 ("/episodes/4", "weekly", "0.9"),
                 ("/episodes/5", "daily", "1.0"),
                 ("/episodes/6", "weekly", "0.9"),
+                ("/social", "daily", "0.95"),
                 ("/privacy", "monthly", "0.4"),
                 ("/data-deletion", "monthly", "0.4"),
             ] + [(g["url"], "weekly", "0.9") for g in GAMES]
@@ -2132,6 +2371,10 @@ class GGKHandler(BaseHTTPRequestHandler):
         if path in ("/casino", "/casino-lounge", "/slots", "/blackjack", "/roulette", "/poker"):
             self.record_visit("/casino", qs=qs)
             return self.serve_file(os.path.join(PUBLIC_DIR, "casino.html"))
+
+        if path in ("/social", "/community", "/social-feed"):
+            self.record_visit("/social", qs=qs)
+            return self.serve_file(os.path.join(PUBLIC_DIR, "social.html"))
 
         if path == "/admin":
             fpath = os.path.join(PUBLIC_DIR, "admin.html")
@@ -2221,6 +2464,8 @@ class GGKHandler(BaseHTTPRequestHandler):
             polls = [dict(r) for r in conn.execute("SELECT id, question, options_json, created_at FROM polls ORDER BY id DESC LIMIT 15").fetchall()]
             recent_scores = [dict(r) for r in conn.execute("SELECT game_id, username, hero, score, created_at FROM scores ORDER BY id DESC LIMIT 30").fetchall()]
             player_feedback = [dict(r) for r in conn.execute("SELECT id, game_id, peer_id, player_name, sender, text, created_at FROM founder_player_chats ORDER BY id DESC LIMIT 50").fetchall()]
+            social_posts_admin = [dict(r) for r in conn.execute("SELECT id, user_id, username, category, body, image_url, pinned, created_at FROM social_posts ORDER BY pinned DESC, id DESC LIMIT 40").fetchall()]
+            sp_cnt = conn.execute("SELECT COUNT(*) FROM social_posts").fetchone()[0]
             rev_summary = get_site_reviews_summary(40)
             u_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             v_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE tier IN ('vip_monthly','vip_lifetime','founder')").fetchone()[0]
@@ -2234,7 +2479,7 @@ class GGKHandler(BaseHTTPRequestHandler):
             return self.send_json({
                 "stats": {
                     "users": u_cnt, "vips": v_cnt, "orders": o_cnt, "order_revenue_cents": o_rev,
-                    "messages": m_cnt, "custom_heroes": h_cnt,
+                    "messages": m_cnt, "custom_heroes": h_cnt, "social_posts": sp_cnt,
                     "visits_total": vstats["total"], "visits_unique": vstats["unique"],
                     "visits_today": vstats["today"], "online_now": vstats["online"],
                     "visits_mobile": vstats["mobile"], "visits_pc": vstats["pc"],
@@ -2260,11 +2505,33 @@ class GGKHandler(BaseHTTPRequestHandler):
                 "review_avg": rev_summary["avg"],
                 "review_count": rev_summary["count"],
                 "google_review_url": rev_summary["google_review_url"],
+                "social_posts": social_posts_admin,
+                "official_social_links": get_official_social_links(),
                 "episode_urls": EPISODE_CLOUD_URLS,
             })
 
         if path == "/api/reviews":
             return self.send_json({"ok": True, **get_site_reviews_summary(30)})
+
+        if path == "/api/social/links":
+            return self.send_json({"ok": True, "links": get_official_social_links()})
+
+        if path == "/api/social/feed":
+            user = self.get_current_user()
+            ua = (self.headers.get("User-Agent") or "").lower()
+            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            ip = xff or (self.client_address[0] if self.client_address else "local")
+            vkey = hashlib.sha256(f"{ip}|{ua[:60]}".encode("utf-8")).hexdigest()[:16]
+            tab = (qs.get("tab", ["all"])[0] or "all").strip().lower()
+            cat = clean_text(qs.get("category", [""])[0] or "", 32)
+            tag = clean_text(qs.get("tag", [""])[0] or "", 32)
+            author = clean_text(qs.get("author", [""])[0] or "", 32)
+            try:
+                lim = int(qs.get("limit", ["30"])[0] or "30")
+            except Exception:
+                lim = 30
+            feed = get_social_feed_data(user=user, visitor_key=vkey, tab=tab, category=cat, tag=tag, author=author, limit=lim)
+            return self.send_json({"ok": True, **feed})
 
         # === GOOGLE & FACEBOOK OAUTH 2.0 SIGN-IN ===
         if path == "/api/auth/google/start":
@@ -2808,6 +3075,13 @@ class GGKHandler(BaseHTTPRequestHandler):
                 return self.serve_file(full)
             return self.send_json({"error": "Not found"}, 404)
 
+        if path.startswith("/uploads/social/"):
+            rel = path[len("/uploads/social/"):]
+            full = self.safe_join(UPLOADS_SOCIAL_DIR, rel)
+            if full and os.path.isfile(full):
+                return self.serve_file(full)
+            return self.send_json({"error": "Not found"}, 404)
+
         # Serve Existing Game #1 (Chicago Sky-Hero 3D)
         if path == "/games/sky-hero-3d":
             self.send_response(301)
@@ -3202,6 +3476,215 @@ class GGKHandler(BaseHTTPRequestHandler):
             rid = int(data.get("id", 0) or 0)
             conn = db_conn()
             conn.execute("DELETE FROM site_reviews WHERE id=?", (rid,))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        # === BUILT-IN GGK SOCIAL NETWORK & OFFICIAL FOLLOW HUB APIS ===
+        if path == "/api/social/post":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in or Join Free (or Continue with Google) to post on GGK Social!"}, 401)
+            body = clean_text(data.get("body", ""), 600)
+            category = clean_text(data.get("category", "General"), 32) or "General"
+            if category not in SOCIAL_CATEGORIES:
+                category = "General"
+            if category == "Official Drop" and user.get("tier") != "founder":
+                category = "General"
+            img_b64 = str(data.get("image_data", "") or "")
+            img_url = ""
+            if img_b64:
+                m = re.match(r"^data:image/(png|jpeg|jpg|webp);base64,(.+)$", img_b64, flags=re.S)
+                if not m:
+                    return self.send_json({"error": "Unsupported image format (use JPG, PNG, or WebP)."}, 400)
+                ext = "jpg" if m.group(1) in ("jpeg", "jpg") else m.group(1)
+                try:
+                    raw_bytes = base64.b64decode(m.group(2))
+                except Exception:
+                    return self.send_json({"error": "Invalid image upload."}, 400)
+                if len(raw_bytes) > 5_000_000:
+                    return self.send_json({"error": "Photo too large (max 5 MB)."}, 400)
+                os.makedirs(UPLOADS_SOCIAL_DIR, exist_ok=True)
+                fname = f"post_{user['id']}_{int(time.time())}_{secrets.token_hex(4)}.{ext}"
+                with open(os.path.join(UPLOADS_SOCIAL_DIR, fname), "wb") as f:
+                    f.write(raw_bytes)
+                img_url = f"/uploads/social/{fname}"
+            if len(body) < 2 and not img_url:
+                return self.send_json({"error": "Write a message or attach a photo before posting!"}, 400)
+            if not body and img_url:
+                body = "📸 Shared a new photo on GGK Social! #GGKSocial"
+            pinned = 1 if (user.get("tier") == "founder" and bool(data.get("pinned", False))) else 0
+            now_i = int(time.time())
+            conn = db_conn()
+            cur = conn.execute(
+                "INSERT INTO social_posts (user_id, username, hero_avatar, custom_avatar, tier, category, body, image_url, pinned, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (user["id"], user["username"], user.get("hero_avatar") or "king", user.get("custom_avatar") or "", user.get("tier") or "free", category, body, img_url, pinned, now_i),
+            )
+            pid = cur.lastrowid
+            conn.execute("UPDATE users SET xp = COALESCE(xp, 0) + 15 WHERE id = ?", (user["id"],))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "id": pid, "image_url": img_url})
+
+        if path == "/api/social/delete":
+            user = self.get_current_user()
+            is_adm = self.is_admin()
+            if not user and not is_adm:
+                return self.send_json({"error": "Sign in required"}, 401)
+            pid = int(data.get("post_id", data.get("id", 0)) or 0)
+            conn = db_conn()
+            row = conn.execute("SELECT id, user_id FROM social_posts WHERE id=?", (pid,)).fetchone()
+            if not row:
+                conn.close()
+                return self.send_json({"error": "Post not found"}, 404)
+            if not is_adm and not (user and (row["user_id"] == user["id"] or user.get("tier") == "founder")):
+                conn.close()
+                return self.send_json({"error": "You can only delete your own posts."}, 403)
+            conn.execute("DELETE FROM social_posts WHERE id=?", (pid,))
+            conn.execute("DELETE FROM social_reactions WHERE post_id=?", (pid,))
+            conn.execute("DELETE FROM social_comments WHERE post_id=?", (pid,))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/social/react":
+            pid = int(data.get("post_id", 0) or 0)
+            em = str(data.get("reaction", "") or "").strip()
+            if em not in SOCIAL_REACTIONS_ALLOWED or not pid:
+                return self.send_json({"error": "Invalid reaction"}, 400)
+            user = self.get_current_user()
+            ua = (self.headers.get("User-Agent") or "").lower()
+            xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            ip = xff or (self.client_address[0] if self.client_address else "local")
+            vkey = hashlib.sha256(f"{ip}|{ua[:60]}".encode("utf-8")).hexdigest()[:16]
+            ukey = f"u:{user['id']}" if user else f"v:{vkey}"
+            conn = db_conn()
+            exists = conn.execute(
+                "SELECT id FROM social_reactions WHERE post_id=? AND user_key=? AND reaction=?",
+                (pid, ukey, em),
+            ).fetchone()
+            if exists:
+                conn.execute("DELETE FROM social_reactions WHERE id=?", (exists["id"],))
+                active = False
+            else:
+                conn.execute(
+                    "INSERT INTO social_reactions (post_id, user_key, reaction, created_at) VALUES (?,?,?,?)",
+                    (pid, ukey, em, int(time.time())),
+                )
+                active = True
+            counts = {x: 0 for x in SOCIAL_REACTIONS_ALLOWED}
+            for rr in conn.execute("SELECT reaction, COUNT(*) as c FROM social_reactions WHERE post_id=? GROUP BY reaction", (pid,)).fetchall():
+                if rr["reaction"] in counts:
+                    counts[rr["reaction"]] = rr["c"]
+            mine = [r["reaction"] for r in conn.execute("SELECT reaction FROM social_reactions WHERE post_id=? AND user_key=?", (pid, ukey)).fetchall()]
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "active": active, "reactions": counts, "my_reactions": mine})
+
+        if path == "/api/social/comment":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in or Join Free to comment!"}, 401)
+            pid = int(data.get("post_id", 0) or 0)
+            body = clean_text(data.get("body", ""), 300)
+            if not pid or len(body) < 1:
+                return self.send_json({"error": "Write a comment first!"}, 400)
+            now_i = int(time.time())
+            conn = db_conn()
+            exists = conn.execute("SELECT 1 FROM social_posts WHERE id=?", (pid,)).fetchone()
+            if not exists:
+                conn.close()
+                return self.send_json({"error": "Post not found"}, 404)
+            cur = conn.execute(
+                "INSERT INTO social_comments (post_id, user_id, username, hero_avatar, custom_avatar, tier, body, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                (pid, user["id"], user["username"], user.get("hero_avatar") or "king", user.get("custom_avatar") or "", user.get("tier") or "free", body, now_i),
+            )
+            cid = cur.lastrowid
+            conn.execute("UPDATE users SET xp = COALESCE(xp, 0) + 5 WHERE id = ?", (user["id"],))
+            conn.commit()
+            conn.close()
+            return self.send_json({
+                "ok": True,
+                "comment": {
+                    "id": cid, "post_id": pid, "user_id": user["id"],
+                    "username": user["username"], "hero_avatar": user.get("hero_avatar") or "king",
+                    "custom_avatar": user.get("custom_avatar") or "", "tier": user.get("tier") or "free",
+                    "body": body, "created_at": now_i,
+                },
+            })
+
+        if path == "/api/social/comment/delete":
+            user = self.get_current_user()
+            is_adm = self.is_admin()
+            if not user and not is_adm:
+                return self.send_json({"error": "Sign in required"}, 401)
+            cid = int(data.get("comment_id", data.get("id", 0)) or 0)
+            conn = db_conn()
+            row = conn.execute("SELECT id, user_id FROM social_comments WHERE id=?", (cid,)).fetchone()
+            if not row:
+                conn.close()
+                return self.send_json({"error": "Comment not found"}, 404)
+            if not is_adm and not (user and (row["user_id"] == user["id"] or user.get("tier") == "founder")):
+                conn.close()
+                return self.send_json({"error": "Cannot delete this comment"}, 403)
+            conn.execute("DELETE FROM social_comments WHERE id=?", (cid,))
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/social/follow":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Sign in or Join Free to follow heroes!"}, 401)
+            tid = int(data.get("target_user_id", 0) or 0)
+            if not tid or tid == user["id"]:
+                return self.send_json({"error": "Invalid member to follow"}, 400)
+            conn = db_conn()
+            exists = conn.execute("SELECT 1 FROM social_follows WHERE follower_id=? AND following_id=?", (user["id"], tid)).fetchone()
+            if exists:
+                conn.execute("DELETE FROM social_follows WHERE follower_id=? AND following_id=?", (user["id"], tid))
+                following = False
+            else:
+                conn.execute("INSERT INTO social_follows (follower_id, following_id, created_at) VALUES (?,?,?)", (user["id"], tid, int(time.time())))
+                following = True
+            cnt = conn.execute("SELECT COUNT(*) FROM social_follows WHERE following_id=?", (tid,)).fetchone()[0]
+            conn.commit()
+            conn.close()
+            return self.send_json({"ok": True, "following": following, "followers_count": cnt})
+
+        if path == "/api/admin/save-social-links":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            clean_links = {}
+            for k in ("tiktok", "instagram", "facebook", "youtube", "twitter", "itchio"):
+                val = clean_text(data.get(k, ""), 320)
+                if val and not val.startswith(("https://", "http://")):
+                    val = "https://" + val.lstrip("/")
+                clean_links[k] = val
+            set_site_setting("official_social_links", json.dumps(clean_links))
+            return self.send_json({"ok": True, "links": get_official_social_links()})
+
+        if path == "/api/admin/social-pin":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            pid = int(data.get("id", 0) or 0)
+            conn = db_conn()
+            row = conn.execute("SELECT pinned FROM social_posts WHERE id=?", (pid,)).fetchone()
+            if row:
+                new_p = 0 if row["pinned"] else 1
+                conn.execute("UPDATE social_posts SET pinned=? WHERE id=?", (new_p, pid))
+                conn.commit()
+            conn.close()
+            return self.send_json({"ok": True})
+
+        if path == "/api/admin/social-delete":
+            if not self.is_admin():
+                return self.send_json({"error": "Founder PIN required"}, 401)
+            pid = int(data.get("id", 0) or 0)
+            conn = db_conn()
+            conn.execute("DELETE FROM social_posts WHERE id=?", (pid,))
+            conn.execute("DELETE FROM social_reactions WHERE post_id=?", (pid,))
+            conn.execute("DELETE FROM social_comments WHERE post_id=?", (pid,))
             conn.commit()
             conn.close()
             return self.send_json({"ok": True})

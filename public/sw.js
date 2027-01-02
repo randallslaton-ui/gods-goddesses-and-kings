@@ -1,5 +1,5 @@
 // Lightweight PWA Service Worker for Installable Phone App experience
-const CACHE_NAME = 'ggk-chicago-hq-v6';
+const CACHE_NAME = 'ggk-chicago-hq-v7';
 const CORE = ['/', '/styles.css', '/app.js', '/manifest.json', '/admin-manifest.json'];
 
 self.addEventListener('install', ev => {
@@ -17,7 +17,7 @@ self.addEventListener('activate', ev => {
 self.addEventListener('fetch', ev => {
   const url = new URL(ev.request.url);
   // Always bypass cache for games, admin backend, live APIs, SSE streams, and HD video streams
-  if (ev.request.method !== 'GET' || url.pathname === '/admin' || url.pathname.startsWith('/games/') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
+  if (ev.request.method !== 'GET' || url.pathname === '/admin' || url.pathname === '/social' || url.pathname.startsWith('/games/') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/') || url.pathname.startsWith('/uploads/')) {
     return;
   }
   ev.respondWith(

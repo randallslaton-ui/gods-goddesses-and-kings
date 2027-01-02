@@ -194,6 +194,7 @@
       <div class="kpi"><div class="v">${s.orders}</div><div class="l">🛍️ Merch Orders</div></div>
       <div class="kpi"><div class="v">${usd(s.order_revenue_cents)}</div><div class="l">Order Volume</div></div>
       <div class="kpi"><div class="v">${s.custom_heroes}</div><div class="l">🦸 Fan Heroes</div></div>
+      <div class="kpi"><div class="v" style="color:#00f0ff">${s.social_posts || 0}</div><div class="l">📱 Social Posts</div></div>
       <div class="kpi"><div class="v">${s.messages}</div><div class="l">💬 Chat Msgs</div></div>
     `;
     const kw = document.getElementById('kpiWatchNow');
@@ -540,6 +541,34 @@
           </div>
         `).join('') : '<div style="font-size:12px;color:#94a3b8">No site ratings submitted yet.</div>'}
       </div>
+      <div class="card" style="border-color:rgba(0,240,255,.55)">
+        <div class="row"><b style="color:#00f0ff">📱 Official Social Media Links &amp; GGK Social Feed (${(data.social_posts || []).length} Posts)</b><a href="/social" target="_blank" class="btn sm cyan" style="text-decoration:none">Open /social →</a></div>
+        <div style="font-size:12px;color:#cbd5e1">Paste your official TikTok, Instagram, Facebook, YouTube, X, or itch.io links below — they instantly appear on your Homepage Follow Hub &amp; /social!</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px">
+          <input class="input" id="socLinkTt" value="${esc((data.official_social_links||{}).tiktok || '')}" placeholder="🎵 TikTok URL (https://tiktok.com/@...)">
+          <input class="input" id="socLinkIg" value="${esc((data.official_social_links||{}).instagram || '')}" placeholder="📸 Instagram URL (https://instagram.com/...)">
+          <input class="input" id="socLinkFb" value="${esc((data.official_social_links||{}).facebook || '')}" placeholder="📘 Facebook Page URL">
+          <input class="input" id="socLinkYt" value="${esc((data.official_social_links||{}).youtube || '')}" placeholder="▶️ YouTube Channel URL">
+          <input class="input" id="socLinkTw" value="${esc((data.official_social_links||{}).twitter || '')}" placeholder="𝕏 X / Twitter URL">
+          <input class="input" id="socLinkItch" value="${esc((data.official_social_links||{}).itchio || '')}" placeholder="🎮 itch.io Studio URL">
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn sm" id="btnSaveSocLinks">💾 Save Official Social Links</button>
+          <span id="socLinksMsg" style="font-size:11.5px;color:#86efac;font-weight:800"></span>
+        </div>
+        ${(data.social_posts || []).length ? `<div style="margin-top:8px;border-top:1px solid rgba(148,163,184,.2);padding-top:8px"><b style="font-size:12px;color:#ffd54f">Recent GGK Social Posts (Pin or Delete):</b>` + (data.social_posts || []).slice(0, 15).map(sp => `
+          <div class="row" style="border-top:1px solid rgba(148,163,184,.12);padding-top:6px;margin-top:6px">
+            <div style="flex:1;min-width:180px">
+              <b style="color:#ffd54f">${esc(sp.username)}</b> <span class="pill">${esc(sp.category || 'General')}</span> ${sp.pinned ? '<span class="pill ship">📌 PINNED</span>' : ''}
+              <div style="font-size:12px;color:#cbd5e1;margin-top:2px">${esc((sp.body || '').slice(0, 130))}${(sp.body || '').length > 130 ? '...' : ''}</div>
+            </div>
+            <div style="display:flex;gap:4px">
+              <button class="btn sm ghost pin-sp" data-id="${sp.id}">${sp.pinned ? 'Unpin' : '📌 Pin'}</button>
+              <button class="btn sm red del-sp" data-id="${sp.id}">🗑</button>
+            </div>
+          </div>
+        `).join('') + '</div>' : ''}
+      </div>
       <div class="card">
         <b style="color:#00f0ff">✍️ Post New Article to /news Blog</b>
         <input class="input" id="pubTitle" placeholder="Headline (e.g. Episode 7 Teaser Dropping Soon!)">
@@ -594,6 +623,20 @@
       pb.querySelector('#gRevUrlMsg').textContent = r.ok ? '✅ Saved! Your Official Google Review button is updated live on the homepage!' : (r.data.error || 'Error');
     };
     pb.querySelectorAll('.del-rev').forEach(b => b.onclick = async () => { await api('/api/admin/delete-review', { method:'POST', body:JSON.stringify({ id: Number(b.dataset.id) }) }); loadDash(); });
+    const socSaveBtn = pb.querySelector('#btnSaveSocLinks');
+    if (socSaveBtn) socSaveBtn.onclick = async () => {
+      const r = await api('/api/admin/save-social-links', { method:'POST', body:JSON.stringify({
+        tiktok: pb.querySelector('#socLinkTt').value.trim(),
+        instagram: pb.querySelector('#socLinkIg').value.trim(),
+        facebook: pb.querySelector('#socLinkFb').value.trim(),
+        youtube: pb.querySelector('#socLinkYt').value.trim(),
+        twitter: pb.querySelector('#socLinkTw').value.trim(),
+        itchio: pb.querySelector('#socLinkItch').value.trim(),
+      }) });
+      pb.querySelector('#socLinksMsg').textContent = r.ok ? '✅ Saved! Official Follow Hub updated live!' : (r.data.error || 'Error');
+    };
+    pb.querySelectorAll('.pin-sp').forEach(b => b.onclick = async () => { await api('/api/admin/social-pin', { method:'POST', body:JSON.stringify({ id: Number(b.dataset.id) }) }); loadDash(); });
+    pb.querySelectorAll('.del-sp').forEach(b => b.onclick = async () => { await api('/api/admin/social-delete', { method:'POST', body:JSON.stringify({ id: Number(b.dataset.id) }) }); loadDash(); });
 
     // Live Activity Monitor Feed (Everything happening on your website!)
     const fb = document.getElementById('tabFeed');
@@ -605,6 +648,7 @@
     (data.custom_heroes || []).slice(0, 15).forEach(h => events.push({ ts:h.created_at, icon:'🦸', title:`CUSTOM HERO UPLOADED: ${h.hero_name}`, detail:`By ${h.username} (${h.power_theme})` }));
     (data.recent_scores || []).slice(0, 15).forEach(sc => events.push({ ts:sc.created_at, icon:'🏆', title:`NEW SCORE: ${sc.username} scored ${Number(sc.score).toLocaleString()}`, detail:`Game: ${sc.game_id} • Hero: ${sc.hero}` }));
     (data.site_reviews || []).slice(0, 15).forEach(rv => events.push({ ts:rv.created_at, icon:'⭐', title:`NEW ${rv.rating}-STAR GOOGLE RATING by ${rv.reviewer_name}`, detail:rv.comment || 'Submitted on homepage rating widget' }));
+    (data.social_posts || []).slice(0, 15).forEach(sp => events.push({ ts:sp.created_at, icon:'📱', title:`GGK SOCIAL POST by ${sp.username} (${sp.category || 'General'})`, detail:(sp.body || '').slice(0, 160) }));
     (data.player_feedback || []).filter(m => m.sender === 'player').slice(0, 15).forEach(m => events.push({ ts:m.created_at, icon:'👑', title:`VISITOR / PLAYER MESSAGE TO CREATOR: ${m.player_name}`, detail:`(${m.game_id}) "${m.text}"` }));
     (data.recent_visits || []).slice(0, 25).forEach(v => events.push({ ts:v.created_at, icon:v.device==='Phone'?'📱':'💻', title:`SITE VISIT (${v.device}) • 📍 ${fmtLoc(v)}`, detail:`Visitor #${v.visitor_key.slice(0,6)} opened ${v.path} (${v.source || 'Direct'})` + (v.keyword ? ` • 🔍 Keyword: "${v.keyword}"` : '') }));
     events.sort((a, b) => (b.ts || 0) - (a.ts || 0));

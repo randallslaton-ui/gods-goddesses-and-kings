@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050814">
+<title>📱 GGK Social — Gods, Goddesses &amp; Kings Community Network &amp; Official Follow Hub</title>
+<meta name="description" content="Join the official Gods, Goddesses &amp; Kings Chicago Superhero Social Network! Post photos, share high scores &amp; Episode 5 reactions, follow fellow heroes, and follow us on TikTok, Instagram, Facebook &amp; YouTube.">
+<meta property="og:title" content="📱 GGK Social — Gods, Goddesses &amp; Kings Superhero Community">
+<meta property="og:description" content="Post photos, share game highlights, follow Chicago heroes, react, comment, and connect with Gods, Goddesses &amp; Kings on every platform!">
+<meta property="og:image" content="https://godsgoddessesandkings.com/assets/cover_hero.jpg?v=wc1">
+<link rel="canonical" href="https://godsgoddessesandkings.com/social">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .soc-wrap{max-width:1240px;margin:0 auto;padding:18px 16px 64px}
+  .follow-hub{background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(30,27,75,.92));border:2px solid rgba(0,240,255,.45);border-radius:20px;padding:18px;margin-bottom:20px;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+  .follow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  .f-card{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;text-decoration:none;color:#fff;font-weight:900;font-size:13px;border:1.5px solid rgba(255,255,255,.16);transition:transform .14s,box-shadow .14s;cursor:pointer}
+  .f-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  .f-card .f-ico{font-size:20px;line-height:1;width:28px;text-align:center}
+  .f-card .f-sub{display:block;font-size:10.5px;font-weight:700;opacity:.85}
+  .f-tt{background:linear-gradient(135deg,#0f172a,#ec4899 160%)}
+  .f-ig{background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)}
+  .f-fb{background:linear-gradient(135deg,#1877f2,#1d4ed8)}
+  .f-yt{background:linear-gradient(135deg,#dc2626,#991b1b)}
+  .f-x{background:linear-gradient(135deg,#111827,#334155)}
+  .f-itch{background:linear-gradient(135deg,#fa5c5c,#b91c1c)}
+  .f-g{background:linear-gradient(135deg,#1e3a8a,#10b981)}
+
+  .soc-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+  @media(max-width:920px){.soc-layout{grid-template-columns:1fr}}
+
+  .panel{background:#0b1126;border:1.5px solid rgba(148,163,184,.22);border-radius:18px;padding:16px;margin-bottom:16px}
+  .composer{border-color:rgba(255,213,79,.5);background:linear-gradient(180deg,#0f1733,#0b1126)}
+  .comp-top{display:flex;gap:12px;align-items:flex-start}
+  .av-circle{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #ffd54f;flex-shrink:0;background:#1e293b}
+  .av-sm{width:34px;height:34px;border-width:1.5px}
+  .comp-ta{width:100%;min-height:84px;background:#070c1c;border:1.5px solid rgba(0,240,255,.3);color:#f8fafc;border-radius:14px;padding:11px 13px;font:inherit;font-size:14.5px;resize:vertical}
+  .comp-ta:focus{outline:none;border-color:#ffd54f}
+  .comp-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+  .emoji-strip{display:flex;gap:4px;flex-wrap:wrap}
+  .emoji-chip{background:#111a36;border:1px solid rgba(148,163,184,.28);border-radius:8px;padding:4px 8px;cursor:pointer;font-size:15px}
+  .emoji-chip:hover{background:#1e293b;transform:scale(1.08)}
+  .photo-prev-wrap{position:relative;margin-top:10px;display:inline-block;max-width:100%}
+  .photo-prev-wrap img{max-height:260px;max-width:100%;border-radius:14px;border:2px solid rgba(0,240,255,.45);display:block}
+  .photo-rm{position:absolute;top:8px;right:8px;background:rgba(239,68,68,.95);color:#fff;border:none;border-radius:99px;padding:4px 10px;font-weight:900;font-size:12px;cursor:pointer}
+
+  .feed-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .ftab{background:#0f172a;border:1.5px solid rgba(148,163,184,.28);color:#cbd5e1;border-radius:99px;padding:8px 15px;font-weight:900;font-size:13px;cursor:pointer}
+  .ftab.active{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;border-color:#ffd54f}
+  .cat-bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+  .cat-chip{background:#0b1126;border:1px solid rgba(0,240,255,.3);color:#94a3b8;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+  .cat-chip.active{background:rgba(0,240,255,.2);color:#00f0ff;border-color:#00f0ff}
+
+  .post-card{background:#0b1126;border:1.5px solid rgba(148,163,184,.22);border-radius:18px;padding:16px;margin-bottom:14px;transition:border-color .15s}
+  .post-card.pinned{border-color:rgba(255,213,79,.65);background:linear-gradient(180deg,rgba(255,213,79,.07),#0b1126 90px)}
+  .post-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .post-author{display:flex;gap:10px;align-items:center}
+  .post-name{font-weight:900;color:#fff;font-size:14.5px;cursor:pointer}
+  .post-name:hover{color:#ffd54f;text-decoration:underline}
+  .badge-founder{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#050814;font-size:10px;font-weight:900;padding:2px 7px;border-radius:99px;margin-left:5px}
+  .badge-vip{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:99px;margin-left:5px}
+  .badge-cat{background:rgba(0,240,255,.14);color:#00f0ff;border:1px solid rgba(0,240,255,.35);font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px}
+  .badge-pin{background:rgba(255,213,79,.16);color:#ffd54f;border:1px solid rgba(255,213,79,.45);font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:99px;display:inline-block;margin-bottom:8px}
+  .post-meta{font-size:11.5px;color:#94a3b8;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .post-body{margin:12px 0;font-size:15px;line-height:1.55;color:#f1f5f9;white-space:pre-wrap;word-break:break-word}
+  .post-tag{color:#38bdf8;font-weight:800;cursor:pointer}
+  .post-tag:hover{text-decoration:underline;color:#ffd54f}
+  .post-img{width:100%;max-height:460px;object-fit:cover;border-radius:14px;border:1px solid rgba(148,163,184,.25);cursor:zoom-in;margin-bottom:10px;display:block;background:#050814}
+  .post-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(148,163,184,.16)}
+  .react-bar{display:flex;gap:6px;flex-wrap:wrap}
+  .r-btn{background:#111a36;border:1.5px solid rgba(148,163,184,.25);color:#e2e8f0;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:transform .1s}
+  .r-btn:hover{transform:scale(1.06);border-color:#ffd54f}
+  .r-btn.on{background:rgba(255,213,79,.22);border-color:#ffd54f;color:#ffd54f}
+  .act-right{display:flex;gap:6px;flex-wrap:wrap}
+
+  .comments-box{margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,.16);display:flex;flex-direction:column;gap:8px}
+  .cm-item{display:flex;gap:8px;align-items:flex-start;background:#070c1c;border:1px solid rgba(148,163,184,.16);border-radius:12px;padding:8px 10px}
+  .cm-form{display:flex;gap:8px;margin-top:4px}
+  .cm-form input{flex:1}
+
+  .follow-btn{background:rgba(0,240,255,.15);border:1.5px solid #00f0ff;color:#00f0ff;border-radius:99px;padding:5px 12px;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap}
+  .follow-btn.on{background:rgba(16,185,129,.2);border-color:#34d399;color:#86efac}
+
+  .sug-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(148,163,184,.14)}
+  .sug-row:last-child{border-bottom:none}
+  .tag-cloud{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .tag-pill{background:#111a36;border:1px solid rgba(0,240,255,.35);color:#38bdf8;border-radius:99px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer}
+  .tag-pill:hover{background:#00f0ff;color:#050814}
+
+  .lightbox{position:fixed;inset:0;background:rgba(2,6,23,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+  .lightbox img{max-width:96vw;max-height:90vh;border-radius:14px;border:2px solid #ffd54f}
+  .filter-banner{background:rgba(0,240,255,.14);border:1px solid #00f0ff;border-radius:12px;padding:9px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#e0f2fe}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="/" class="brand">
+    <img src="/assets/heroes/king.jpg" alt="GGK">
+    <span>GODS, GODDESSES &amp; KINGS</span>
+  </a>
+  <div class="nav-links">
+    <a href="/">🏠 Home</a>
+    <a href="/#episodes">🎬 Episodes</a>
+    <a href="/#arcade">🎮 40 Games</a>
+    <a href="/social" style="color:#ffd54f;font-weight:900">📱 Social</a>
+    <a href="/comics">📖 Comics</a>
+    <a href="/news">📰 News</a>
+    <a href="/#merch">🛍️ Merch</a>
+    <a href="/#google-rating">⭐ Rate Us</a>
+  </div>
+  <div class="nav-user" id="socNavUser">
+    <button class="btn sm ghost" id="btnSocLogin">🔑 Log In</button>
+    <button class="btn sm cyan" id="btnSocJoin">🦸 Join Free</button>
+  </div>
+</nav>
+
+<main class="soc-wrap">
+  <!-- OFFICIAL SOCIAL MEDIA FOLLOW HUB -->
+  <section class="follow-hub">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <div class="hero-pill" style="margin-bottom:6px">CHICAGO SUPERHERO SOCIAL NETWORK • FREE TO JOIN</div>
+        <h1 style="font-size:clamp(22px,4vw,34px);line-height:1.15;color:#fff">📱 <span style="color:#ffd54f">GGK Social</span> &amp; Official Follow Hub</h1>
+        <p style="font-size:13.5px;color:#cbd5e1;margin-top:4px">Post photos, brag about 40-Game high scores, talk Episode 5 3D, follow fellow Chicago heroes — and follow Gods, Goddesses &amp; Kings everywhere!</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm cyan" id="btnCopySocialInvite">🔗 Invite Friends</button>
+        <a href="/#hero-studio" class="btn sm" style="text-decoration:none">📸 Create Hero Card</a>
+      </div>
+    </div>
+    <div class="follow-grid" id="officialFollowGrid"></div>
+    <div id="followToast" style="font-size:12px;color:#86efac;font-weight:800;margin-top:8px;min-height:16px"></div>
+  </section>
+
+  <!-- MAIN 2-COLUMN SOCIAL NETWORK -->
+  <div class="soc-layout">
+    <div>
+      <!-- POST COMPOSER -->
+      <section class="panel composer">
+        <div class="comp-top">
+          <img id="compAvatar" class="av-circle" src="/assets/heroes/king.jpg" alt="Your Avatar">
+          <div style="flex:1">
+            <textarea id="postBody" class="comp-ta" maxlength="600" placeholder="What's happening in Chicago HQ? Share a high score, Episode 5 reaction, photo, or #hashtag..."></textarea>
+            <div id="photoPrevWrap" class="photo-prev-wrap hidden">
+              <img id="photoPrevImg" src="" alt="Preview">
+              <button type="button" class="photo-rm" id="btnRemovePhoto">✕ Remove</button>
+            </div>
+            <div class="comp-tools">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <label class="btn sm ghost" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">
+                  📸 Add Photo
+                  <input type="file" id="postPhotoInp" accept="image/*" style="display:none">
+                </label>
+                <select id="postCat" class="input" style="padding:6px 10px;font-size:12px;width:auto">
+                  <option value="General">💬 General</option>
+                  <option value="Game Highlight">🎮 Game Highlight</option>
+                  <option value="Hero Art">🦸 Hero Art</option>
+                  <option value="Episode React">🎬 Episode React</option>
+                  <option value="Chicago Shoutout">🏙️ Chicago Shoutout</option>
+                  <option value="Merch Flex">🛍️ Merch Flex</option>
+                  <option value="Official Drop" id="optOfficialDrop" hidden>👑 Official Drop</option>
+                </select>
+                <label id="pinToggleWrap" class="hidden" style="font-size:12px;color:#ffd54f;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                  <input type="checkbox" id="postPinChk"> 📌 Pin
+                </label>
+              </div>
+              <button type="button" class="btn sm" id="btnPublishSocial">🚀 Post Live (+15 XP)</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <div class="emoji-strip">
+                <button type="button" class="emoji-chip" data-em="👑">👑</button>
+                <button type="button" class="emoji-chip" data-em="🔥">🔥</button>
+                <button type="button" class="emoji-chip" data-em="⚡">⚡</button>
+                <button type="button" class="emoji-chip" data-em="🏙️">🏙️</button>
+                <button type="button" class="emoji-chip" data-em="🎮">🎮</button>
+                <button type="button" class="emoji-chip" data-em="🦸">🦸</button>
+                <button type="button" class="emoji-chip" data-em="#ChicagoHeroes">#ChicagoHeroes</button>
+                <button type="button" class="emoji-chip" data-em="#GGKSocial">#GGKSocial</button>
+              </div>
+              <span id="postCharCount" style="font-size:11px;color:#94a3b8;font-weight:800">0 / 600</span>
+            </div>
+            <div id="postStatusMsg" style="font-size:12.5px;font-weight:800;margin-top:6px;min-height:16px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEED TABS & CATEGORY CHIPS -->
+      <div class="feed-tabs">
+        <button class="ftab active" data-tab="all">🔥 All Posts</button>
+        <button class="ftab" data-tab="following">👥 Following</button>
+        <button class="ftab" data-tab="official">👑 Official Drops</button>
+      </div>
+      <div class="cat-bar" id="catFilterBar"></div>
+      <div id="activeFilterBanner" class="filter-banner hidden">
+        <span id="activeFilterTxt"></span>
+        <button class="btn sm ghost" id="btnClearFilter">✕ Show All</button>
+      </div>
+
+      <!-- POSTS STREAM -->
+      <div id="postsStream">
+        <div class="panel" style="text-align:center;color:#94a3b8">Loading GGK Social Feed...</div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside>
+      <!-- MY PROFILE SUMMARY CARD -->
+      <div class="panel" id="mySocialCard" style="border-color:rgba(255,213,79,.4)"></div>
+
+      <!-- COMMUNITY STATS -->
+      <div class="panel">
+        <b style="color:#ffd54f;font-size:14px">📊 GGK Social Live Pulse</b>
+        <div id="socStatsGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;text-align:center"></div>
+      </div>
+
+      <!-- WHO TO FOLLOW -->
+      <div class="panel">
+        <b style="color:#00f0ff;font-size:14px">🌟 Who to Follow (Chicago Squad)</b>
+        <div id="suggestedList" style="margin-top:6px"></div>
+      </div>
+
+      <!-- TRENDING HASHTAGS -->
+      <div class="panel">
+        <b style="color:#ffd54f;font-size:14px">#️⃣ Trending Hashtags</b>
+        <div class="tag-cloud" id="trendingCloud"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- PHOTO LIGHTBOX -->
+<div id="imgLightbox" class="lightbox hidden"><img id="imgLightboxSrc" src="" alt="Full Photo"></div>
+
+<!-- SIGN IN / JOIN MODAL (supports Google OAuth + Email) -->
+<div class="modal-bg hidden" id="socAuthModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="socAuthTitle" style="color:#ffd54f">🦸 Join GGK Social (Free)</h3>
+      <button class="btn sm ghost" id="btnCloseSocAuth">✕</button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn sm cyan" id="socTabReg" style="flex:1">Sign Up (Free)</button>
+      <button class="btn sm ghost" id="socTabLogin" style="flex:1">Sign In</button>
+    </div>
+    <button type="button" id="btnSocGoogle" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#111827;border:1.5px solid #cbd5e1;border-radius:11px;padding:10px 12px;font-weight:900;font-size:13.5px;cursor:pointer">
+      <span style="font-size:16px;font-weight:900;background:linear-gradient(135deg,#4285F4,#EA4335,#FBBC05,#34A853);-webkit-background-clip:text;-webkit-text-fill-color:transparent">G</span>
+      <span>Continue with Google</span>
+    </button>
+    <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#94a3b8;font-weight:700">
+      <span style="flex:1;height:1px;background:rgba(148,163,184,.25)"></span>
+      <span>or with email</span>
+      <span style="flex:1;height:1px;background:rgba(148,163,184,.25)"></span>
+    </div>
+    <div id="socRegOnly">
+      <input class="input" id="socAuthUser" placeholder="Hero Display Name (e.g. ChiTownKing)" style="width:100%">
+    </div>
+    <input class="input" id="socAuthEmail" placeholder="Email (or Hero Name to Sign In)" style="width:100%">
+    <div style="position:relative;display:flex;align-items:center">
+      <input class="input" id="socAuthPass" type="password" placeholder="Password" style="width:100%;padding-right:82px">
+      <button type="button" id="btnToggleSocPass" style="position:absolute;right:6px;background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer">👁️ Show</button>
+    </div>
+    <div id="socAuthErr" style="font-size:12px;color:#fda4af;min-height:16px"></div>
+    <button class="btn" id="btnSocAuthSubmit" style="justify-content:center">🚀 Join GGK Social</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const HERO_IMG = {
+    king: '/assets/heroes/king.jpg',
+    rakesha: '/assets/heroes/rakesha.jpg',
+    goddess_tt: '/assets/heroes/goddess_tt.jpg',
+    ice_eli: '/assets/heroes/ice_eli.jpg',
+    super_elias: '/assets/heroes/super_elias.jpg',
+    lucky7: '/assets/heroes/lucky7.jpg',
+  };
+  const esc = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const avUrl = o => (o && o.custom_avatar) ? o.custom_avatar : (HERO_IMG[o && o.hero_avatar] || HERO_IMG.king);
+  const ago = ts => {
+    if (!ts) return '';
+    const d = Math.max(1, Math.floor(Date.now() / 1000 - ts));
+    if (d < 60) return d + 's ago';
+    if (d < 3600) return Math.floor(d / 60) + 'm ago';
+    if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+    return Math.floor(d / 86400) + 'd ago';
+  };
+  const fmtBody = txt => esc(txt).replace(/#([A-Za-z0-9_]{2,28})/g, '<span class="post-tag" data-tag="#$1">#$1</span>');
+
+  let state = {
+    tab: 'all',
+    category: 'All',
+    tag: '',
+    author: '',
+    photoData: '',
+    me: { logged_in: false, user: null, followers: 0, following: 0 },
+    authMode: 'reg',
+    openComments: new Set(),
+  };
+
+  async function api(u, o = {}) {
+    const r = await fetch(u, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...o });
+    return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
+  }
+
+  function toast(msg, elId = 'followToast') {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.textContent = msg;
+    setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 4500);
+  }
+
+  function openAuth(mode = 'reg') {
+    state.authMode = mode;
+    document.getElementById('socAuthModal').classList.remove('hidden');
+    document.getElementById('socRegOnly').style.display = mode === 'reg' ? 'block' : 'none';
+    document.getElementById('socAuthTitle').textContent = mode === 'reg' ? '🦸 Join GGK Social (Free)' : '🔑 Sign In to GGK Social';
+    document.getElementById('btnSocAuthSubmit').textContent = mode === 'reg' ? '🚀 Join GGK Social' : '🔑 Sign In';
+    document.getElementById('socTabReg').className = mode === 'reg' ? 'btn sm cyan' : 'btn sm ghost';
+    document.getElementById('socTabLogin').className = mode === 'login' ? 'btn sm cyan' : 'btn sm ghost';
+    document.getElementById('socAuthErr').textContent = '';
+  }
+  document.getElementById('btnSocLogin').onclick = () => openAuth('login');
+  document.getElementById('btnSocJoin').onclick = () => openAuth('reg');
+  document.getElementById('btnCloseSocAuth').onclick = () => document.getElementById('socAuthModal').classList.add('hidden');
+  document.getElementById('socTabReg').onclick = () => openAuth('reg');
+  document.getElementById('socTabLogin').onclick = () => openAuth('login');
+  document.getElementById('btnSocGoogle').onclick = () => { window.location.href = '/api/auth/google/start'; };
+  document.getElementById('btnToggleSocPass').onclick = () => {
+    const p = document.getElementById('socAuthPass');
+    const show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    document.getElementById('btnToggleSocPass').textContent = show ? '🙈 Hide' : '👁️ Show';
+  };
+  document.getElementById('btnSocAuthSubmit').onclick = async () => {
+    const err = document.getElementById('socAuthErr');
+    err.textContent = '';
+    const ep = state.authMode === 'reg' ? '/api/auth/register' : '/api/auth/login';
+    const payload = state.authMode === 'reg'
+      ? { username: document.getElementById('socAuthUser').value.trim(), email: document.getElementById('socAuthEmail').value.trim(), password: document.getElementById('socAuthPass').value, hero_avatar: 'king' }
+      : { email: document.getElementById('socAuthEmail').value.trim(), password: document.getElementById('socAuthPass').value };
+    const r = await api(ep, { method: 'POST', body: JSON.stringify(payload) });
+    if (!r.ok) { err.textContent = r.data.error || 'Could not sign in.'; return; }
+    document.getElementById('socAuthModal').classList.add('hidden');
+    loadFeed();
+  };
+
+  function renderOfficialLinks(links) {
+    const g = document.getElementById('officialFollowGrid');
+    const shareUrl = encodeURIComponent('https://godsgoddessesandkings.com/social');
+    const shareTxt = encodeURIComponent('Join Gods, Goddesses & Kings — Chicago Superhero 3D Series, 40 Free Games & GGK Social!');
+    const items = [
+      { key: 'tiktok', cls: 'f-tt', ico: '🎵', name: 'TikTok', fallbackAction: 'copy', subSet: 'Follow Official Page', subFallback: 'Copy TikTok Caption' },
+      { key: 'instagram', cls: 'f-ig', ico: '📸', name: 'Instagram', fallbackAction: 'copy', subSet: 'Follow Official Page', subFallback: 'Copy IG Caption' },
+      { key: 'facebook', cls: 'f-fb', ico: '📘', name: 'Facebook', fallbackUrl: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`, subSet: 'Follow Official Page', subFallback: 'Share on Facebook' },
+      { key: 'youtube', cls: 'f-yt', ico: '▶️', name: 'YouTube', fallbackAction: 'episodes', subSet: 'Subscribe & Watch 3D', subFallback: 'Watch 3D Episodes' },
+      { key: 'twitter', cls: 'f-x', ico: '𝕏', name: 'X / Twitter', fallbackUrl: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTxt}`, subSet: 'Follow Official X', subFallback: 'Post on X' },
+      { key: 'itchio', cls: 'f-itch', ico: '🎮', name: 'itch.io Games', fallbackUrl: 'https://jojoicry.itch.io/chicago-sky-hero-3d-rise-of-the-heroes', subSet: 'Play & Follow Studio', subFallback: 'Visit Studio Page' },
+    ];
+    if (links && links.google_review_url) {
+      items.push({ key: 'google_review_url', cls: 'f-g', ico: '⭐', name: 'Google Reviews', subSet: 'Rate Us 5 Stars!', subFallback: 'Rate Us' });
+    }
+    g.innerHTML = items.map(it => {
+      const url = (links && links[it.key]) ? links[it.key] : '';
+      if (url) {
+        return `<a class="f-card ${it.cls}" href="${esc(url)}" target="_blank" rel="noopener"><span class="f-ico">${it.ico}</span><span>${it.name}<span class="f-sub">✓ ${it.subSet} →</span></span></a>`;
+      }
+      if (it.fallbackUrl) {
+        return `<a class="f-card ${it.cls}" href="${it.fallbackUrl}" target="_blank" rel="noopener"><span class="f-ico">${it.ico}</span><span>${it.name}<span class="f-sub">${it.subFallback} →</span></span></a>`;
+      }
+      if (it.fallbackAction === 'episodes') {
+        return `<a class="f-card ${it.cls}" href="/#episodes"><span class="f-ico">${it.ico}</span><span>${it.name}<span class="f-sub">${it.subFallback} →</span></span></a>`;
+      }
+      return `<button type="button" class="f-card ${it.cls} copy-cap-btn" data-net="${it.name}"><span class="f-ico">${it.ico}</span><span style="text-align:left">${it.name}<span class="f-sub">${it.subFallback}</span></span></button>`;
+    }).join('');
+    g.querySelectorAll('.copy-cap-btn').forEach(b => b.onclick = () => {
+      const cap = '🔥 Check out Gods, Goddesses & Kings — Chicago family superhero 3D series, 40 FREE games & GGK Social! https://godsgoddessesandkings.com/social #GodsGoddessesAndKings #ChicagoSuperheroes #FreeGames #GGKSocial';
+      navigator.clipboard?.writeText(cap).catch(() => {});
+      toast(`✅ Copied ${b.dataset.net} caption & link! Paste straight into ${b.dataset.net}!`);
+    });
+  }
+
+  document.getElementById('btnCopySocialInvite').onclick = () => {
+    const url = 'https://godsgoddessesandkings.com/social';
+    if (navigator.share) {
+      navigator.share({ title: 'GGK Social — Gods, Goddesses & Kings', text: 'Join our Chicago Superhero Social Network & 40 Free Games!', url }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(url).catch(() => {});
+      toast('✅ Copied https://godsgoddessesandkings.com/social — share it anywhere!');
+    }
+  };
+
+  // Photo resize & preview (instant crisp upload even from huge phone camera photos!)
+  document.getElementById('postPhotoInp').onchange = e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1280;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          const r = Math.min(maxSide / w, maxSide / h);
+          w = Math.round(w * r); h = Math.round(h * r);
+        }
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        state.photoData = cv.toDataURL('image/jpeg', 0.85);
+        document.getElementById('photoPrevImg').src = state.photoData;
+        document.getElementById('photoPrevWrap').classList.remove('hidden');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  };
+  document.getElementById('btnRemovePhoto').onclick = () => {
+    state.photoData = '';
+    document.getElementById('postPhotoInp').value = '';
+    document.getElementById('photoPrevWrap').classList.add('hidden');
+  };
+
+  // Emoji & hashtag chips + character counter
+  const ta = document.getElementById('postBody');
+  ta.oninput = () => { document.getElementById('postCharCount').textContent = `${ta.value.length} / 600`; };
+  document.querySelectorAll('.emoji-chip').forEach(b => b.onclick = () => {
+    const add = (ta.value && !ta.value.endsWith(' ') ? ' ' : '') + b.dataset.em + ' ';
+    ta.value = (ta.value + add).slice(0, 600);
+    ta.oninput();
+    ta.focus();
+  });
+
+  // Publish Post
+  document.getElementById('btnPublishSocial').onclick = async () => {
+    if (!state.me.logged_in) { openAuth('reg'); return; }
+    const msg = document.getElementById('postStatusMsg');
+    const body = ta.value.trim();
+    if (!body && !state.photoData) {
+      msg.style.color = '#fda4af';
+      msg.textContent = 'Write a message or attach a photo first!';
+      return;
+    }
+    const btn = document.getElementById('btnPublishSocial');
+    btn.disabled = true; btn.textContent = 'Posting...';
+    const r = await api('/api/social/post', {
+      method: 'POST',
+      body: JSON.stringify({
+        body,
+        category: document.getElementById('postCat').value,
+        image_data: state.photoData,
+        pinned: document.getElementById('postPinChk').checked,
+      }),
+    });
+    btn.disabled = false; btn.textContent = '🚀 Post Live (+15 XP)';
+    if (!r.ok) {
+      msg.style.color = '#fda4af';
+      msg.textContent = r.data.error || 'Could not post right now.';
+      return;
+    }
+    ta.value = ''; ta.oninput();
+    state.photoData = '';
+    document.getElementById('postPhotoInp').value = '';
+    document.getElementById('photoPrevWrap').classList.add('hidden');
+    document.getElementById('postPinChk').checked = false;
+    msg.style.color = '#86efac';
+    msg.textContent = '✅ Posted live to GGK Social! (+15 Hero XP)';
+    setTimeout(() => { msg.textContent = ''; }, 4000);
+    loadFeed();
+  };
+
+  // Tabs & clear filters
+  document.querySelectorAll('.ftab').forEach(b => b.onclick = () => {
+    if (b.dataset.tab === 'following' && !state.me.logged_in) { openAuth('login'); return; }
+    state.tab = b.dataset.tab;
+    document.querySelectorAll('.ftab').forEach(x => x.classList.toggle('active', x.dataset.tab === state.tab));
+    loadFeed();
+  });
+  document.getElementById('btnClearFilter').onclick = () => {
+    state.tag = ''; state.author = ''; state.category = 'All';
+    loadFeed();
+  };
+  document.getElementById('imgLightbox').onclick = () => document.getElementById('imgLightbox').classList.add('hidden');
+
+  function renderNavAndMe(me) {
+    state.me = me;
+    const navU = document.getElementById('socNavUser');
+    const card = document.getElementById('mySocialCard');
+    const compAv = document.getElementById('compAvatar');
+    if (me && me.logged_in && me.user) {
+      const u = me.user;
+      compAv.src = avUrl(u);
+      const isF = u.tier === 'founder';
+      document.getElementById('optOfficialDrop').hidden = !isF;
+      document.getElementById('pinToggleWrap').classList.toggle('hidden', !isF);
+      navU.innerHTML = `<a href="/" class="btn sm ghost" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none"><img src="${avUrl(u)}" style="width:22px;height:22px;border-radius:50%;object-fit:cover">${esc(u.username)}</a>`;
+      card.innerHTML = `
+        <div style="display:flex;gap:10px;align-items:center">
+          <img class="av-circle" src="${avUrl(u)}" alt="">
+          <div>
+            <b style="color:#ffd54f;font-size:15px">${esc(u.username)}</b>${isF ? '<span class="badge-founder">👑 FOUNDER</span>' : (u.tier !== 'free' ? '<span class="badge-vip">💎 VIP</span>' : '')}
+            <div style="font-size:12px;color:#94a3b8">${esc(u.hero_title || 'Chicago Hero')} • ${u.xp || 0} XP</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;text-align:center">
+          <div style="background:#070c1c;border-radius:10px;padding:8px"><b style="color:#00f0ff;font-size:18px">${me.followers}</b><div style="font-size:11px;color:#94a3b8">Followers</div></div>
+          <div style="background:#070c1c;border-radius:10px;padding:8px"><b style="color:#ffd54f;font-size:18px">${me.following}</b><div style="font-size:11px;color:#94a3b8">Following</div></div>
+        </div>`;
+    } else {
+      compAv.src = HERO_IMG.king;
+      document.getElementById('optOfficialDrop').hidden = true;
+      document.getElementById('pinToggleWrap').classList.add('hidden');
+      card.innerHTML = `
+        <b style="color:#ffd54f;font-size:15px">🦸 Join GGK Social Free!</b>
+        <p style="font-size:12.5px;color:#cbd5e1;margin:6px 0 10px">Sign in with Google or create a free Hero Account to post photos, comment, follow Chicago heroes &amp; earn XP!</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn sm cyan" id="cardJoinBtn" style="flex:1;justify-content:center">🦸 Join Free</button>
+          <button class="btn sm ghost" id="cardLoginBtn" style="flex:1;justify-content:center">🔑 Log In</button>
+        </div>`;
+      card.querySelector('#cardJoinBtn').onclick = () => openAuth('reg');
+      card.querySelector('#cardLoginBtn').onclick = () => openAuth('login');
+    }
+  }
+
+  function renderPosts(posts) {
+    const stream = document.getElementById('postsStream');
+    if (!posts.length) {
+      stream.innerHTML = `<div class="panel" style="text-align:center;color:#94a3b8;padding:28px">No posts match this filter yet — be the first hero to post above! 🚀</div>`;
+      return;
+    }
+    const myId = state.me.user ? state.me.user.id : 0;
+    stream.innerHTML = posts.map(p => {
+      const isMe = myId && p.user_id === myId;
+      const badge = p.tier === 'founder' ? '<span class="badge-founder">👑 FOUNDER</span>' : (p.tier && p.tier !== 'free' ? '<span class="badge-vip">💎 VIP</span>' : '');
+      const followBtn = (!isMe && p.user_id)
+        ? `<button class="follow-btn ${p.is_following ? 'on' : ''}" data-uid="${p.user_id}">${p.is_following ? '✓ Following' : '+ Follow'}</button>`
+        : '';
+      const reacts = ['❤️', '🔥', '👑', '⚡'].map(em => {
+        const cnt = (p.reactions && p.reactions[em]) || 0;
+        const on = (p.my_reactions || []).includes(em);
+        return `<button class="r-btn ${on ? 'on' : ''}" data-pid="${p.id}" data-em="${em}">${em} <span>${cnt}</span></button>`;
+      }).join('');
+      const showCm = state.openComments.has(p.id) || (p.comments && p.comments.length > 0 && p.comments.length <= 2);
+      const cmHtml = (p.comments || []).map(c => {
+        const canDelCm = myId && (c.user_id === myId || (state.me.user && state.me.user.tier === 'founder'));
+        return `<div class="cm-item">
+          <img class="av-circle av-sm" src="${avUrl(c)}" alt="">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
+              <span style="font-size:12.5px"><b style="color:#ffd54f">${esc(c.username)}</b> <span style="color:#64748b;font-size:11px">${ago(c.created_at)}</span></span>
+              ${canDelCm ? `<button class="btn sm ghost del-cm" data-cid="${c.id}" style="padding:2px 6px;font-size:10px">🗑</button>` : ''}
+            </div>
+            <div style="font-size:13px;color:#e2e8f0;margin-top:2px;word-break:break-word">${esc(c.body)}</div>
+          </div>
+        </div>`;
+      }).join('');
+      return `<article class="post-card ${p.pinned ? 'pinned' : ''}" id="post-${p.id}">
+        ${p.pinned ? '<div class="badge-pin">📌 PINNED OFFICIAL POST</div>' : ''}
+        <div class="post-head">
+          <div class="post-author">
+            <img class="av-circle" src="${avUrl(p)}" alt="">
+            <div>
+              <div><span class="post-name" data-author="${esc(p.username)}">${esc(p.username)}</span>${badge}</div>
+              <div class="post-meta">
+                <span>${ago(p.created_at)}</span>
+                <span class="badge-cat">${esc(p.category || 'General')}</span>
+                ${p.author_followers ? `<span>• ${p.author_followers} follower${p.author_followers === 1 ? '' : 's'}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            ${followBtn}
+            ${p.can_delete ? `<button class="btn sm ghost del-post" data-pid="${p.id}" title="Delete post">🗑</button>` : ''}
+          </div>
+        </div>
+        <div class="post-body">${fmtBody(p.body)}</div>
+        ${p.image_url ? `<img class="post-img" src="${esc(p.image_url)}" alt="Post media" loading="lazy">` : ''}
+        <div class="post-actions">
+          <div class="react-bar">${reacts}</div>
+          <div class="act-right">
+            <button class="btn sm ghost toggle-cm" data-pid="${p.id}">💬 ${p.comments_count || 0}</button>
+            <button class="btn sm ghost share-post" data-pid="${p.id}" data-user="${esc(p.username)}">📣 Share</button>
+          </div>
+        </div>
+        <div class="comments-box ${showCm ? '' : 'hidden'}" id="cmBox-${p.id}">
+          ${cmHtml || '<div style="font-size:12px;color:#94a3b8">No comments yet — start the conversation!</div>'}
+          <form class="cm-form" data-pid="${p.id}">
+            <input class="input" maxlength="300" placeholder="Write a comment..." style="padding:7px 10px;font-size:13px">
+            <button class="btn sm cyan" type="submit">Reply</button>
+          </form>
+        </div>
+      </article>`;
+    }).join('');
+
+    // Wire post interactions
+    stream.querySelectorAll('.post-tag').forEach(el => el.onclick = () => { state.tag = el.dataset.tag; loadFeed(); });
+    stream.querySelectorAll('.post-name').forEach(el => el.onclick = () => { state.author = el.dataset.author; loadFeed(); });
+    stream.querySelectorAll('.post-img').forEach(img => img.onclick = () => {
+      document.getElementById('imgLightboxSrc').src = img.src;
+      document.getElementById('imgLightbox').classList.remove('hidden');
+    });
+    stream.querySelectorAll('.r-btn').forEach(b => b.onclick = async () => {
+      const r = await api('/api/social/react', { method: 'POST', body: JSON.stringify({ post_id: Number(b.dataset.pid), reaction: b.dataset.em }) });
+      if (r.ok && r.data.reactions) {
+        const bar = b.parentElement;
+        bar.querySelectorAll('.r-btn').forEach(btn => {
+          const em = btn.dataset.em;
+          btn.classList.toggle('on', (r.data.my_reactions || []).includes(em));
+          btn.querySelector('span').textContent = r.data.reactions[em] || 0;
+        });
+      }
+    });
+    stream.querySelectorAll('.toggle-cm').forEach(b => b.onclick = () => {
+      const pid = Number(b.dataset.pid);
+      const box = document.getElementById('cmBox-' + pid);
+      if (!box) return;
+      const hidden = box.classList.toggle('hidden');
+      if (hidden) state.openComments.delete(pid); else state.openComments.add(pid);
+    });
+    stream.querySelectorAll('.cm-form').forEach(f => f.onsubmit = async e => {
+      e.preventDefault();
+      if (!state.me.logged_in) { openAuth('reg'); return; }
+      const inp = f.querySelector('input');
+      const body = inp.value.trim();
+      if (!body) return;
+      const pid = Number(f.dataset.pid);
+      state.openComments.add(pid);
+      const r = await api('/api/social/comment', { method: 'POST', body: JSON.stringify({ post_id: pid, body }) });
+      if (r.ok) { inp.value = ''; loadFeed(); }
+    });
+    stream.querySelectorAll('.del-cm').forEach(b => b.onclick = async () => {
+      await api('/api/social/comment/delete', { method: 'POST', body: JSON.stringify({ comment_id: Number(b.dataset.cid) }) });
+      loadFeed();
+    });
+    stream.querySelectorAll('.del-post').forEach(b => b.onclick = async () => {
+      if (!confirm('Delete this post?')) return;
+      await api('/api/social/delete', { method: 'POST', body: JSON.stringify({ post_id: Number(b.dataset.pid) }) });
+      loadFeed();
+    });
+    stream.querySelectorAll('.follow-btn').forEach(b => b.onclick = () => toggleFollow(Number(b.dataset.uid)));
+    stream.querySelectorAll('.share-post').forEach(b => b.onclick = () => {
+      const url = `https://godsgoddessesandkings.com/social#post-${b.dataset.pid}`;
+      if (navigator.share) {
+        navigator.share({ title: `${b.dataset.user} on GGK Social`, text: 'Check out this post on Gods, Goddesses & Kings Social!', url }).catch(() => {});
+      } else {
+        navigator.clipboard?.writeText(url).catch(() => {});
+        toast(`✅ Copied post link! Share it on Facebook, TikTok, or text!`);
+      }
+    });
+  }
+
+  async function toggleFollow(uid) {
+    if (!state.me.logged_in) { openAuth('reg'); return; }
+    const r = await api('/api/social/follow', { method: 'POST', body: JSON.stringify({ target_user_id: uid }) });
+    if (r.ok) loadFeed();
+  }
+
+  async function loadFeed() {
+    const qs = new URLSearchParams({ tab: state.tab, limit: '35' });
+    if (state.category && state.category !== 'All') qs.set('category', state.category);
+    if (state.tag) qs.set('tag', state.tag);
+    if (state.author) qs.set('author', state.author);
+    const r = await api('/api/social/feed?' + qs.toString());
+    if (!r.ok) return;
+    const d = r.data;
+    renderNavAndMe(d.me);
+    renderOfficialLinks(d.official_links);
+
+    // Category filter bar
+    const cats = ['All', ...(d.categories || [])];
+    const cb = document.getElementById('catFilterBar');
+    cb.innerHTML = cats.map(c => `<button class="cat-chip ${state.category === c ? 'active' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+    cb.querySelectorAll('.cat-chip').forEach(b => b.onclick = () => { state.category = b.dataset.c; loadFeed(); });
+
+    // Filter banner
+    const fb = document.getElementById('activeFilterBanner');
+    if (state.tag || state.author) {
+      fb.classList.remove('hidden');
+      document.getElementById('activeFilterTxt').textContent = state.tag ? `Showing posts tagged ${state.tag}` : `Showing posts by ${state.author}`;
+    } else {
+      fb.classList.add('hidden');
+    }
+
+    // Stats
+    const st = d.stats || {};
+    document.getElementById('socStatsGrid').innerHTML = `
+      <div style="background:#070c1c;border-radius:10px;padding:8px"><b style="color:#ffd54f;font-size:18px">${st.total_posts || 0}</b><div style="font-size:11px;color:#94a3b8">Posts</div></div>
+      <div style="background:#070c1c;border-radius:10px;padding:8px"><b style="color:#00f0ff;font-size:18px">${st.total_members || 0}</b><div style="font-size:11px;color:#94a3b8">Heroes</div></div>
+      <div style="background:#070c1c;border-radius:10px;padding:8px"><b style="color:#f472b6;font-size:18px">${st.total_reactions || 0}</b><div style="font-size:11px;color:#94a3b8">Reactions</div></div>
+      <div style="background:#070c1c;border-radius:10px;padding:8px"><b style="color:#86efac;font-size:18px">${st.total_comments || 0}</b><div style="font-size:11px;color:#94a3b8">Comments</div></div>
+    `;
+
+    // Suggested heroes
+    const sl = document.getElementById('suggestedList');
+    sl.innerHTML = (d.suggested_heroes || []).map(h => `
+      <div class="sug-row">
+        <div style="display:flex;gap:8px;align-items:center;min-width:0">
+          <img class="av-circle av-sm" src="${avUrl(h)}" alt="">
+          <div style="min-width:0">
+            <div class="post-name" data-author="${esc(h.username)}" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.username)}</div>
+            <div style="font-size:11px;color:#94a3b8">${h.followers || 0} followers • ${h.posts_cnt || 0} posts</div>
+          </div>
+        </div>
+        ${h.is_me ? '<span style="font-size:11px;color:#ffd54f;font-weight:800">You</span>' : `<button class="follow-btn ${h.is_following ? 'on' : ''}" data-uid="${h.id}">${h.is_following ? '✓' : '+ Follow'}</button>`}
+      </div>
+    `).join('') || '<div style="font-size:12px;color:#94a3b8">More heroes joining soon!</div>';
+    sl.querySelectorAll('.follow-btn').forEach(b => b.onclick = () => toggleFollow(Number(b.dataset.uid)));
+    sl.querySelectorAll('.post-name').forEach(el => el.onclick = () => { state.author = el.dataset.author; loadFeed(); });
+
+    // Trending tags
+    const tc = document.getElementById('trendingCloud');
+    tc.innerHTML = (d.trending_tags || []).map(t => `<button class="tag-pill" data-tag="${esc(t.tag)}">${esc(t.tag)} (${t.count})</button>`).join('') || '<span style="font-size:12px;color:#94a3b8">Add #hashtags to your posts!</span>';
+    tc.querySelectorAll('.tag-pill').forEach(b => b.onclick = () => { state.tag = b.dataset.tag; loadFeed(); });
+
+    renderPosts(d.posts || []);
+  }
+
+  loadFeed();
+})();
+</script>
+<script src="/assets/js/ggk-site-live.js" defer></script>
+</body>
+</html>

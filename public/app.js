@@ -1648,7 +1648,75 @@
     }
   } catch (_) {}
 
+  async function loadHomeSocialHub() {
+    const followWrap = document.getElementById('homeFollowHub');
+    const prevWrap = document.getElementById('homeSocialPreview');
+    const toastEl = document.getElementById('homeFollowToast');
+    if (!followWrap && !prevWrap) return;
+    try {
+      const r = await api('/api/social/feed?limit=3');
+      if (!r.ok || !r.data) return;
+      const links = r.data.official_links || {};
+      const posts = r.data.posts || [];
+      if (followWrap) {
+        const shareUrl = encodeURIComponent('https://godsgoddessesandkings.com/social');
+        const shareTxt = encodeURIComponent('Join Gods, Goddesses & Kings — Chicago Superhero 3D Series, 40 Free Games & GGK Social!');
+        const plats = [
+          { key: 'tiktok', ico: '🎵', name: 'TikTok', bg: 'linear-gradient(135deg,#0f172a,#ec4899 160%)', sub: 'Follow Official Page', fbSub: 'Copy TikTok Caption' },
+          { key: 'instagram', ico: '📸', name: 'Instagram', bg: 'linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)', sub: 'Follow Official Page', fbSub: 'Copy IG Caption' },
+          { key: 'facebook', ico: '📘', name: 'Facebook', bg: 'linear-gradient(135deg,#1877f2,#1d4ed8)', sub: 'Follow Official Page', fbSub: 'Share on Facebook', fbUrl: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}` },
+          { key: 'youtube', ico: '▶️', name: 'YouTube', bg: 'linear-gradient(135deg,#dc2626,#991b1b)', sub: 'Subscribe & Watch', fbSub: 'Watch 3D Episodes', fbUrl: '#episodes' },
+          { key: 'twitter', ico: '𝕏', name: 'X / Twitter', bg: 'linear-gradient(135deg,#111827,#334155)', sub: 'Follow Official X', fbSub: 'Post on X', fbUrl: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTxt}` },
+          { key: 'itchio', ico: '🎮', name: 'itch.io Studio', bg: 'linear-gradient(135deg,#fa5c5c,#b91c1c)', sub: 'Play & Follow', fbSub: 'Visit itch.io', fbUrl: 'https://jojoicry.itch.io/chicago-sky-hero-3d-rise-of-the-heroes' },
+        ];
+        followWrap.innerHTML = plats.map(p => {
+          const u = links[p.key] || '';
+          const style = `display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;color:#fff;font-weight:900;font-size:13px;text-decoration:none;border:1.5px solid rgba(255,255,255,.16);background:${p.bg};cursor:pointer`;
+          if (u) {
+            return `<a href="${esc(u)}" target="_blank" rel="noopener" style="${style}"><span style="font-size:19px">${p.ico}</span><span>${p.name}<span style="display:block;font-size:10.5px;font-weight:700;opacity:.85">✓ ${p.sub} →</span></span></a>`;
+          }
+          if (p.fbUrl) {
+            const ext = p.fbUrl.startsWith('http') ? 'target="_blank" rel="noopener"' : '';
+            return `<a href="${p.fbUrl}" ${ext} style="${style}"><span style="font-size:19px">${p.ico}</span><span>${p.name}<span style="display:block;font-size:10.5px;font-weight:700;opacity:.85">${p.fbSub} →</span></span></a>`;
+          }
+          return `<button type="button" class="hm-soc-cap" data-net="${p.name}" style="${style}"><span style="font-size:19px">${p.ico}</span><span style="text-align:left">${p.name}<span style="display:block;font-size:10.5px;font-weight:700;opacity:.85">${p.fbSub}</span></span></button>`;
+        }).join('');
+        followWrap.querySelectorAll('.hm-soc-cap').forEach(b => b.onclick = () => {
+          const cap = '🔥 Check out Gods, Goddesses & Kings — Chicago family superhero 3D series, 40 FREE games & GGK Social! https://godsgoddessesandkings.com/social #GodsGoddessesAndKings #ChicagoSuperheroes #GGKSocial';
+          navigator.clipboard?.writeText(cap).catch(() => {});
+          if (toastEl) {
+            toastEl.textContent = `✅ Copied ${b.dataset.net} caption & link! Paste straight into ${b.dataset.net}!`;
+            setTimeout(() => { toastEl.textContent = ''; }, 4000);
+          }
+        });
+      }
+      if (prevWrap) {
+        const heroAvMap = { king:'/assets/heroes/king.jpg', rakesha:'/assets/heroes/rakesha.jpg', goddess_tt:'/assets/heroes/goddess_tt.jpg', ice_eli:'/assets/heroes/ice_eli.jpg', super_elias:'/assets/heroes/super_elias.jpg', lucky7:'/assets/heroes/lucky7.jpg' };
+        prevWrap.innerHTML = posts.length ? posts.map(p => {
+          const av = p.custom_avatar || heroAvMap[p.hero_avatar] || '/assets/heroes/king.jpg';
+          const shortBody = (p.body || '').length > 135 ? p.body.slice(0, 135) + '...' : (p.body || '');
+          return `<a href="/social#post-${p.id}" style="display:flex;flex-direction:column;gap:8px;background:rgba(5,8,20,.85);border:1.5px solid ${p.pinned ? 'rgba(255,213,79,.55)' : 'rgba(148,163,184,.25)'};border-radius:16px;padding:13px;text-decoration:none;color:#f1f5f9">
+            <div style="display:flex;align-items:center;gap:9px">
+              <img src="${esc(av)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid #ffd54f">
+              <div style="min-width:0">
+                <div style="font-weight:900;font-size:13.5px;color:#ffd54f">${esc(p.username)} ${p.tier === 'founder' ? '👑' : ''}</div>
+                <div style="font-size:11px;color:#94a3b8">${esc(p.category || 'General')} ${p.pinned ? '• 📌 Pinned' : ''}</div>
+              </div>
+            </div>
+            ${p.image_url ? `<img src="${esc(p.image_url)}" alt="" style="width:100%;height:135px;object-fit:cover;border-radius:10px;border:1px solid rgba(148,163,184,.2)">` : ''}
+            <div style="font-size:13px;color:#e2e8f0;line-height:1.45;flex:1">${esc(shortBody)}</div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;font-weight:800;padding-top:6px;border-top:1px solid rgba(148,163,184,.16)">
+              <span>❤️🔥 ${p.total_reactions || 0} Reactions</span>
+              <span>💬 ${p.comments_count || 0} Comments</span>
+            </div>
+          </a>`;
+        }).join('') : '<div style="color:#94a3b8;font-size:13px">Be the first hero to post on GGK Social!</div>';
+      }
+    } catch (_) {}
+  }
+
   loadSiteReviews();
+  loadHomeSocialHub();
 
   bootstrap();
 })();
